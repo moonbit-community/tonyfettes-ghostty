@@ -1,8 +1,42 @@
 ///|
+/// Decoded RGBA image returned by a host-supplied PNG decoder callback.
+#derive(Eq, Debug)
+struct DecodedImage {
+  width : UInt32
+  height : UInt32
+  data : Bytes
+}
+
+///|
+pub fn DecodedImage::new(
+  width : UInt32,
+  height : UInt32,
+  data : Bytes,
+) -> DecodedImage {
+  { width, height, data, }
+}
+
+///|
+pub fn DecodedImage::width(self : DecodedImage) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn DecodedImage::height(self : DecodedImage) -> UInt32 {
+  self.height
+}
+
+///|
+pub fn DecodedImage::data(self : DecodedImage) -> Bytes {
+  self.data
+}
+
+///|
 /// The host-callback boundary: the set of side effects the terminal engine
 /// fires back into its embedder (write to the pty, ring the bell, query the
-/// host color scheme, …). Each effect is an independently swappable closure so
-/// a host can install or clear handlers one at a time at runtime.
+/// host color scheme, decode PNG images, …). Each effect is an independently
+/// swappable closure so a host can install or clear handlers one at a time at
+/// runtime.
 ///
 /// The struct is opaque; the fields are reached only through the invoker
 /// methods below (`write_pty`, `color_scheme`, …) and replaced through the
@@ -16,6 +50,7 @@ priv struct StreamTerminalBridgeEffects {
   mut size_fn : () -> @vt.Size?
   mut title_changed_fn : () -> Unit
   mut xtversion_fn : () -> String
+  mut decode_png_fn : ((Bytes) -> DecodedImage?)?
 }
 
 ///|
@@ -28,6 +63,7 @@ fn StreamTerminalBridgeEffects::new(
   size~ : () -> @vt.Size? = fn() { None },
   title_changed~ : () -> Unit = fn() { () },
   xtversion~ : () -> String = fn() { "" },
+  decode_png? : (Bytes) -> DecodedImage?,
 ) -> StreamTerminalBridgeEffects {
   {
     write_pty_fn: write_pty,
@@ -38,6 +74,7 @@ fn StreamTerminalBridgeEffects::new(
     size_fn: size,
     title_changed_fn: title_changed,
     xtversion_fn: xtversion,
+    decode_png_fn: decode_png,
   }
 }
 
@@ -98,6 +135,13 @@ fn StreamTerminalBridgeEffects::xtversion(
   self : StreamTerminalBridgeEffects,
 ) -> String {
   (self.xtversion_fn)()
+}
+
+///|
+fn StreamTerminalBridgeEffects::decode_png(
+  self : StreamTerminalBridgeEffects,
+) -> ((Bytes) -> DecodedImage?)? {
+  self.decode_png_fn
 }
 
 // -- per-effect install / clear --------------------------------------------
@@ -220,4 +264,19 @@ fn StreamTerminalBridgeEffects::clear_xtversion(
   self : StreamTerminalBridgeEffects,
 ) -> Unit {
   self.xtversion_fn = fn() { "" }
+}
+
+///|
+fn StreamTerminalBridgeEffects::set_decode_png(
+  self : StreamTerminalBridgeEffects,
+  callback : (Bytes) -> DecodedImage?,
+) -> Unit {
+  self.decode_png_fn = Some(callback)
+}
+
+///|
+fn StreamTerminalBridgeEffects::clear_decode_png(
+  self : StreamTerminalBridgeEffects,
+) -> Unit {
+  self.decode_png_fn = None
 }

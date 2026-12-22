@@ -12,7 +12,7 @@ test "sgr parser/new empty parser yields unset once" {
 ///|
 test "sgr parser/set params parses and reset rewinds iteration" {
   let parser = @vt.SgrParser::new()
-  guard parser.set_params([1, 38, 2, 40, 44, 52], []) == Success else {
+  guard parser.set_params([1, 38, 2, 40, 44, 52], []) else {
     fail("expected sgr params to be accepted")
   }
 
@@ -35,7 +35,7 @@ test "sgr parser/set params parses and reset rewinds iteration" {
 ///|
 test "sgr parser/unknown payload stays visible through public attribute surface" {
   let parser = @vt.SgrParser::new()
-  guard parser.set_params([0, 4, 1], [b':', b';', b';']) == Success else {
+  guard parser.set_params([0, 4, 1], [b':', b';', b';']) else {
     fail("expected colon-marked sgr params to be accepted")
   }
 
@@ -52,7 +52,7 @@ test "sgr parser/unknown payload stays visible through public attribute surface"
 ///|
 test "sgr parser/rejects invalid separator lengths" {
   let parser = @vt.SgrParser::new()
-  guard parser.set_params([1], [b':', b':']) == InvalidValue else {
+  guard !parser.set_params([1], [b':', b':']) else {
     fail("expected mismatched separator lengths to be rejected")
   }
 }
@@ -65,7 +65,7 @@ test "sgr parser/rejects oversized parameter payloads" {
     oversized.push(value.to_uint16())
   }
 
-  guard parser.set_params(oversized, []) == InvalidValue else {
+  guard !parser.set_params(oversized, []) else {
     fail("expected oversized sgr parameter payload to be rejected")
   }
 }

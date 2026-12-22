@@ -164,7 +164,7 @@ test "render state/full reset reusing intern ids still forces damage" {
 ///|
 test "render state/cursor viewport follows terminal viewport" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(5, 2, 0U, 0U) == Success else {
+  guard terminal.resize(5, 2, 0U, 0U) else {
     fail("expected resize before cursor viewport test")
   }
 

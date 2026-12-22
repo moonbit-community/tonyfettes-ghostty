@@ -2275,7 +2275,7 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
 test "stream terminal bridge/semantic_prompt_row_range row layout" {
   let state = StreamTerminalBridgeState::new()
 
-  guard state.resize(80, 5, 0U, 0U) == Success else { fail("resize") }
+  guard state.resize(80, 5, 0U, 0U) else { fail("resize") }
 
   guard apply_stream_bytes(state, b"\x1B]133;A\x07prompt>") else { fail("A") }
   guard apply_stream_bytes(state, b"\x1B]133;C\x07\r\n") else { fail("C") }

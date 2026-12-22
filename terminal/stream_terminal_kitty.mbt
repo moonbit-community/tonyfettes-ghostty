@@ -79,7 +79,7 @@ fn StreamTerminalBridgeState::write_kitty_graphics_response(
 
 ///|
 fn StreamTerminalBridgeState::execute_kitty_graphics_query(
-  _self : StreamTerminalBridgeState,
+  self : StreamTerminalBridgeState,
   transmission : KittyImageTransmission,
   data : Bytes,
 ) -> KittyGraphicsResponse {
@@ -104,7 +104,12 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_query(
     }
     None => {
       let loading = KittyGraphicsLoadingImage::new(transmission, data, No, None)
-      match finalize_kitty_graphics_loading(loading, 0UL) {
+      match
+        finalize_kitty_graphics_loading(
+          loading,
+          0UL,
+          decode_png?=self.effects.decode_png(),
+        ) {
         Ok(_) => result
         Err(error) => {
           result.message = kitty_graphics_error_message(error)
@@ -156,7 +161,12 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_transmit(
       let pending_display = loading.display
       let seq = self.screen.kitty_graphics.reserve_transmit_seq()
       self.screen.kitty_graphics.loading = None
-      match finalize_kitty_graphics_loading(loading, seq) {
+      match
+        finalize_kitty_graphics_loading(
+          loading,
+          seq,
+          decode_png?=self.effects.decode_png(),
+        ) {
         Ok(image) => {
           let finished = self.finish_kitty_graphics_transmit(
             transmission, image, pending_display,
@@ -191,7 +201,12 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_transmit(
             (quiet, None)
           } else {
             let seq = self.screen.kitty_graphics.reserve_transmit_seq()
-            match finalize_kitty_graphics_loading(loading, seq) {
+            match
+              finalize_kitty_graphics_loading(
+                loading,
+                seq,
+                decode_png?=self.effects.decode_png(),
+              ) {
               Ok(image) => {
                 let finished = self.finish_kitty_graphics_transmit(
                   transmission, image, display,

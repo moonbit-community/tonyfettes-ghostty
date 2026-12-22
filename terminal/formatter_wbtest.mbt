@@ -131,7 +131,7 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
 
   let sparse = StreamTerminal::new()
-  guard sparse.resize(1, 1, 0U, 0U) == Success else {
+  guard sparse.resize(1, 1, 0U, 0U) else {
     fail("expected resize before sparse helper test")
   }
   let sparse_state = sparse.bridge()
@@ -306,7 +306,7 @@ test "formatter helpers/cover style and palette encoders" {
 ///|
 test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
   let terminal = StreamTerminal::new()
-  guard terminal.resize(10, 3, 0U, 0U) == Success else {
+  guard terminal.resize(10, 3, 0U, 0U) else {
     fail("expected resize before extra helper test")
   }
   let state = terminal.bridge()

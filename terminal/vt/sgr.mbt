@@ -128,13 +128,13 @@ pub fn SgrParser::set_params(
   self : SgrParser,
   params : Array[UInt16],
   separators : Array[Byte],
-) -> TerminalResultCode {
+) -> Bool {
   if params.length() > SgrSeparatorCapacity ||
     separators.length() > SgrSeparatorCapacity {
-    return InvalidValue
+    return false
   }
   if separators.length() != 0 && separators.length() != params.length() {
-    return InvalidValue
+    return false
   }
 
   // Snapshot the caller's params into an independent buffer; the stored view
@@ -147,7 +147,7 @@ pub fn SgrParser::set_params(
     }
   }
   self.idx = 0
-  Success
+  true
 }
 
 ///|
