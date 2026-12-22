@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum SemanticPromptAction {
   FreshLine
   FreshLineNewPrompt
@@ -8,41 +9,46 @@ pub(all) enum SemanticPromptAction {
   EndPromptStartInputTerminateEol
   EndInputStartOutput
   EndCommand
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SemanticPromptClick {
   Line
   Multiple
   ConservativeVertical
   SmartVertical
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SemanticPromptKind {
   Initial
   Right
   Continuation
   Secondary
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SemanticPromptRedraw {
   Enabled
   Disabled
   Last
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub suberror SemanticPromptDecodeError {
   DecodeError
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct SemanticPrompt {
   action : SemanticPromptAction
   options_unvalidated : Bytes
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn SemanticPrompt::new(

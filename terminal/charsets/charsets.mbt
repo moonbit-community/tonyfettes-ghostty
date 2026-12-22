@@ -1,24 +1,27 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Slots {
   G0
   G1
   G2
   G3
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ActiveSlot {
   Gl
   Gr
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Charset {
   Utf8
   Ascii
   British
   DecSpecial
-} derive(Eq, Debug)
+}
 
 ///|
 pub type CharsetTable = ReadOnlyArray[UInt16]

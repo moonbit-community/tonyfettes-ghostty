@@ -10,7 +10,8 @@ import {
 // Errors
 
 // Types and methods
-type TerminalTabstopsState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalTabstopsState
 pub fn TerminalTabstopsState::equal(Self, Self) -> Bool
 pub fn TerminalTabstopsState::get(Self, UInt16) -> Bool
 pub fn TerminalTabstopsState::new(UInt16) -> Self

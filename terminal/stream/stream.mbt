@@ -1,35 +1,41 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct InvokeCharsetAction {
   bank : @charsets.ActiveSlot
   charset : @charsets.Slots
   locking : Bool
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct ConfigureCharsetAction {
   slot : @charsets.Slots
   charset : @charsets.Charset
-} derive(Eq, Debug)
+}
 
 ///|
-pub(all) struct CursorMovement(UInt16) derive(Eq, Debug)
+#derive(Eq, Debug)
+pub(all) struct CursorMovement(UInt16)
 
 ///|
+#derive(Eq, Debug)
 #valtype
 pub(all) struct CursorPosition {
   row : UInt16
   col : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 #valtype
 pub(all) struct Margin {
   top_left : UInt16
   bottom_right : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
-pub(all) struct KittyKeyboardFlags(Byte) derive(Eq, Debug)
+#derive(Eq, Debug)
+pub(all) struct KittyKeyboardFlags(Byte)
 
 ///|
 /// Owned DCS-hook payload. The `@parser.Dcs` it is built from borrows the
@@ -39,11 +45,12 @@ pub(all) struct KittyKeyboardFlags(Byte) derive(Eq, Debug)
 /// copied into owned storage here — mirroring upstream `dcs.zig` copying the
 /// slices into its stored Command. DCS hooks are rare, so this is off the hot
 /// path.
+#derive(Eq, Debug)
 struct DcsHookPayload {
   intermediates : Bytes
   params : ReadOnlyArray[UInt16]
   final_byte : Byte
-} derive(Eq, Debug)
+}
 
 ///|
 fn DcsHookPayload::from_dcs(dcs : @parser.Dcs) -> DcsHookPayload {
@@ -70,6 +77,7 @@ pub fn DcsHookPayload::final_byte(self : DcsHookPayload) -> Byte {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum StreamAction {
   StreamPrint(UInt32)
   StreamPrintRepeat(UInt16)
@@ -164,7 +172,7 @@ pub(all) enum StreamAction {
   StreamApcStart
   StreamApcPut(Byte)
   StreamApcEnd
-} derive(Eq, Debug)
+}
 
 ///|
 pub(open) trait StreamHandler {

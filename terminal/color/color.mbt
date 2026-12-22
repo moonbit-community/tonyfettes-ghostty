@@ -1,14 +1,16 @@
 ///|
+#derive(Eq, Debug)
 pub suberror ColorParseError {
   InvalidFormat
-} derive(Eq, Debug)
+}
 
 ///|
 /// A 24-bit RGB color packed into a single `UInt`: bits 16-23 = r, 8-15 = g,
 /// 0-7 = b. Abstract (constructor-only): build with `RGB::new`, read via
 /// `r`/`g`/`b`. The newtype is a transparent scalar, so it stays unboxed and
 /// flat inside `Array[RGB]`, and can be carried as a `#valtype` enum payload.
-struct RGB(UInt32) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct RGB(UInt32)
 
 ///|
 pub fn RGB::new(r : Byte, g : Byte, b : Byte) -> RGB {
@@ -31,6 +33,7 @@ pub fn RGB::b(self : RGB) -> Byte {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Name {
   Black
   Red
@@ -48,7 +51,7 @@ pub(all) enum Name {
   BrightMagenta
   BrightCyan
   BrightWhite
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Name::code(self : Name) -> Byte {
@@ -95,13 +98,14 @@ pub fn Name::default_rgb(self : Name) -> RGB {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Special {
   Bold
   Underline
   Blink
   Reverse
   Italic
-} derive(Eq, Debug)
+}
 
 ///|
 const PaletteLength : UInt16 = 256
@@ -118,6 +122,7 @@ pub fn Special::osc4(self : Special) -> UInt16 {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Dynamic {
   Foreground
   Background
@@ -129,7 +134,7 @@ pub(all) enum Dynamic {
   HighlightBackground
   TektronixCursor
   HighlightForeground
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Dynamic::code(self : Dynamic) -> UInt16 {
@@ -434,10 +439,11 @@ pub fn default_palette() -> Array[RGB] {
 }
 
 ///|
+#derive(Eq, Debug)
 struct DynamicRGB {
   mut override_ : RGB?
   mut default_ : RGB?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn DynamicRGB::unset() -> DynamicRGB {
@@ -483,11 +489,12 @@ fn DynamicRGB::set_default(self : DynamicRGB, color : RGB?) -> Unit {
 /// through the constructor + accessor/mutator methods, so keep the storage
 /// sealed rather than letting another package replace an array with the wrong
 /// length.
+#derive(Eq, Debug)
 struct DynamicPalette {
   mut current : Array[RGB]
   mut original : Array[RGB]
   mut mask : Array[Bool]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn DynamicPalette::new() -> DynamicPalette {
@@ -551,12 +558,13 @@ pub fn DynamicPalette::change_default(
 /// driven through its accessor/mutator methods (`foreground`/`set_default_*`/
 /// …). Its storage — including the invariant-bearing `DynamicPalette` — stays
 /// sealed across the package boundary.
+#derive(Eq, Debug)
 struct TerminalColors {
   background : DynamicRGB
   foreground : DynamicRGB
   cursor : DynamicRGB
   palette : DynamicPalette
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalColors::new() -> TerminalColors {

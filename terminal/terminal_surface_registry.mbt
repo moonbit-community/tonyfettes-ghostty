@@ -1,17 +1,19 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum TerminalSurfaceTypeMapping {
   Direct
   Native
   Absorbed
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct TerminalSurfaceTypeInfo {
   upstream_name : String
   mapping : TerminalSurfaceTypeMapping
   moonbit_surface : String
   note : String?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalSurfaceTypeInfo::upstream_name(

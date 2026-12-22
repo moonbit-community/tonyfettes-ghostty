@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 struct ScreenCharsetState {
   mut g0 : @charsets.Charset
   mut g1 : @charsets.Charset
@@ -7,7 +8,7 @@ struct ScreenCharsetState {
   mut gl : @charsets.Slots
   mut gr : @charsets.Slots
   mut single_shift : @charsets.Slots?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenCharsetState::new() -> ScreenCharsetState {
@@ -105,6 +106,7 @@ pub fn ScreenCharsetState::reset(self : ScreenCharsetState) -> Unit {
 }
 
 ///|
+#derive(Eq, Debug)
 struct ScreenSavedCursor {
   x : @size.CellCountInt
   y : @size.CellCountInt
@@ -113,7 +115,7 @@ struct ScreenSavedCursor {
   pending_wrap : Bool
   origin : Bool
   charset : ScreenCharsetState
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenSavedCursor::x(self : ScreenSavedCursor) -> @size.CellCountInt {
@@ -153,9 +155,10 @@ pub fn ScreenSavedCursor::charset(
 }
 
 ///|
+#derive(Eq, Debug)
 struct ScreenSavedCursorState {
   mut saved : ScreenSavedCursor?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenSavedCursorState::new() -> ScreenSavedCursorState {

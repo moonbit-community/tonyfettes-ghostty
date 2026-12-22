@@ -1,9 +1,10 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum AtlasFormat {
   Grayscale
   Bgr
   Bgra
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn AtlasFormat::depth(self : AtlasFormat) -> Byte {
@@ -15,26 +16,30 @@ pub fn AtlasFormat::depth(self : AtlasFormat) -> Byte {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AtlasNode {
   mut x : UInt32
   mut y : UInt32
   mut width : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub suberror AtlasError {
   AtlasFull
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AtlasRegion {
   mut x : UInt32
   mut y : UInt32
   width : UInt32
   height : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Atlas {
   mut data : Array[Byte]
   mut size : UInt32
@@ -42,7 +47,7 @@ pub(all) struct Atlas {
   mut format : AtlasFormat
   mut modified : UInt32
   mut resized : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Atlas::new(size : UInt32, format : AtlasFormat) -> Atlas {

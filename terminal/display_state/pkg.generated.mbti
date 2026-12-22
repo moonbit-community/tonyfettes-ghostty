@@ -12,7 +12,8 @@ import {
 // Errors
 
 // Types and methods
-type TerminalDisplayState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalDisplayState
 pub fn TerminalDisplayState::equal(Self, Self) -> Bool
 pub fn TerminalDisplayState::full_reset(Self) -> Unit
 pub fn TerminalDisplayState::mouse_shape(Self) -> @input.MouseShape

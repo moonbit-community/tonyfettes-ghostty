@@ -14,7 +14,8 @@ pub let no_grapheme_id : GraphemeId
 // Errors
 
 // Types and methods
-type GraphemeId derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type GraphemeId
 pub fn GraphemeId::equal(Self, Self) -> Bool
 pub fn GraphemeId::hash(Self) -> Int32
 pub fn GraphemeId::hash_combine(Self, Hasher) -> Unit
@@ -26,10 +27,12 @@ pub fn GraphemeTable::append(Self, GraphemeId, UInt32) -> GraphemeId
 pub fn GraphemeTable::get(Self, GraphemeId) -> ReadOnlyArray[UInt32]
 pub fn GraphemeTable::new() -> Self
 
-type PageCellFlags derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PageCellFlags
 pub fn PageCellFlags::equal(Self, Self) -> Bool
 
-type PageCellState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PageCellState
 pub fn PageCellState::codepoint(Self) -> UInt32
 pub fn PageCellState::equal(Self, Self) -> Bool
 pub fn PageCellState::grapheme_id(Self) -> GraphemeId
@@ -53,15 +56,17 @@ pub fn PageCellState::with_protected(Self, Bool) -> Self
 pub fn PageCellState::with_style_id(Self, @style.StyleId) -> Self
 pub fn PageCellState::with_wide(Self, PageCellWide) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PageCellWide {
   Narrow
   Wide
   SpacerTail
   SpacerHead
-} derive(Eq, @debug.Debug)
+}
 pub fn PageCellWide::equal(Self, Self) -> Bool
 
-type PageRowState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PageRowState
 pub fn PageRowState::dirty(Self) -> Bool
 pub fn PageRowState::equal(Self, Self) -> Bool
 pub fn PageRowState::equals_ignoring_dirty(Self, Self) -> Bool
@@ -84,18 +89,20 @@ pub fn PageRowState::with_wrap_continuation(Self, Bool) -> Self
 pub fn PageRowState::wrap(Self) -> Bool
 pub fn PageRowState::wrap_continuation(Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RowSemanticPrompt {
   None
   Prompt
   PromptContinuation
-} derive(Eq, @debug.Debug)
+}
 pub fn RowSemanticPrompt::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SemanticContent {
   Output
   Input
   Prompt
-} derive(Eq, @debug.Debug)
+}
 pub fn SemanticContent::equal(Self, Self) -> Bool
 
 // Type aliases

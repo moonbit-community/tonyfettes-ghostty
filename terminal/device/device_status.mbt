@@ -1,20 +1,23 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum ColorScheme {
   Light
   Dark
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DeviceStatusRequest {
   OperatingStatus
   CursorPosition
   ColorScheme
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct DeviceStatusTag {
   raw : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
 const DeviceStatusValueMask : UInt16 = 0x7FFF

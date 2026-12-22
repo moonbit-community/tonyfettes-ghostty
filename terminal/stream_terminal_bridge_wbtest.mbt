@@ -271,11 +271,12 @@ fn expect_effect_write(
 
 ///|
 fn ascii_string(byte : Byte, count : Int32) -> String {
-  let buffer = Buffer(size_hint=count)
+  let out = StringBuilder(capacity=count)
+  let ch = byte.to_int().unsafe_to_char()
   for _ in 0..<count {
-    buffer.write_byte(byte)
+    out.write_char(ch)
   }
-  buffer.to_string()
+  out.to_string()
 }
 
 ///|
@@ -1864,9 +1865,12 @@ test "stream terminal bridge/covers readonly query branches and truncation" {
   guard state.apply(StreamWindowTitle(long_title)) else {
     fail("expected long window title to be handled")
   }
-  guard state.title() != Some(long_title) && recorder.title_changed_count == 1 else {
+  guard state.title() == Some(ascii_string(b'x', 1024)) &&
+    recorder.title_changed_count == 1 else {
     fail("expected long title to be truncated to upstream limit")
   }
+  assert_eq(truncate_utf8("ab🎉cd", 5), "ab")
+  assert_eq(truncate_utf8("ab🎉cd", 6), "ab🎉")
 
   guard state.apply(StreamDeviceAttributes(Primary)) &&
     state.apply(StreamDeviceStatus(ColorScheme)) &&

@@ -1,9 +1,10 @@
 ///|
+#derive(Eq)
 pub(all) enum RenderDirty {
   False
   Partial
   Full
-} derive(Eq)
+}
 
 ///|
 struct RenderState {

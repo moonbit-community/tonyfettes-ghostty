@@ -2,12 +2,14 @@
 const ContextSignalMaxIdLength : Int32 = 64
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ContextSignalAction {
   ContextSignalStart
   ContextSignalEnd
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ContextSignalType {
   ContextSignalBoot
   ContextSignalContainer
@@ -21,22 +23,24 @@ pub(all) enum ContextSignalType {
   ContextSignalApp
   ContextSignalService
   ContextSignalSession
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub enum ContextSignalExitStatus {
   ContextSignalExitSuccess
   ContextSignalExitFailure
   ContextSignalExitCrash
   ContextSignalExitInterrupt
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct ContextSignalOsc {
   action : ContextSignalAction
   id_unvalidated : Bytes
   metadata_unvalidated : Bytes
-} derive(Eq, Debug)
+}
 
 ///|
 fn ContextSignalOsc::new(

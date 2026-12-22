@@ -1,11 +1,12 @@
 ///|
 /// A four-byte OpenType variation axis identifier.
+#derive(Eq, Debug)
 pub(all) struct FontVariationId {
   a : Byte
   b : Byte
   c : Byte
   d : Byte
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn FontVariationId::init(value : BytesView) -> FontVariationId {
@@ -21,13 +22,15 @@ pub fn FontVariationId::str(self : FontVariationId) -> Bytes {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct FontVariation {
   id : FontVariationId
   value : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// Pure font-discovery descriptor. Platform discovery adapters are deferred.
+#derive(Eq, Debug)
 pub(all) struct Descriptor {
   family : String?
   style : String?
@@ -37,7 +40,7 @@ pub(all) struct Descriptor {
   italic : Bool
   monospace : Bool
   variations : ReadOnlyArray[FontVariation]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Descriptor::new(

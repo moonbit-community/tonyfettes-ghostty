@@ -5,27 +5,31 @@ const DefaultKittyImageStorageLimit : UInt32 = 320_000_000U
 const KittyPlacementBelowBackgroundThreshold : Int32 = -1_073_741_824
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyGraphicsFormat {
   Rgb
   Rgba
   Png
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyGraphicsCompression {
   None
   ZlibDeflate
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyPlacementLayer {
   All
   BelowBackground
   BelowText
   AboveText
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyImage {
   id : UInt32
   number : UInt32
@@ -34,41 +38,46 @@ struct KittyImage {
   format_ : KittyGraphicsFormat
   compression_ : KittyGraphicsCompression
   data : Bytes
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyPlacementPixelSize {
   width : UInt32
   height : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyPlacementGridSize {
   cols : UInt32
   rows : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyPlacementSourceRect {
   x : UInt32
   y : UInt32
   width : UInt32
   height : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyPlacementViewportPosition {
   col : Int32
   row : Int32
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyPlacementRenderInfo {
   pixel_size : KittyPlacementPixelSize
   grid_size : KittyPlacementGridSize
   viewport_position : KittyPlacementViewportPosition?
   source_rect : KittyPlacementSourceRect
-} derive(Eq, Debug)
+}
 
 ///|
 struct KittyGraphics {

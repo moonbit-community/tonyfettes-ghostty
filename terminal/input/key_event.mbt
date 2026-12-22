@@ -35,22 +35,26 @@ const KeyModsBindingMask : UInt16 = 0x000F
 const KeyModsAllMask : UInt16 = 0xFFFF
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KeyAction {
   Release
   Press
   Repeat
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KeyModSide {
   Left
   Right
-} derive(Eq, Debug)
+}
 
 ///|
-pub(all) struct KeyMods(UInt16) derive(Eq, Debug)
+#derive(Eq, Debug)
+pub(all) struct KeyMods(UInt16)
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Key {
   Unidentified
   Backquote
@@ -228,13 +232,14 @@ pub(all) enum Key {
   Copy
   Cut
   Paste
-} derive(Eq, Debug)
+}
 
 ///|
 /// Abstract (no `pub`): a host key event whose fields are consumed together by
 /// `KeyEncoder` (a `key` that disagrees with `utf8`/`unshifted_codepoint`
 /// encodes nonsense). Build one with `new` + the `set_*` mutators and read it
 /// through the getters, so malformed field combinations aren't part of the ABI.
+#derive(Eq, Debug)
 struct KeyEvent {
   mut action : KeyAction
   mut key : Key
@@ -243,7 +248,7 @@ struct KeyEvent {
   mut composing : Bool
   mut utf8 : Bytes
   mut unshifted_codepoint : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 let key_codepoint_map : ReadOnlyArray[(UInt32, Key)] = [

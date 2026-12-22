@@ -11,7 +11,8 @@ pub let no_hyperlink_id : HyperlinkId
 // Errors
 
 // Types and methods
-type CellHyperlink derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type CellHyperlink
 pub fn CellHyperlink::equal(Self, Self) -> Bool
 pub fn CellHyperlink::explicit(String, String) -> Self
 pub fn CellHyperlink::explicit_id(Self) -> String?
@@ -21,7 +22,8 @@ pub fn CellHyperlink::implicit(String, Int32) -> Self
 pub fn CellHyperlink::implicit_id(Self) -> Int32?
 pub fn CellHyperlink::uri(Self) -> String
 
-type HyperlinkId derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type HyperlinkId
 pub fn HyperlinkId::equal(Self, Self) -> Bool
 pub fn HyperlinkId::hash(Self) -> Int32
 pub fn HyperlinkId::hash_combine(Self, Hasher) -> Unit

@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Mode {
   DisableKeyboard
   Insert
@@ -41,12 +42,13 @@ pub(all) enum Mode {
   GraphemeCluster
   ReportColorScheme
   InBandSizeReports
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct ModeTag {
   raw : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
 const ModeTagValueMask : UInt16 = 0x7FFF
@@ -183,7 +185,8 @@ pub fn mode_from_int(value : UInt16, ansi : Bool) -> Mode? {
 }
 
 ///|
-struct ModePacked(UInt64) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct ModePacked(UInt64)
 
 ///|
 fn mode_bit_index(mode : Mode) -> Int32 {
@@ -277,11 +280,12 @@ pub fn ModePacked::set(
 }
 
 ///|
+#derive(Eq, Debug)
 #valtype
 struct ModeState {
   values : ModePacked
   saved : ModePacked
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ModeState::new() -> ModeState {
@@ -312,13 +316,14 @@ pub fn ModeState::saved_value(self : ModeState, mode : Mode) -> Bool {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ReportState {
   NotRecognized
   Set
   Reset
   PermanentlySet
   PermanentlyReset
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ReportState::code(self : ReportState) -> Int32 {
@@ -332,10 +337,11 @@ pub fn ReportState::code(self : ReportState) -> Int32 {
 }
 
 ///|
+#derive(Eq, Debug)
 struct Report {
   tag : ModeTag
   state : ReportState
-} derive(Eq, Debug)
+}
 
 ///|
 let report_max_size : Int32 = b"\x1B[?32767;4$y".length()
@@ -352,15 +358,15 @@ pub fn Report::state(self : Report) -> ReportState {
 
 ///|
 pub fn Report::encode(self : Report) -> Bytes {
-  let buffer = Buffer(size_hint=report_max_size)
-  buffer.write_bytes(b"\x1B[")
+  let buffer = Buffer(capacity=report_max_size)
+  buffer.write_bytesview(b"\x1B[")
   if !self.tag.ansi() {
     buffer.write_byte(b'?')
   }
   @ascii.write_uint_ascii(buffer, self.tag.value().to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, self.state.code().to_uint64())
-  buffer.write_bytes(b"$y")
+  buffer.write_bytesview(b"$y")
   buffer.contents()
 }
 

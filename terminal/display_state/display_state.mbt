@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, Debug)
 struct TerminalDisplayState {
   mut status_display : @ansi.StatusDisplay
   mut mouse_shape : @input.MouseShape
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalDisplayState::new() -> TerminalDisplayState {

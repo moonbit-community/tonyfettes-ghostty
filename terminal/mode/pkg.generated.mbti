@@ -15,6 +15,7 @@ pub fn mode_tag_from_raw(UInt16) -> ModeTag
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum Mode {
   DisableKeyboard
   Insert
@@ -57,18 +58,20 @@ pub(all) enum Mode {
   GraphemeCluster
   ReportColorScheme
   InBandSizeReports
-} derive(Eq, @debug.Debug)
+}
 pub fn Mode::equal(Self, Self) -> Bool
 pub fn Mode::tag(Self) -> ModeTag
 
-type ModePacked derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ModePacked
 pub fn ModePacked::default() -> Self
 pub fn ModePacked::empty() -> Self
 pub fn ModePacked::equal(Self, Self) -> Bool
 pub fn ModePacked::get(Self, Mode) -> Bool
 pub fn ModePacked::set(Self, Mode, Bool) -> Self
 
-type ModeState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ModeState
 pub fn ModeState::equal(Self, Self) -> Bool
 pub fn ModeState::get(Self, Mode) -> Bool
 pub fn ModeState::get_report(Self, ModeTag) -> Report
@@ -77,25 +80,28 @@ pub fn ModeState::save(Self, Mode) -> Self
 pub fn ModeState::saved_value(Self, Mode) -> Bool
 pub fn ModeState::set(Self, Mode, Bool) -> Self
 
-type ModeTag derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ModeTag
 pub fn ModeTag::ansi(Self) -> Bool
 pub fn ModeTag::equal(Self, Self) -> Bool
 pub fn ModeTag::raw(Self) -> UInt16
 pub fn ModeTag::value(Self) -> UInt16
 
-type Report derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Report
 pub fn Report::encode(Self) -> Bytes
 pub fn Report::equal(Self, Self) -> Bool
 pub fn Report::state(Self) -> ReportState
 pub fn Report::tag(Self) -> ModeTag
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ReportState {
   NotRecognized
   Set
   Reset
   PermanentlySet
   PermanentlyReset
-} derive(Eq, @debug.Debug)
+}
 pub fn ReportState::code(Self) -> Int32
 pub fn ReportState::equal(Self, Self) -> Bool
 

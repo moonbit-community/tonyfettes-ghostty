@@ -65,15 +65,15 @@ fn put_uint(buf : Buffer, value : Int32) -> Unit {
 ///|
 /// Normal program output: `lines` rows of 72 printable chars + newline.
 pub fn plain_lines() -> Workload {
-  let line = Buffer(size_hint=256)
+  let line = Buffer(capacity=256)
   for i in 0..<72 {
     line.write_byte((b'A'.to_int() + i % 26).to_byte())
   }
   line.write_byte(b'\n')
   let lb = line.contents()
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<200 {
-    buf.write_bytes(lb)
+    buf.write_bytesview(lb)
   }
   { name: "plain_lines", payload: buf.contents(), default_iters: 1500, }
 }
@@ -82,9 +82,9 @@ pub fn plain_lines() -> Workload {
 /// One very long line with no newline: stresses auto-wrap.
 pub fn wrapped_blob() -> Workload {
   let chunk = b"abcdefghijklmnopqrstuvwxyz"
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<(16000 / 26) {
-    buf.write_bytes(chunk)
+    buf.write_bytesview(chunk)
   }
   { name: "wrapped_blob", payload: buf.contents(), default_iters: 2000, }
 }
@@ -92,9 +92,9 @@ pub fn wrapped_blob() -> Workload {
 ///|
 /// `lines` rows of `x\n`: stresses scrolling / scrollback.
 fn scroll(lines : Int32) -> Bytes {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<lines {
-    buf.write_bytes(b"x\n")
+    buf.write_bytesview(b"x\n")
   }
   buf.contents()
 }
@@ -116,11 +116,11 @@ pub fn scroll_full() -> Workload {
 ///|
 /// Colored log lines (build output / `ls --color`): heavy SGR churn.
 pub fn colored_log() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for i in 0..<200 {
-    buf.write_bytes(b"\x1b[1;32m[ OK ]\x1b[0m \x1b[36mservice-")
+    buf.write_bytesview(b"\x1b[1;32m[ OK ]\x1b[0m \x1b[36mservice-")
     put_uint(buf, i % 100)
-    buf.write_bytes(b"\x1b[0m started on \x1b[33mport 8080\x1b[0m\n")
+    buf.write_bytesview(b"\x1b[0m started on \x1b[33mport 8080\x1b[0m\n")
   }
   { name: "colored_log", payload: buf.contents(), default_iters: 1500, }
 }
@@ -128,15 +128,15 @@ pub fn colored_log() -> Workload {
 ///|
 /// Full-screen TUI redraws (vim/htop): cursor addressing + clears.
 pub fn tui_redraw() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<60 {
-    buf.write_bytes(b"\x1b[H\x1b[2J")
+    buf.write_bytesview(b"\x1b[H\x1b[2J")
     for row in 1..<24 {
-      buf.write_bytes(b"\x1b[")
+      buf.write_bytesview(b"\x1b[")
       put_uint(buf, row)
-      buf.write_bytes(b";1H\x1b[7m row ")
+      buf.write_bytesview(b";1H\x1b[7m row ")
       put_uint(buf, row)
-      buf.write_bytes(b" content here \x1b[0m")
+      buf.write_bytesview(b" content here \x1b[0m")
     }
   }
   { name: "tui_redraw", payload: buf.contents(), default_iters: 800, }
@@ -147,10 +147,10 @@ pub fn tui_redraw() -> Workload {
 pub fn cjk_text() -> Workload {
   // "中文终端测试" + newline
   let chunk = b"\xE4\xB8\xAD\xE6\x96\x87\xE7\xBB\x88\xE7\xAB\xAF\xE6\xB5\x8B\xE8\xAF\x95\n"
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<200 {
     for _ in 0..<4 {
-      buf.write_bytes(chunk)
+      buf.write_bytesview(chunk)
     }
   }
   { name: "cjk_text", payload: buf.contents(), default_iters: 900, }
@@ -159,11 +159,11 @@ pub fn cjk_text() -> Workload {
 ///|
 /// OSC title churn interleaved with text.
 pub fn osc_titles() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for i in 0..<300 {
-    buf.write_bytes(b"\x1b]0;build step ")
+    buf.write_bytesview(b"\x1b]0;build step ")
     put_uint(buf, i % 1000)
-    buf.write_bytes(b" running\x07compiling module output line\n")
+    buf.write_bytesview(b" running\x07compiling module output line\n")
   }
   { name: "osc_titles", payload: buf.contents(), default_iters: 1500, }
 }
@@ -175,13 +175,13 @@ pub fn osc_titles() -> Workload {
 /// (UTF-8 decode of the body, `;`-split, `RGB::parse`), which the micro-bench
 /// flags as ~5x the OSC title cost.
 pub fn color_storm() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for i in 0..<20000 {
-    buf.write_bytes(b"\x1b]4;")
+    buf.write_bytesview(b"\x1b]4;")
     put_uint(buf, i % 256)
-    buf.write_bytes(b";rgb:0102/0304/0506\x07")
-    buf.write_bytes(b"\x1b]10;rgb:ffff/0000/0000\x07")
-    buf.write_bytes(b"\x1b]11;#1e1e2e\x07")
+    buf.write_bytesview(b";rgb:0102/0304/0506\x07")
+    buf.write_bytesview(b"\x1b]10;rgb:ffff/0000/0000\x07")
+    buf.write_bytesview(b"\x1b]11;#1e1e2e\x07")
   }
   { name: "color_storm", payload: buf.contents(), default_iters: 60, }
 }
@@ -192,9 +192,9 @@ pub fn color_storm() -> Workload {
 /// reaches the glyph print / wrap / scroll path. This isolates the parser's
 /// escape-handling cost.
 pub fn sgr_storm() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<50000 {
-    buf.write_bytes(b"\x1b[1m\x1b[0m")
+    buf.write_bytesview(b"\x1b[1m\x1b[0m")
   }
   { name: "sgr_storm", payload: buf.contents(), default_iters: 120, }
 }
@@ -203,9 +203,9 @@ pub fn sgr_storm() -> Workload {
 /// Back-to-back device-status / attribute queries: another parser-bound stream
 /// (CSI with intermediates and params) with no text between sequences.
 pub fn query_storm() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for _ in 0..<20000 {
-    buf.write_bytes(b"\x1b[?7$p\x1b[c\x1b[>q\x05\x1b[18t")
+    buf.write_bytesview(b"\x1b[?7$p\x1b[c\x1b[>q\x05\x1b[18t")
   }
   { name: "query_storm", payload: buf.contents(), default_iters: 80, }
 }
@@ -215,30 +215,34 @@ pub fn query_storm() -> Workload {
 /// decodes to exactly one 128x128 RGB image, so every body byte passes through
 /// the public StreamTerminal APC lifecycle before the command is completed.
 pub fn kitty_apc_long() -> Workload {
-  let buf = Buffer(size_hint=65536)
-  buf.write_bytes(b"\x1b_Ga=q,t=d,f=24,q=2,i=7,s=128,v=128;")
+  let buf = Buffer(capacity=65536)
+  buf.write_bytesview(b"\x1b_Ga=q,t=d,f=24,q=2,i=7,s=128,v=128;")
   for _ in 0..<16384 {
-    buf.write_bytes(b"AAAA")
+    buf.write_bytesview(b"AAAA")
   }
-  buf.write_bytes(b"\x1b\\")
+  buf.write_bytesview(b"\x1b\\")
   { name: "kitty_apc_long", payload: buf.contents(), default_iters: 500, }
 }
 
 ///|
 /// A realistic blend of the above.
 pub fn mixed_realistic() -> Workload {
-  let buf = Buffer(size_hint=256)
+  let buf = Buffer(capacity=256)
   for i in 0..<150 {
-    buf.write_bytes(b"\x1b]0;make: target ")
+    buf.write_bytesview(b"\x1b]0;make: target ")
     put_uint(buf, i % 50)
-    buf.write_bytes(b"\x07")
-    buf.write_bytes(b"\x1b[1;34m==>\x1b[0m building \x1b[32msrc/mod.c\x1b[0m\n")
-    buf.write_bytes(b"plain compiler output describing what happened here\n")
-    buf.write_bytes(
+    buf.write_bytesview(b"\x07")
+    buf.write_bytesview(
+      b"\x1b[1;34m==>\x1b[0m building \x1b[32msrc/mod.c\x1b[0m\n",
+    )
+    buf.write_bytesview(
+      b"plain compiler output describing what happened here\n",
+    )
+    buf.write_bytesview(
       b"\x1b[31merror:\x1b[0m something went \x1b[1mwrong\x1b[0m at line ",
     )
     put_uint(buf, i)
-    buf.write_bytes(b"\n")
+    buf.write_bytesview(b"\n")
   }
   { name: "mixed_realistic", payload: buf.contents(), default_iters: 900, }
 }

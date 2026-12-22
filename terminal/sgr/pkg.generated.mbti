@@ -13,6 +13,7 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum SgrAttribute {
   Unset
   Unknown(SgrUnknown)
@@ -45,10 +46,11 @@ pub(all) enum SgrAttribute {
   BrightColor8Fg(@color.Name)
   Color256Bg(Byte)
   Color256Fg(Byte)
-} derive(Eq, @debug.Debug)
+}
 pub fn SgrAttribute::equal(Self, Self) -> Bool
 
-type SgrParser derive(@debug.Debug)
+#derive(@debug.Debug)
+type SgrParser
 pub fn SgrParser::from_params(ArrayView[UInt16], @seplist.SepList) -> Self
 pub fn SgrParser::new() -> Self
 pub fn SgrParser::next(Self) -> SgrAttribute?
@@ -56,6 +58,7 @@ pub fn SgrParser::reset(Self) -> Unit
 pub fn SgrParser::set_params(Self, Array[UInt16], Array[Byte]) -> @result_code.TerminalResultCode
 pub fn SgrParser::set_view(Self, ArrayView[UInt16], @seplist.SepList) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SgrUnderline {
   None
   Single
@@ -63,13 +66,14 @@ pub(all) enum SgrUnderline {
   Curly
   Dotted
   Dashed
-} derive(Eq, @debug.Debug)
+}
 pub fn SgrUnderline::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SgrUnknown {
   full : ReadOnlyArray[UInt16]
   partial : ArrayView[UInt16]
-} derive(Eq, @debug.Debug)
+}
 pub fn SgrUnknown::equal(Self, Self) -> Bool
 
 // Type aliases

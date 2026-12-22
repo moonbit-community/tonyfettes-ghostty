@@ -43,7 +43,7 @@ fn TerminalLog::clear(self : TerminalLog) -> Unit {
 
 ///|
 fn TerminalLog::write_pty(self : TerminalLog, data : Bytes) -> Unit {
-  self.pty.write_bytes(data)
+  self.pty.write_bytesview(data)
 }
 
 ///|

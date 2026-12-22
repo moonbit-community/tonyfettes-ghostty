@@ -1,15 +1,17 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum CursorVisualStyle {
   Block
   Bar
   Underline
-} derive(Eq, Debug)
+}
 
 ///|
 /// `pub(all)` because the cursor is shared mutable terminal state: both the
 /// grid (advancing x / setting pending_wrap as it writes cells) and the stream
 /// bridge (absolute moves, margins) mutate these fields directly across the
 /// package boundary, mirroring upstream's public `screen.cursor` fields.
+#derive(Eq, Debug)
 pub(all) struct TerminalCursorState {
   mut rows : @size.CellCountInt
   mut columns : @size.CellCountInt
@@ -21,7 +23,7 @@ pub(all) struct TerminalCursorState {
   mut bottom_margin : @size.CellCountInt
   mut left_margin : @size.CellCountInt
   mut right_margin : @size.CellCountInt
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalCursorState::new(

@@ -14,9 +14,10 @@ const PasteNewline : Byte = b'\n'
 const PasteCarriageReturn : Byte = b'\r'
 
 ///|
+#derive(Eq, Debug)
 struct PasteOptions {
   bracketed : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn PasteOptions::new(bracketed : Bool) -> PasteOptions {
@@ -27,13 +28,13 @@ pub fn PasteOptions::new(bracketed : Bool) -> PasteOptions {
 pub fn PasteOptions::encode(self : PasteOptions, data : Bytes) -> Bytes {
   let buffer = Buffer()
   if self.bracketed {
-    buffer.write_bytes(BracketedPasteStart)
+    buffer.write_bytesview(BracketedPasteStart)
   }
   for byte in data {
     buffer.write_byte(encoded_paste_byte(byte, self.bracketed))
   }
   if self.bracketed {
-    buffer.write_bytes(BracketedPasteEnd)
+    buffer.write_bytesview(BracketedPasteEnd)
   }
   buffer.contents()
 }

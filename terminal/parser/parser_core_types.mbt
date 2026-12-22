@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 priv enum ParserState {
   Ground
   Escape
@@ -14,7 +15,7 @@ priv enum ParserState {
   DcsIgnore
   OscString
   SosPmApcString
-} derive(Eq)
+}
 
 ///|
 const ParserStateCount : Int32 = 14

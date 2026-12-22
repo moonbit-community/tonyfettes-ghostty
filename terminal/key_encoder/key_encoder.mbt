@@ -1,10 +1,11 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OptionAsAlt {
   False
   Left
   Right
   True
-} derive(Eq, Debug)
+}
 
 ///|
 const KittyFlagReportEvents : Byte = 0x02
@@ -19,6 +20,7 @@ const KittyFlagReportAll : Byte = 0x08
 const KittyFlagReportAssociated : Byte = 0x10
 
 ///|
+#derive(Eq, Debug)
 struct KeyEncoder {
   mut cursor_key_application : Bool
   mut keypad_key_application : Bool
@@ -29,7 +31,7 @@ struct KeyEncoder {
   mut host_is_macos : Bool
   mut macos_option_as_alt : OptionAsAlt
   mut backarrow_key_mode : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn KeyEncoder::new() -> KeyEncoder {
@@ -195,12 +197,13 @@ priv struct KittySequence {
 }
 
 ///|
+#derive(Eq)
 priv enum KittySequenceEvent {
   None
   Press
   Repeat
   Release
-} derive(Eq)
+}
 
 ///|
 priv struct CsiUMods {
@@ -410,7 +413,7 @@ fn KeyEncoder::encode_legacy(
       all_mods,
     ) {
     Some(char) => {
-      let buffer = Buffer(size_hint=2)
+      let buffer = Buffer(capacity=2)
       if binding_mods.alt() {
         buffer.write_byte(0x1B)
       }
@@ -423,7 +426,7 @@ fn KeyEncoder::encode_legacy(
   if event.utf8().length() == 0 {
     match self.legacy_alt_prefix(event, binding_mods, all_mods) {
       Some(byte) => {
-        let buffer = Buffer(size_hint=2)
+        let buffer = Buffer(capacity=2)
         buffer.write_byte(0x1B)
         buffer.write_byte(byte)
         return buffer.contents()
@@ -448,7 +451,7 @@ fn KeyEncoder::encode_legacy(
 
   match self.legacy_alt_prefix(event, binding_mods, all_mods) {
     Some(byte) => {
-      let buffer = Buffer(size_hint=2)
+      let buffer = Buffer(capacity=2)
       buffer.write_byte(0x1B)
       buffer.write_byte(byte)
       return buffer.contents()
@@ -561,8 +564,8 @@ fn csi_u_sequence(event : @input.KeyEvent) -> Bytes? {
     value
   }
 
-  let buffer = Buffer(size_hint=16)
-  buffer.write_bytes(b"\x1B[")
+  let buffer = Buffer(capacity=16)
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, char.to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, mods.seq_int().to_uint64())
@@ -754,7 +757,7 @@ fn KittySequence::encode(self : KittySequence) -> Bytes {
 ///|
 fn KittySequence::encode_full(self : KittySequence) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[")
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, self.key.to_uint64())
   match self.alternate_shifted {
     Some(shifted) => {
@@ -822,10 +825,10 @@ fn KittySequence::encode_full(self : KittySequence) -> Bytes {
 
 ///|
 fn KittySequence::encode_special(self : KittySequence) -> Bytes {
-  let buffer = Buffer(size_hint=12)
+  let buffer = Buffer(capacity=12)
   let mods = self.mods.seq_int()
   if self.event != None {
-    buffer.write_bytes(b"\x1B[1;")
+    buffer.write_bytesview(b"\x1B[1;")
     @ascii.write_uint_ascii(buffer, mods.to_uint64())
     buffer.write_byte(b':')
     @ascii.write_uint_ascii(
@@ -837,13 +840,13 @@ fn KittySequence::encode_special(self : KittySequence) -> Bytes {
   }
 
   if mods > 1U {
-    buffer.write_bytes(b"\x1B[1;")
+    buffer.write_bytesview(b"\x1B[1;")
     @ascii.write_uint_ascii(buffer, mods.to_uint64())
     buffer.write_byte(self.final_byte)
     return buffer.contents()
   }
 
-  buffer.write_bytes(b"\x1B[")
+  buffer.write_bytesview(b"\x1B[")
   buffer.write_byte(self.final_byte)
   buffer.contents()
 }

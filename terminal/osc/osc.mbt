@@ -2,10 +2,11 @@
 const OscMaxBuf : Int32 = 2048
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Terminator {
   St
   Bel
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn terminator_init(ch : Byte?) -> Terminator {
@@ -16,6 +17,7 @@ pub fn terminator_init(ch : Byte?) -> Terminator {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ColorOperation {
   Osc4
   Osc5
@@ -40,20 +42,22 @@ pub(all) enum ColorOperation {
   Osc117
   Osc118
   Osc119
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ColorTarget {
   Palette(Byte)
   Special(@color.Special)
   Dynamic(@color.Dynamic)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct ColoredTarget {
   target : ColorTarget
   color : @color.RGB
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ColoredTarget::new(
@@ -74,20 +78,22 @@ pub fn ColoredTarget::color(self : ColoredTarget) -> @color.RGB {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ColorRequest {
   Set(ColoredTarget)
   Query(ColorTarget)
   Reset(ColorTarget)
   ResetPalette
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 #valtype
 pub struct ColorCommand {
   requests : Array[ColorRequest]
   op : ColorOperation
   terminator : Terminator
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ColorCommand::new(
@@ -114,10 +120,11 @@ pub fn ColorCommand::terminator(self : ColorCommand) -> Terminator {
 }
 
 ///|
+#derive(Eq, Debug)
 pub struct HyperlinkStart {
   uri : String
   id : String?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn HyperlinkStart::uri(self : HyperlinkStart) -> String {
@@ -130,10 +137,11 @@ pub fn HyperlinkStart::id(self : HyperlinkStart) -> String? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub struct ClipboardContents {
   kind : Byte
   data : String
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ClipboardContents::kind(self : ClipboardContents) -> Byte {
@@ -146,6 +154,7 @@ pub fn ClipboardContents::data(self : ClipboardContents) -> String {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Command {
   Invalid
   ChangeWindowTitle(String)
@@ -172,7 +181,7 @@ pub(all) enum Command {
   ReportPwd(String)
   MouseShape(String)
   ColorOperation(ColorCommand)
-} derive(Eq, Debug)
+}
 
 ///|
 priv enum OscParserState {

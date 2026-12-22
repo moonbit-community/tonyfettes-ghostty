@@ -5,7 +5,8 @@
 /// in between being flagged as a cluster and its first mark arriving — so that
 /// flag can be set without touching the table. Ids `>= 2` index real extras.
 /// Mirrors `StyleId`/`HyperlinkId`; see [[StyleTable]].
-struct GraphemeId(UInt16) derive(Eq, Debug, Hash)
+#derive(Eq, Debug, Hash)
+struct GraphemeId(UInt16)
 
 ///|
 /// The id meaning "this cell has no combining codepoints".

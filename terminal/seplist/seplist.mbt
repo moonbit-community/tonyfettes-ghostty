@@ -12,7 +12,8 @@
 /// needed from `parser` was this type). Mirrors how upstream `sgr.zig` reaches
 /// for `Parser.zig`'s `SepList`, but as a shared dependency rather than a
 /// back-reference.
-pub struct SepList(UInt64) derive(Debug)
+#derive(Debug)
+pub struct SepList(UInt64)
 
 ///|
 pub fn SepList::init_empty() -> SepList {

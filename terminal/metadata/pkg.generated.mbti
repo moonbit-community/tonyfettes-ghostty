@@ -11,7 +11,8 @@ import {
 // Errors
 
 // Types and methods
-type TerminalMetadataState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalMetadataState
 pub fn TerminalMetadataState::equal(Self, Self) -> Bool
 pub fn TerminalMetadataState::full_reset(Self) -> Unit
 pub fn TerminalMetadataState::new() -> Self

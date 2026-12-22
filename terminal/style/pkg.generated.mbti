@@ -13,9 +13,10 @@ pub let default_style_id : StyleId
 // Errors
 
 // Types and methods
+#derive(Eq, Hash, @debug.Debug)
 pub struct CellStyle {
   // private fields
-} derive(Eq, Hash, @debug.Debug)
+}
 pub fn CellStyle::apply_attribute(Self, @sgr.SgrAttribute) -> Self
 pub fn CellStyle::bg_color(Self) -> StyleColor
 pub fn CellStyle::bg_color_rgb(Self, Array[@color.RGB]) -> @color.RGB?
@@ -39,7 +40,8 @@ pub fn CellStyle::underline_color(Self) -> StyleColor
 pub fn CellStyle::with_bg_color(Self, StyleColor) -> Self
 pub fn CellStyle::with_fg_color(Self, StyleColor) -> Self
 
-type StyleColor derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type StyleColor
 pub fn StyleColor::equal(Self, Self) -> Bool
 pub fn StyleColor::hash(Self) -> Int32
 pub fn StyleColor::hash_combine(Self, Hasher) -> Unit
@@ -51,7 +53,8 @@ pub fn StyleColor::resolve(Self, Array[@color.RGB]) -> @color.RGB?
 pub fn StyleColor::rgb(@color.RGB) -> Self
 pub fn StyleColor::rgb_value(Self) -> @color.RGB?
 
-type StyleId derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type StyleId
 pub fn StyleId::equal(Self, Self) -> Bool
 pub fn StyleId::from_uint16(UInt16) -> Self
 pub fn StyleId::hash(Self) -> Int32

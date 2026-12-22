@@ -564,7 +564,7 @@ fn new_terminal(
   replies : @buffer.Buffer,
 ) -> @terminal.StreamTerminal {
   let terminal = @terminal.StreamTerminal::new(
-    write_pty=fn(data) { replies.write_bytes(data) },
+    write_pty=fn(data) { replies.write_bytesview(data) },
     enquiry=fn() { @utf8.encode("moonbit-ghostty-mini-tmux") },
     size=fn() {
       let rows = size.rows.clamp(min=1, max=240)

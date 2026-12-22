@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, Debug)
 struct ScreenProtectedState {
   mut mode : @ansi.ProtectedMode
   mut cursor_protected : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenProtectedState::new() -> ScreenProtectedState {

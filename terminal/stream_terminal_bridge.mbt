@@ -1655,7 +1655,7 @@ fn StreamTerminalBridgeState::device_status(
         self.cursor.y().to_int()
       }
       let buffer = Buffer()
-      buffer.write_bytes(b"\x1B[")
+      buffer.write_bytesview(b"\x1B[")
       @ascii.write_uint_ascii(buffer, (y + 1).to_uint64())
       buffer.write_byte(b';')
       @ascii.write_uint_ascii(buffer, (x + 1).to_uint64())
@@ -1688,10 +1688,10 @@ fn StreamTerminalBridgeState::report_enquiry(
 /// allocates nothing per query; this mirrors that single construction so the
 /// constant default reply can be precomputed once below.
 fn encode_xtversion_response(reported : Bytes) -> Bytes {
-  let buffer = Buffer(size_hint=reported.length() + 5)
-  buffer.write_bytes(b"\x1BP>|")
-  buffer.write_bytes(reported)
-  buffer.write_bytes(b"\x1B\\")
+  let buffer = Buffer(capacity=reported.length() + 5)
+  buffer.write_bytesview(b"\x1BP>|")
+  buffer.write_bytesview(reported)
+  buffer.write_bytesview(b"\x1B\\")
   buffer.contents()
 }
 
@@ -1742,12 +1742,12 @@ fn StreamTerminalBridgeState::report_size(
       }
     Csi21t => {
       let buffer = Buffer()
-      buffer.write_bytes(b"\x1B]l")
+      buffer.write_bytesview(b"\x1B]l")
       match self.metadata.title() {
         Some(title) => buffer.write_string_utf8(title)
         None => ()
       }
-      buffer.write_bytes(b"\x1B\\")
+      buffer.write_bytesview(b"\x1B\\")
       self.write_pty(buffer.contents())
     }
   }
@@ -1791,7 +1791,7 @@ fn StreamTerminalBridgeState::query_kitty_keyboard(
   self : StreamTerminalBridgeState,
 ) -> Unit {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[?")
+  buffer.write_bytesview(b"\x1B[?")
   @ascii.write_uint_ascii(buffer, self.kitty_keyboard.current().0.to_uint64())
   buffer.write_byte(b'u')
   self.write_pty(buffer.contents())
@@ -2658,7 +2658,7 @@ fn StreamTerminalBridgeState::apply_color_query(
   match target {
     Palette(index) => {
       let buffer = Buffer()
-      buffer.write_bytes(b"\x1B]4;")
+      buffer.write_bytesview(b"\x1B]4;")
       @ascii.write_uint_ascii(buffer, index.to_uint64())
       buffer.write_byte(b';')
       write_osc_rgb(buffer, self.colors.palette_color(index))
@@ -2669,7 +2669,7 @@ fn StreamTerminalBridgeState::apply_color_query(
       match self.dynamic_color_query(dynamic) {
         Some(color) => {
           let buffer = Buffer()
-          buffer.write_bytes(b"\x1B]")
+          buffer.write_bytesview(b"\x1B]")
           @ascii.write_uint_ascii(buffer, dynamic.code().to_uint64())
           buffer.write_byte(b';')
           write_osc_rgb(buffer, color)
@@ -2715,7 +2715,7 @@ fn StreamTerminalBridgeState::dynamic_color_query(
 
 ///|
 fn write_osc_rgb(buffer : @buffer.Buffer, color : @color.RGB) -> Unit {
-  buffer.write_bytes(b"rgb:")
+  buffer.write_bytesview(b"rgb:")
   write_hex_byte(buffer, color.r())
   buffer.write_byte(b'/')
   write_hex_byte(buffer, color.g())
@@ -2730,7 +2730,7 @@ fn write_osc_terminator(
 ) -> Unit {
   match terminator {
     Bel => buffer.write_byte(b'\x07')
-    St => buffer.write_bytes(b"\x1B\\")
+    St => buffer.write_bytesview(b"\x1B\\")
   }
 }
 
@@ -3357,17 +3357,26 @@ fn truncate_utf8(value : String, max_bytes : Int32) -> String {
     return value
   }
 
-  let buffer = Buffer(size_hint=max_bytes)
+  let out = StringBuilder(capacity=max_bytes)
+  let mut used = 0
   for char in value {
-    let encoded = Buffer()
-    encoded.write_char_utf8(char)
-    let bytes = encoded.contents()
-    if buffer.length() + bytes.length() > max_bytes {
+    let cp = char.to_int()
+    let char_bytes = if cp <= 0x7F {
+      1
+    } else if cp <= 0x7FF {
+      2
+    } else if cp <= 0xFFFF {
+      3
+    } else {
+      4
+    }
+    if used + char_bytes > max_bytes {
       break
     }
-    buffer.write_bytes(bytes)
+    out.write_char(char)
+    used += char_bytes
   }
-  buffer.to_string()
+  out.to_string()
 }
 
 ///|

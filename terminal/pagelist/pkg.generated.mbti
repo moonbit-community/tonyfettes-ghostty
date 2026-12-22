@@ -68,7 +68,8 @@ pub(all) struct Pin {
   pin : PageListPin
 }
 
-type ScreenCharsetState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenCharsetState
 pub fn ScreenCharsetState::charset(Self, @charsets.Slots) -> @charsets.Charset
 pub fn ScreenCharsetState::configure(Self, @charsets.Slots, @charsets.Charset) -> Unit
 pub fn ScreenCharsetState::consume_single_shift(Self) -> @charsets.Slots?
@@ -80,7 +81,8 @@ pub fn ScreenCharsetState::new() -> Self
 pub fn ScreenCharsetState::reset(Self) -> Unit
 pub fn ScreenCharsetState::single_shift(Self) -> @charsets.Slots?
 
-type ScreenSavedCursor derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenSavedCursor
 pub fn ScreenSavedCursor::charset(Self) -> ScreenCharsetState
 pub fn ScreenSavedCursor::cursor_protected(Self) -> Bool
 pub fn ScreenSavedCursor::equal(Self, Self) -> Bool
@@ -90,7 +92,8 @@ pub fn ScreenSavedCursor::style(Self) -> @style.CellStyle
 pub fn ScreenSavedCursor::x(Self) -> UInt16
 pub fn ScreenSavedCursor::y(Self) -> UInt16
 
-type ScreenSavedCursorState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenSavedCursorState
 pub fn ScreenSavedCursorState::equal(Self, Self) -> Bool
 pub fn ScreenSavedCursorState::has_saved(Self) -> Bool
 pub fn ScreenSavedCursorState::new() -> Self
@@ -99,13 +102,15 @@ pub fn ScreenSavedCursorState::resize(Self, PageListPoint?, UInt16) -> Unit
 pub fn ScreenSavedCursorState::restore(Self) -> ScreenSavedCursor
 pub fn ScreenSavedCursorState::save(Self, @cursor.TerminalCursorState, @style.CellStyle, Bool, Bool, ScreenCharsetState) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TerminalScreen {
   Primary
   Alternate
-} derive(Eq, @debug.Debug)
+}
 pub fn TerminalScreen::equal(Self, Self) -> Bool
 
-type TerminalScrollbar derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalScrollbar
 pub fn TerminalScrollbar::equal(Self, Self) -> Bool
 pub fn TerminalScrollbar::len(Self) -> UInt32
 pub fn TerminalScrollbar::new(UInt32, UInt32, UInt32) -> Self

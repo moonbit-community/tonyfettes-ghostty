@@ -1,16 +1,18 @@
 ///|
+#derive(Eq)
 priv enum KittyGraphicsQuiet {
   No
   Ok
   Failures
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv enum KittyImageFormat {
   Rgb
   Rgba
   Png
-} derive(Eq)
+}
 
 ///|
 fn KittyImageFormat::bytes_per_pixel(self : KittyImageFormat) -> UInt32 {
@@ -22,18 +24,20 @@ fn KittyImageFormat::bytes_per_pixel(self : KittyImageFormat) -> UInt32 {
 }
 
 ///|
+#derive(Eq)
 priv enum KittyImageMedium {
   Direct
   File
   TemporaryFile
   SharedMemory
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv enum KittyImageCompression {
   None
   ZlibDeflate
-} derive(Eq)
+}
 
 ///|
 priv struct KittyImageTransmission {
@@ -68,10 +72,11 @@ fn KittyImageTransmission::new() -> KittyImageTransmission {
 }
 
 ///|
+#derive(Eq)
 priv enum KittyImageCursorMovement {
   After
   None
-} derive(Eq)
+}
 
 ///|
 priv struct KittyImageDisplay {
@@ -247,7 +252,7 @@ fn KittyGraphicsResponse::encode(self : KittyGraphicsResponse) -> Bytes {
 
   let buffer = Buffer()
   let mut prior = false
-  buffer.write_bytes(b"\x1B_G")
+  buffer.write_bytesview(b"\x1B_G")
   if self.id > 0U {
     prior = true
     buffer.write_byte(b'i')
@@ -273,19 +278,20 @@ fn KittyGraphicsResponse::encode(self : KittyGraphicsResponse) -> Bytes {
     @ascii.write_uint_ascii(buffer, self.placement_id.to_uint64())
   }
   buffer.write_byte(b';')
-  buffer.write_bytes(self.message)
-  buffer.write_bytes(b"\x1B\\")
+  buffer.write_bytesview(self.message)
+  buffer.write_bytesview(b"\x1B\\")
   buffer.contents()
 }
 
 ///|
+#derive(Eq)
 priv enum KittyGraphicsParseState {
   ControlKey
   ControlKeyIgnore
   ControlValue
   ControlValueIgnore
   Data
-} derive(Eq)
+}
 
 ///|
 priv struct KittyGraphicsPair {

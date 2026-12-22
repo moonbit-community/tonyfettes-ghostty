@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyColorSpecial {
   KittyForeground
   KittyBackground
@@ -8,19 +9,21 @@ pub(all) enum KittyColorSpecial {
   KittyCursorText
   KittyVisualBell
   KittySecondTransparentBackground
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyColorKind {
   KittyPalette(Byte)
   KittySpecial(KittyColorSpecial)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct KittyColorSet {
   key : KittyColorKind
   color : @color.RGB
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn KittyColorSet::new(
@@ -41,17 +44,19 @@ pub fn KittyColorSet::color(self : KittyColorSet) -> @color.RGB {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyColorRequest {
   KittyQuery(KittyColorKind)
   KittySet(KittyColorSet)
   KittyReset(KittyColorKind)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct KittyColorOsc {
   requests : Array[KittyColorRequest]
   terminator : Terminator
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn KittyColorOsc::requests(

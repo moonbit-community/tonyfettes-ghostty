@@ -1,6 +1,6 @@
 ///|
 priv struct SpriteDrawFn(
-  (UInt32, SpriteCanvas, UInt32, UInt32, Metrics) -> Unit
+  (UInt32, SpriteCanvas, UInt32, UInt32, Metrics) -> Unit,
 )
 
 ///|

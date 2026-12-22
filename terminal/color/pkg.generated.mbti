@@ -9,12 +9,14 @@ import {
 pub fn default_palette() -> Array[RGB]
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub suberror ColorParseError {
   InvalidFormat
-} derive(Eq, @debug.Debug)
+}
 pub fn ColorParseError::equal(Self, Self) -> Bool
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum Dynamic {
   Foreground
   Background
@@ -26,12 +28,13 @@ pub(all) enum Dynamic {
   HighlightBackground
   TektronixCursor
   HighlightForeground
-} derive(Eq, @debug.Debug)
+}
 pub fn Dynamic::code(Self) -> UInt16
 pub fn Dynamic::equal(Self, Self) -> Bool
 pub fn Dynamic::next(Self) -> Self?
 
-type DynamicPalette derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type DynamicPalette
 pub fn DynamicPalette::change_default(Self, Array[RGB]) -> Unit
 pub fn DynamicPalette::color(Self, Byte) -> RGB
 pub fn DynamicPalette::equal(Self, Self) -> Bool
@@ -40,7 +43,8 @@ pub fn DynamicPalette::reset(Self, Byte) -> Unit
 pub fn DynamicPalette::reset_all(Self) -> Unit
 pub fn DynamicPalette::set(Self, Byte, RGB) -> Unit
 
-type DynamicRGB derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type DynamicRGB
 pub fn DynamicRGB::equal(Self, Self) -> Bool
 pub fn DynamicRGB::get(Self) -> RGB?
 pub fn DynamicRGB::init(RGB) -> Self
@@ -48,6 +52,7 @@ pub fn DynamicRGB::reset(Self) -> Unit
 pub fn DynamicRGB::set(Self, RGB) -> Unit
 pub fn DynamicRGB::unset() -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Name {
   Black
   Red
@@ -65,12 +70,13 @@ pub(all) enum Name {
   BrightMagenta
   BrightCyan
   BrightWhite
-} derive(Eq, @debug.Debug)
+}
 pub fn Name::code(Self) -> Byte
 pub fn Name::default_rgb(Self) -> RGB
 pub fn Name::equal(Self, Self) -> Bool
 
-type RGB derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type RGB
 pub fn RGB::b(Self) -> Byte
 pub fn RGB::equal(Self, Self) -> Bool
 pub fn RGB::g(Self) -> Byte
@@ -78,17 +84,19 @@ pub fn RGB::new(Byte, Byte, Byte) -> Self
 pub fn RGB::parse(BytesView) -> Self raise ColorParseError
 pub fn RGB::r(Self) -> Byte
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Special {
   Bold
   Underline
   Blink
   Reverse
   Italic
-} derive(Eq, @debug.Debug)
+}
 pub fn Special::equal(Self, Self) -> Bool
 pub fn Special::osc4(Self) -> UInt16
 
-type TerminalColors derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalColors
 pub fn TerminalColors::background(Self) -> RGB?
 pub fn TerminalColors::change_default_palette(Self, Array[RGB]) -> Unit
 pub fn TerminalColors::cursor(Self) -> RGB?

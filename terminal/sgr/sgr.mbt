@@ -2,6 +2,7 @@
 const SgrSeparatorCapacity : Int32 = 64
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SgrUnderline {
   None
   Single
@@ -9,7 +10,7 @@ pub(all) enum SgrUnderline {
   Curly
   Dotted
   Dashed
-} derive(Eq, Debug)
+}
 
 ///|
 /// Carries the parameters of an unrecognized SGR attribute out to the stream
@@ -17,12 +18,14 @@ pub(all) enum SgrUnderline {
 /// public `StreamHandler` boundary and may be stored by the consumer (e.g. a
 /// handler that batches actions), so it owns `full` (a copy of the params) with
 /// `partial` a slice of that copy — it never aliases the parser's reused buffer.
+#derive(Eq, Debug)
 pub(all) struct SgrUnknown {
   full : ReadOnlyArray[UInt16]
   partial : ArrayView[UInt16]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SgrAttribute {
   Unset
   Unknown(SgrUnknown)
@@ -55,17 +58,18 @@ pub(all) enum SgrAttribute {
   BrightColor8Fg(@color.Name)
   Color256Bg(Byte)
   Color256Fg(Byte)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Abstract (no `pub`): callers build one via `SgrParser::from_params` / `new`
 /// and drive it through `set_params`/`next`/`reset`, so its cursor state stays
 /// sealed across the package boundary.
+#derive(Debug)
 struct SgrParser {
   mut params : ArrayView[UInt16]
   mut params_sep : @seplist.SepList
   mut idx : Int32
-} derive(Debug)
+}
 
 ///|
 /// Shared empty parameter view for the no-param parser. The backing empty array

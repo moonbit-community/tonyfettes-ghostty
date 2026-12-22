@@ -2308,10 +2308,11 @@ fn max_int(a : Int32, b : Int32) -> Int32 {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum TerminalScreen {
   Primary
   Alternate
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) struct Pin {

@@ -1,11 +1,13 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Format {
   Plain
   Vt
   Html
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct FormatterScreenExtra {
   cursor : Bool
   style : Bool
@@ -13,7 +15,7 @@ struct FormatterScreenExtra {
   protection : Bool
   kitty_keyboard : Bool
   charsets : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn FormatterScreenExtra::new(
@@ -50,6 +52,7 @@ pub fn FormatterScreenExtra::all() -> FormatterScreenExtra {
 }
 
 ///|
+#derive(Eq, Debug)
 struct FormatterTerminalExtra {
   palette : Bool
   modes : Bool
@@ -58,7 +61,7 @@ struct FormatterTerminalExtra {
   pwd : Bool
   keyboard : Bool
   screen : FormatterScreenExtra
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn FormatterTerminalExtra::new(
@@ -232,7 +235,7 @@ fn formatter_write_render_state_frame_row(
     }
   }
   output.close(Vt, buffer)
-  buffer.write_bytes(VtEraseToEndOfLine)
+  buffer.write_bytesview(VtEraseToEndOfLine)
 }
 
 ///|
@@ -380,7 +383,7 @@ fn formatter_write_prefix(
   }
 
   if formatter.opts.emit == Html {
-    buffer.write_bytes(HtmlWrapperOpen)
+    buffer.write_bytesview(HtmlWrapperOpen)
   }
 }
 
@@ -395,7 +398,7 @@ fn formatter_write_suffix(
   }
 
   if formatter.opts.emit == Html {
-    buffer.write_bytes(HtmlWrapperClose)
+    buffer.write_bytesview(HtmlWrapperClose)
   }
 }
 
@@ -642,19 +645,19 @@ fn formatter_write_codepoint(
       buffer.write_char_utf8(codepoint.reinterpret_as_int().unsafe_to_char())
     Html =>
       if codepoint == b'<'.to_uint() {
-        buffer.write_bytes(b"&lt;")
+        buffer.write_bytesview(b"&lt;")
       } else if codepoint == b'>'.to_uint() {
-        buffer.write_bytes(b"&gt;")
+        buffer.write_bytesview(b"&gt;")
       } else if codepoint == b'&'.to_uint() {
-        buffer.write_bytes(b"&amp;")
+        buffer.write_bytesview(b"&amp;")
       } else if codepoint == b'"'.to_uint() {
-        buffer.write_bytes(b"&quot;")
+        buffer.write_bytesview(b"&quot;")
       } else if codepoint == b'\''.to_uint() {
-        buffer.write_bytes(b"&#39;")
+        buffer.write_bytesview(b"&#39;")
       } else if codepoint < 0x80U {
         buffer.write_byte(codepoint.to_byte())
       } else {
-        buffer.write_bytes(b"&#")
+        buffer.write_bytesview(b"&#")
         @ascii.write_uint_ascii(buffer, codepoint.to_uint64())
         buffer.write_byte(b';')
       }
@@ -684,7 +687,7 @@ fn formatter_write_newlines(
 
   let mut remaining = count
   while remaining > 0 {
-    buffer.write_bytes(sequence)
+    buffer.write_bytesview(sequence)
     remaining -= 1
   }
 }
@@ -701,33 +704,33 @@ fn formatter_write_palette(
       let mut i = 0
       while i < palette.length() {
         let rgb = palette[i]
-        buffer.write_bytes(b"\x1B]4;")
+        buffer.write_bytesview(b"\x1B]4;")
         @ascii.write_uint_ascii(buffer, i.to_uint64())
-        buffer.write_bytes(b";rgb:")
+        buffer.write_bytesview(b";rgb:")
         write_hex_byte(buffer, rgb.r())
         buffer.write_byte(b'/')
         write_hex_byte(buffer, rgb.g())
         buffer.write_byte(b'/')
         write_hex_byte(buffer, rgb.b())
-        buffer.write_bytes(b"\x1B\\")
+        buffer.write_bytesview(b"\x1B\\")
         i += 1
       }
     }
     Html => {
-      buffer.write_bytes(b"<style>:root{")
+      buffer.write_bytesview(b"<style>:root{")
       let mut i = 0
       while i < palette.length() {
         let rgb = palette[i]
-        buffer.write_bytes(b"--vt-palette-")
+        buffer.write_bytesview(b"--vt-palette-")
         @ascii.write_uint_ascii(buffer, i.to_uint64())
-        buffer.write_bytes(b": #")
+        buffer.write_bytesview(b": #")
         write_hex_byte(buffer, rgb.r())
         write_hex_byte(buffer, rgb.g())
         write_hex_byte(buffer, rgb.b())
         buffer.write_byte(b';')
         i += 1
       }
-      buffer.write_bytes(b"}</style>")
+      buffer.write_bytesview(b"}</style>")
     }
   }
 }
@@ -745,7 +748,7 @@ fn formatter_write_terminal_extras(
       let default_ = defaults.get(mode)
       if current != default_ {
         let tag = mode.tag()
-        buffer.write_bytes(b"\x1B[")
+        buffer.write_bytesview(b"\x1B[")
         if !tag.ansi() {
           buffer.write_byte(b'?')
         }
@@ -758,7 +761,7 @@ fn formatter_write_terminal_extras(
   if formatter.opts.extra.scrolling_region {
     if state.cursor.top_margin() != 0 ||
       state.cursor.bottom_margin() != state.grid.rows - 1 {
-      buffer.write_bytes(b"\x1B[")
+      buffer.write_bytesview(b"\x1B[")
       @ascii.write_uint_ascii(
         buffer,
         (state.cursor.top_margin() + 1).to_uint64(),
@@ -772,7 +775,7 @@ fn formatter_write_terminal_extras(
     }
     if state.cursor.left_margin() != 0 ||
       state.cursor.right_margin() != state.grid.cols - 1 {
-      buffer.write_bytes(b"\x1B[")
+      buffer.write_bytesview(b"\x1B[")
       @ascii.write_uint_ascii(
         buffer,
         (state.cursor.left_margin() + 1).to_uint64(),
@@ -787,29 +790,29 @@ fn formatter_write_terminal_extras(
   }
 
   if formatter.opts.extra.tabstops {
-    buffer.write_bytes(b"\x1B[3g")
+    buffer.write_bytesview(b"\x1B[3g")
     let mut col = 0
     while col < state.grid.cols.to_int() {
       if state.tabstops.get(col.to_uint16()) {
-        buffer.write_bytes(b"\x1B[")
+        buffer.write_bytesview(b"\x1B[")
         @ascii.write_uint_ascii(buffer, (col + 1).to_uint64())
-        buffer.write_bytes(b"G\x1BH")
+        buffer.write_bytesview(b"G\x1BH")
       }
       col += 1
     }
   }
 
   if formatter.opts.extra.keyboard && state.input_flags.modify_other_keys_2() {
-    buffer.write_bytes(b"\x1B[>4;2m")
+    buffer.write_bytesview(b"\x1B[>4;2m")
   }
 
   if formatter.opts.extra.pwd {
     match state.metadata.pwd() {
       Some(pwd) =>
         if pwd != "" {
-          buffer.write_bytes(b"\x1B]7;")
+          buffer.write_bytesview(b"\x1B]7;")
           buffer.write_string_utf8(pwd)
-          buffer.write_bytes(b"\x1B\\")
+          buffer.write_bytesview(b"\x1B\\")
         }
       None => ()
     }
@@ -831,33 +834,33 @@ fn formatter_write_screen_extras(
   if extra.hyperlink {
     match state.hyperlink.uri() {
       Some(uri) => {
-        buffer.write_bytes(b"\x1B]8;")
+        buffer.write_bytesview(b"\x1B]8;")
         match state.hyperlink.explicit_id() {
           Some(id) => {
-            buffer.write_bytes(b"id=")
+            buffer.write_bytesview(b"id=")
             buffer.write_string_utf8(id)
             buffer.write_byte(b';')
           }
           None => buffer.write_byte(b';')
         }
         buffer.write_string_utf8(uri)
-        buffer.write_bytes(b"\x1B\\")
+        buffer.write_bytesview(b"\x1B\\")
       }
       None => ()
     }
   }
 
   if extra.protection && state.protected_state.cursor_protected() {
-    buffer.write_bytes(b"\x1B[1\"q")
+    buffer.write_bytesview(b"\x1B[1\"q")
   }
 
   if extra.kitty_keyboard && state.kitty_keyboard.current().0 != 0 {
-    buffer.write_bytes(b"\x1B[=")
+    buffer.write_bytesview(b"\x1B[=")
     @ascii.write_uint_ascii(
       buffer,
       state.kitty_keyboard.current().0.to_uint64(),
     )
-    buffer.write_bytes(b";1u")
+    buffer.write_bytesview(b";1u")
   }
 
   if extra.charsets {
@@ -871,7 +874,7 @@ fn formatter_write_screen_extras(
     }
 
     if state.charset.gl() != G0 {
-      buffer.write_bytes(
+      buffer.write_bytesview(
         match state.charset.gl() {
           G0 => b""
           G1 => b"\x0E"
@@ -882,7 +885,7 @@ fn formatter_write_screen_extras(
     }
 
     if state.charset.gr() != G2 {
-      buffer.write_bytes(
+      buffer.write_bytesview(
         match state.charset.gr() {
           G0 => b""
           G1 => b"\x1B~"
@@ -894,7 +897,7 @@ fn formatter_write_screen_extras(
   }
 
   if extra.cursor {
-    buffer.write_bytes(b"\x1B[")
+    buffer.write_bytesview(b"\x1B[")
     @ascii.write_uint_ascii(buffer, (state.cursor.y() + 1).to_uint64())
     buffer.write_byte(b';')
     @ascii.write_uint_ascii(buffer, (state.cursor.x() + 1).to_uint64())
@@ -908,7 +911,7 @@ fn formatter_write_vt_cup(
   row : UInt64,
   column : UInt64,
 ) -> Unit {
-  buffer.write_bytes(b"\x1B[")
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, row)
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, column)
@@ -927,7 +930,7 @@ fn FormatterOutputState::sync_vt_style(
 
   if next_style.is_default() {
     if !self.vt_style.is_default() {
-      buffer.write_bytes(VtStyleReset)
+      buffer.write_bytesview(VtStyleReset)
     }
   } else {
     formatter_write_vt_style_open(buffer, next_style)
@@ -976,7 +979,7 @@ fn FormatterOutputState::close(
     Plain => ()
     Vt =>
       if !self.vt_style.is_default() {
-        buffer.write_bytes(VtStyleReset)
+        buffer.write_bytesview(VtStyleReset)
         self.vt_style = @style.CellStyle::new()
       }
     Html =>
@@ -994,39 +997,39 @@ fn formatter_write_vt_style_open(
   buffer : @buffer.Buffer,
   style : @style.CellStyle,
 ) -> Unit {
-  buffer.write_bytes(VtStyleReset)
+  buffer.write_bytesview(VtStyleReset)
   if style.bold() {
-    buffer.write_bytes(b"\x1B[1m")
+    buffer.write_bytesview(b"\x1B[1m")
   }
   if style.faint() {
-    buffer.write_bytes(b"\x1B[2m")
+    buffer.write_bytesview(b"\x1B[2m")
   }
   if style.italic() {
-    buffer.write_bytes(b"\x1B[3m")
+    buffer.write_bytesview(b"\x1B[3m")
   }
   if style.blink() {
-    buffer.write_bytes(b"\x1B[5m")
+    buffer.write_bytesview(b"\x1B[5m")
   }
   if style.inverse() {
-    buffer.write_bytes(b"\x1B[7m")
+    buffer.write_bytesview(b"\x1B[7m")
   }
   if style.invisible() {
-    buffer.write_bytes(b"\x1B[8m")
+    buffer.write_bytesview(b"\x1B[8m")
   }
   if style.strikethrough() {
-    buffer.write_bytes(b"\x1B[9m")
+    buffer.write_bytesview(b"\x1B[9m")
   }
   if style.overline() {
-    buffer.write_bytes(b"\x1B[53m")
+    buffer.write_bytesview(b"\x1B[53m")
   }
 
   match style.underline() {
     None => ()
-    Single => buffer.write_bytes(b"\x1B[4m")
-    Double => buffer.write_bytes(b"\x1B[4:2m")
-    Curly => buffer.write_bytes(b"\x1B[4:3m")
-    Dotted => buffer.write_bytes(b"\x1B[4:4m")
-    Dashed => buffer.write_bytes(b"\x1B[4:5m")
+    Single => buffer.write_bytesview(b"\x1B[4m")
+    Double => buffer.write_bytesview(b"\x1B[4:2m")
+    Curly => buffer.write_bytesview(b"\x1B[4:3m")
+    Dotted => buffer.write_bytesview(b"\x1B[4:4m")
+    Dashed => buffer.write_bytesview(b"\x1B[4:5m")
   }
 
   formatter_write_vt_style_color(buffer, 38U, style.fg_color())
@@ -1041,15 +1044,15 @@ fn formatter_write_vt_style_color(
   color : @style.StyleColor,
 ) -> Unit {
   if color.palette_index() is Some(index) {
-    buffer.write_bytes(b"\x1B[")
+    buffer.write_bytesview(b"\x1B[")
     @ascii.write_uint_ascii(buffer, prefix.to_uint64())
-    buffer.write_bytes(b";5;")
+    buffer.write_bytesview(b";5;")
     @ascii.write_uint_ascii(buffer, index.to_uint64())
     buffer.write_byte(b'm')
   } else if color.rgb_value() is Some(rgb) {
-    buffer.write_bytes(b"\x1B[")
+    buffer.write_bytesview(b"\x1B[")
     @ascii.write_uint_ascii(buffer, prefix.to_uint64())
-    buffer.write_bytes(b";2;")
+    buffer.write_bytesview(b";2;")
     @ascii.write_uint_ascii(buffer, rgb.r().to_uint64())
     buffer.write_byte(b';')
     @ascii.write_uint_ascii(buffer, rgb.g().to_uint64())
@@ -1067,17 +1070,17 @@ fn formatter_open_html_run(
 ) -> Unit {
   match hyperlink {
     Some(uri) => {
-      buffer.write_bytes(HtmlHrefOpen)
+      buffer.write_bytesview(HtmlHrefOpen)
       formatter_write_html_attribute(buffer, uri)
-      buffer.write_bytes(HtmlHrefClose)
+      buffer.write_bytesview(HtmlHrefClose)
     }
     None => ()
   }
 
   if !style.is_default() {
-    buffer.write_bytes(HtmlRunOpenPrefix)
+    buffer.write_bytesview(HtmlRunOpenPrefix)
     formatter_write_html_style(buffer, style)
-    buffer.write_bytes(HtmlHrefClose)
+    buffer.write_bytesview(HtmlHrefClose)
   }
 }
 
@@ -1088,10 +1091,10 @@ fn formatter_close_html_run(
   hyperlink : String?,
 ) -> Unit {
   if !style.is_default() {
-    buffer.write_bytes(HtmlStyleClose)
+    buffer.write_bytesview(HtmlStyleClose)
   }
   match hyperlink {
-    Some(_) => buffer.write_bytes(HtmlAnchorClose)
+    Some(_) => buffer.write_bytesview(HtmlAnchorClose)
     None => ()
   }
 }
@@ -1114,45 +1117,45 @@ fn formatter_write_html_style(
     style.overline() ||
     style.blink()
   if has_line {
-    buffer.write_bytes(b"text-decoration-line:")
+    buffer.write_bytesview(b"text-decoration-line:")
     if style.underline() != None {
-      buffer.write_bytes(b" underline")
+      buffer.write_bytesview(b" underline")
     }
     if style.strikethrough() {
-      buffer.write_bytes(b" line-through")
+      buffer.write_bytesview(b" line-through")
     }
     if style.overline() {
-      buffer.write_bytes(b" overline")
+      buffer.write_bytesview(b" overline")
     }
     if style.blink() {
-      buffer.write_bytes(b" blink")
+      buffer.write_bytesview(b" blink")
     }
     buffer.write_byte(b';')
   }
 
   match style.underline() {
     None => ()
-    Single => buffer.write_bytes(b"text-decoration-style: solid;")
-    Double => buffer.write_bytes(b"text-decoration-style: double;")
-    Curly => buffer.write_bytes(b"text-decoration-style: wavy;")
-    Dotted => buffer.write_bytes(b"text-decoration-style: dotted;")
-    Dashed => buffer.write_bytes(b"text-decoration-style: dashed;")
+    Single => buffer.write_bytesview(b"text-decoration-style: solid;")
+    Double => buffer.write_bytesview(b"text-decoration-style: double;")
+    Curly => buffer.write_bytesview(b"text-decoration-style: wavy;")
+    Dotted => buffer.write_bytesview(b"text-decoration-style: dotted;")
+    Dashed => buffer.write_bytesview(b"text-decoration-style: dashed;")
   }
 
   if style.bold() {
-    buffer.write_bytes(b"font-weight: bold;")
+    buffer.write_bytesview(b"font-weight: bold;")
   }
   if style.italic() {
-    buffer.write_bytes(b"font-style: italic;")
+    buffer.write_bytesview(b"font-style: italic;")
   }
   if style.faint() {
-    buffer.write_bytes(b"opacity: 0.5;")
+    buffer.write_bytesview(b"opacity: 0.5;")
   }
   if style.invisible() {
-    buffer.write_bytes(b"visibility: hidden;")
+    buffer.write_bytesview(b"visibility: hidden;")
   }
   if style.inverse() {
-    buffer.write_bytes(b"filter: invert(100%);")
+    buffer.write_bytesview(b"filter: invert(100%);")
   }
 }
 
@@ -1164,18 +1167,18 @@ fn formatter_write_html_color(
 ) -> Unit {
   if color.palette_index() is Some(index) {
     buffer.write_string_utf8(property)
-    buffer.write_bytes(b": var(--vt-palette-")
+    buffer.write_bytesview(b": var(--vt-palette-")
     @ascii.write_uint_ascii(buffer, index.to_uint64())
-    buffer.write_bytes(b");")
+    buffer.write_bytesview(b");")
   } else if color.rgb_value() is Some(rgb) {
     buffer.write_string_utf8(property)
-    buffer.write_bytes(b": rgb(")
+    buffer.write_bytesview(b": rgb(")
     @ascii.write_uint_ascii(buffer, rgb.r().to_uint64())
-    buffer.write_bytes(b", ")
+    buffer.write_bytesview(b", ")
     @ascii.write_uint_ascii(buffer, rgb.g().to_uint64())
-    buffer.write_bytes(b", ")
+    buffer.write_bytesview(b", ")
     @ascii.write_uint_ascii(buffer, rgb.b().to_uint64())
-    buffer.write_bytes(b");")
+    buffer.write_bytesview(b");")
   }
 }
 

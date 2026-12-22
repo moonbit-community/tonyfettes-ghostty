@@ -1,9 +1,10 @@
 ///|
+#derive(Eq, Debug)
 struct TerminalScrollbar {
   total : UInt32
   offset : UInt32
   len : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalScrollbar::new(

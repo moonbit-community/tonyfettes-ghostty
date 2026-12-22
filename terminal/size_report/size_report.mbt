@@ -1,18 +1,20 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Style {
   Mode2048
   Csi14t
   Csi16t
   Csi18t
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct Size {
   rows : @size.CellCountInt
   columns : @size.CellCountInt
   cell_width : UInt32
   cell_height : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Size::new(
@@ -57,10 +59,10 @@ fn height_pixels(size : Size) -> UInt64 {
 ///|
 pub fn encode(style : Style, size : Size) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[")
+  buffer.write_bytesview(b"\x1B[")
   match style {
     Mode2048 => {
-      buffer.write_bytes(b"48;")
+      buffer.write_bytesview(b"48;")
       @ascii.write_uint_ascii(buffer, size.rows.to_uint64())
       buffer.write_byte(b';')
       @ascii.write_uint_ascii(buffer, size.columns.to_uint64())
@@ -71,21 +73,21 @@ pub fn encode(style : Style, size : Size) -> Bytes {
       buffer.write_byte(b't')
     }
     Csi14t => {
-      buffer.write_bytes(b"4;")
+      buffer.write_bytesview(b"4;")
       @ascii.write_uint_ascii(buffer, height_pixels(size))
       buffer.write_byte(b';')
       @ascii.write_uint_ascii(buffer, width_pixels(size))
       buffer.write_byte(b't')
     }
     Csi16t => {
-      buffer.write_bytes(b"6;")
+      buffer.write_bytesview(b"6;")
       @ascii.write_uint_ascii(buffer, size.cell_height.to_uint64())
       buffer.write_byte(b';')
       @ascii.write_uint_ascii(buffer, size.cell_width.to_uint64())
       buffer.write_byte(b't')
     }
     Csi18t => {
-      buffer.write_bytes(b"8;")
+      buffer.write_bytesview(b"8;")
       @ascii.write_uint_ascii(buffer, size.rows.to_uint64())
       buffer.write_byte(b';')
       @ascii.write_uint_ascii(buffer, size.columns.to_uint64())
