@@ -48,7 +48,7 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
     Some(@terminal.DecodedImage::new(1U, 1U, b"\x10\x20\x30\x40"))
   })
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=100,i=1;QUJD\x1B\\")
-  assert_eq(terminal.take_effects(), [Write(b"\x1B_Gi=1;OK\x1B\\")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=1;OK\x1B\\")])
 
   let image = terminal.kitty_graphics().image(1U).unwrap()
   guard decoded_payloads == [b"ABC"] &&

@@ -57,11 +57,11 @@ test "stream terminal parity/vt_write split escape sequence" {
 }
 
 ///|
-test "stream terminal parity/write effect" {
+test "stream terminal parity/write_pty effect" {
   let terminal = @terminal.StreamTerminal::new()
 
   terminal.next_slice(b"\x1B[?7$p")
-  assert_eq(terminal.take_effects(), [Write(b"\x1B[?7;1$y")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?7;1$y")])
 
   terminal.deinit()
 }
@@ -83,7 +83,7 @@ test "stream terminal parity/enquiry config" {
   let terminal = @terminal.StreamTerminal::new(enquiry=b"OK")
 
   terminal.next(0x05)
-  assert_eq(terminal.take_effects(), [Write(b"OK")])
+  assert_eq(terminal.take_effects(), [WritePty(b"OK")])
 
   terminal.deinit()
 }
@@ -93,7 +93,7 @@ test "stream terminal parity/xtversion config" {
   let terminal = @terminal.StreamTerminal::new(xtversion="myterm 1.0")
 
   terminal.next_slice(b"\x1B[>q")
-  assert_eq(terminal.take_effects(), [Write(b"\x1BP>|myterm 1.0\x1B\\")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1BP>|myterm 1.0\x1B\\")])
 
   terminal.deinit()
 }
@@ -103,7 +103,7 @@ test "stream terminal parity/xtversion without config reports default" {
   let terminal = @terminal.StreamTerminal::new()
 
   terminal.next_slice(b"\x1B[>q")
-  assert_eq(terminal.take_effects(), [Write(b"\x1BP>|libghostty\x1B\\")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1BP>|libghostty\x1B\\")])
 
   terminal.deinit()
 }
@@ -139,11 +139,11 @@ test "stream terminal parity/replaces host config with default fallback paths" {
   terminal.set_device_attributes(Some(attributes))
   terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
   assert_eq(terminal.take_effects(), [
-    Write(b"OK"),
-    Write(b"\x1BP>|myterm 1.0\x1B\\"),
-    Write(b"\x1B[8;24;80t"),
-    Write(b"\x1B[?997;2n"),
-    Write(b"\x1B[?62;22c"),
+    WritePty(b"OK"),
+    WritePty(b"\x1BP>|myterm 1.0\x1B\\"),
+    WritePty(b"\x1B[8;24;80t"),
+    WritePty(b"\x1B[?997;2n"),
+    WritePty(b"\x1B[?62;22c"),
   ])
 
   terminal.set_enquiry(b"")
@@ -152,9 +152,9 @@ test "stream terminal parity/replaces host config with default fallback paths" {
   terminal.set_device_attributes(None)
   terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
   assert_eq(terminal.take_effects(), [
-    Write(b"\x1BP>|libghostty\x1B\\"),
-    Write(b"\x1B[8;24;80t"),
-    Write(b"\x1B[?62;22c"),
+    WritePty(b"\x1BP>|libghostty\x1B\\"),
+    WritePty(b"\x1B[8;24;80t"),
+    WritePty(b"\x1B[?62;22c"),
   ])
 
   terminal.deinit()
@@ -167,9 +167,9 @@ test "stream terminal parity/size reports follow terminal geometry" {
 
   terminal.next_slice(b"\x1B[14t\x1B[16t\x1B[18t")
   assert_eq(terminal.take_effects(), [
-    Write(b"\x1B[4;384;640t"),
-    Write(b"\x1B[6;16;8t"),
-    Write(b"\x1B[8;24;80t"),
+    WritePty(b"\x1B[4;384;640t"),
+    WritePty(b"\x1B[6;16;8t"),
+    WritePty(b"\x1B[8;24;80t"),
   ])
 
   terminal.deinit()
@@ -224,7 +224,7 @@ test "stream terminal parity/device_attributes config primary" {
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
   terminal.next_slice(b"\x1B[c")
-  assert_eq(terminal.take_effects(), [Write(b"\x1B[?64;22;52c")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?64;22;52c")])
 
   terminal.deinit()
 }
@@ -239,7 +239,7 @@ test "stream terminal parity/device_attributes config secondary" {
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
   terminal.next_slice(b"\x1B[>c")
-  assert_eq(terminal.take_effects(), [Write(b"\x1B[>1;10;0c")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B[>1;10;0c")])
 
   terminal.deinit()
 }
@@ -254,7 +254,7 @@ test "stream terminal parity/device_attributes config tertiary" {
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
   terminal.next_slice(b"\x1B[=c")
-  assert_eq(terminal.take_effects(), [Write(b"\x1BP!|AABBCCDD\x1B\\")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1BP!|AABBCCDD\x1B\\")])
 
   terminal.deinit()
 }
@@ -264,7 +264,7 @@ test "stream terminal parity/device_attributes without config uses default" {
   let terminal = @terminal.StreamTerminal::new()
 
   terminal.next_slice(b"\x1B[c")
-  assert_eq(terminal.take_effects(), [Write(b"\x1B[?62;22c")])
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?62;22c")])
 
   terminal.deinit()
 }
