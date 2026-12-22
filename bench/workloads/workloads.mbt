@@ -23,7 +23,7 @@ struct Workload {
 /// packages (`run_main`).
 pub fn Workload::process(self : Workload) -> @terminal.Terminal {
   let t = @terminal.Terminal::new()
-  t.resize(80, 24, 8U, 16U) catch {
+  t.resize(columns=80, rows=24, cell_width_px=8U, cell_height_px=16U) catch {
     _ => ()
   }
   t.vt_stream().next_slice(self.payload)

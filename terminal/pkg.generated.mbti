@@ -39,7 +39,7 @@ pub fn Formatter::format(Self) -> Bytes
 pub fn Formatter::new(Terminal, FormatterOptions) -> Self
 
 type FormatterOptions
-pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : @screen.Selection?, extra? : FormatterTerminalExtra) -> Self
+pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : @screen.Selection, extra? : FormatterTerminalExtra) -> Self
 
 #derive(Eq, @debug.Debug)
 type FormatterScreenExtra
@@ -56,17 +56,6 @@ pub fn FormatterTerminalExtra::none() -> Self
 pub fn FormatterTerminalExtra::styles() -> Self
 
 #derive(Eq, @debug.Debug)
-type KittyKeyboardState
-pub fn KittyKeyboardState::current(Self) -> @vt.KittyKeyboardFlags
-pub fn KittyKeyboardState::new() -> Self
-pub fn KittyKeyboardState::pop(Self, UInt16) -> Unit
-pub fn KittyKeyboardState::push(Self, @vt.KittyKeyboardFlags) -> Unit
-pub fn KittyKeyboardState::reset(Self) -> Unit
-pub fn KittyKeyboardState::set(Self, @vt.KittyKeyboardFlags) -> Unit
-pub fn KittyKeyboardState::set_not(Self, @vt.KittyKeyboardFlags) -> Unit
-pub fn KittyKeyboardState::set_or(Self, @vt.KittyKeyboardFlags) -> Unit
-
-#derive(Eq)
 pub(all) enum RenderDirty {
   False
   Partial
@@ -112,9 +101,15 @@ pub fn RenderState::rows(Self) -> UInt16
 pub fn RenderState::set_dirty(Self, RenderDirty) -> Unit
 pub fn RenderState::update(Self, Terminal) -> Unit
 
+#derive(Eq, @debug.Debug)
+type RowRange
+pub fn RowRange::end(Self) -> UInt16
+pub fn RowRange::new(start~ : UInt16, end~ : UInt16) -> Self
+pub fn RowRange::start(Self) -> UInt16
+
 type Stream
 pub fn Stream::next(Self, Byte) -> Unit
-pub fn Stream::next_slice(Self, Bytes) -> Unit
+pub fn Stream::next_slice(Self, BytesView) -> Unit
 
 type Terminal
 pub fn Terminal::active_screen(Self) -> @screen.TerminalScreen
@@ -141,6 +136,7 @@ pub fn Terminal::kitty_graphics(Self) -> @kitty.Graphics
 pub fn Terminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
 pub fn Terminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn Terminal::mode_set(Self, @vt.Mode, Bool) -> Unit
+pub fn Terminal::mouse_shift_capture(Self) -> Bool?
 pub fn Terminal::mouse_tracking(Self) -> Bool
 pub fn Terminal::new(color_scheme? : @vt.ColorScheme, device_attributes? : @vt.DeviceAttributes, enquiry? : Bytes, xtversion? : String, decode_png? : (Bytes) -> @kitty.DecodedImage?) -> Self
 pub fn Terminal::palette(Self) -> Array[@color.RGB]
@@ -149,7 +145,8 @@ pub fn Terminal::pin(Self, @screen.Point) -> @screen.Pin?
 pub fn Terminal::point_from_pin(Self, @screen.Pin, @screen.Tag) -> @screen.Coordinate?
 pub fn Terminal::pwd(Self) -> String?
 pub fn Terminal::reset(Self) -> Unit
-pub fn Terminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Unit raise ResizeError
+pub fn Terminal::reset_default_palette(Self) -> Unit
+pub fn Terminal::resize(Self, columns~ : UInt16, rows~ : UInt16, cell_width_px? : UInt32, cell_height_px? : UInt32) -> Unit raise ResizeError
 pub fn Terminal::rows(Self) -> UInt16
 pub fn Terminal::screen_cell_grapheme_codepoints_snapshot(Self, UInt16, UInt16) -> ReadOnlyArray[UInt32]
 pub fn Terminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @screen.CellHyperlink?
@@ -161,13 +158,13 @@ pub fn Terminal::scroll_viewport_delta(Self, Int32) -> Unit
 pub fn Terminal::scroll_viewport_top(Self) -> Unit
 pub fn Terminal::scrollback_rows(Self) -> UInt32
 pub fn Terminal::scrollbar(Self) -> @screen.TerminalScrollbar
-pub fn Terminal::selection(Self, @screen.Point, @screen.Point, Bool) -> @screen.Selection?
-pub fn Terminal::semantic_prompt_row_range(Self, UInt16) -> (UInt16, UInt16)?
+pub fn Terminal::selection(Self, start~ : @screen.Point, end~ : @screen.Point, rectangle? : Bool) -> @screen.Selection?
+pub fn Terminal::semantic_prompt_row_range(Self, UInt16) -> RowRange?
 pub fn Terminal::set_color_scheme(Self, @vt.ColorScheme?) -> Unit
 pub fn Terminal::set_default_background_color(Self, @color.RGB?) -> Unit
 pub fn Terminal::set_default_cursor_color(Self, @color.RGB?) -> Unit
 pub fn Terminal::set_default_foreground_color(Self, @color.RGB?) -> Unit
-pub fn Terminal::set_default_palette(Self, Array[@color.RGB]?) -> Bool
+pub fn Terminal::set_default_palette(Self, ArrayView[@color.RGB]) -> Unit raise @color.PaletteError
 pub fn Terminal::set_device_attributes(Self, @vt.DeviceAttributes?) -> Unit
 pub fn Terminal::set_enquiry(Self, Bytes) -> Unit
 pub fn Terminal::set_pwd(Self, String) -> Unit
@@ -184,15 +181,6 @@ pub fn Terminal::untrack_pin(Self, @screen.Pin) -> Unit
 pub fn Terminal::untrack_selection(Self, @screen.Selection) -> Unit
 pub fn Terminal::vt_stream(Self) -> Stream
 pub fn Terminal::width_px(Self) -> UInt32
-
-#derive(Eq, @debug.Debug)
-type TerminalInputFlags
-pub fn TerminalInputFlags::apply_modify_key_format(Self, @vt.ModifyKeyFormat) -> Unit
-pub fn TerminalInputFlags::full_reset(Self) -> Unit
-pub fn TerminalInputFlags::modify_other_keys_2(Self) -> Bool
-pub fn TerminalInputFlags::mouse_shift_capture(Self) -> Bool?
-pub fn TerminalInputFlags::new() -> Self
-pub fn TerminalInputFlags::set_mouse_shift_capture(Self, Bool) -> Unit
 
 // Type aliases
 pub using @screen {type Selection}

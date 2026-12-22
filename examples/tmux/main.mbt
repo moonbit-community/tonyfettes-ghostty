@@ -560,7 +560,12 @@ fn new_terminal(rows : Int32, cols : Int32) -> @terminal.Terminal {
   )
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
-  terminal.resize(cols.to_uint16(), rows.to_uint16(), CellWidthPx, CellHeightPx) catch {
+  terminal.resize(
+    columns=cols.to_uint16(),
+    rows=rows.to_uint16(),
+    cell_width_px=CellWidthPx,
+    cell_height_px=CellHeightPx,
+  ) catch {
     _ => ()
   }
   terminal
@@ -604,10 +609,10 @@ async fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
   self.terminal.resize(
-    cols.to_uint16(),
-    rows.to_uint16(),
-    CellWidthPx,
-    CellHeightPx,
+    columns=cols.to_uint16(),
+    rows=rows.to_uint16(),
+    cell_width_px=CellWidthPx,
+    cell_height_px=CellHeightPx,
   ) catch {
     _ => ()
   }

@@ -2,7 +2,7 @@
 test "selection/preserves endpoints and rectangle flag" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(8, 4, 0U, 0U)
+  terminal.resize(columns=8, rows=4, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"abcd\r\nefgh")
 
   let start = terminal.pin(Active(@screen.Coordinate::new(1, 0U))).unwrap()
@@ -40,13 +40,13 @@ test "selection/untrack invalidates public pin handle" {
 test "selection/pin handles keep their screen owner across alt screen" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(4, 2, 0U, 0U)
+  terminal.resize(columns=4, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"abc")
   let primary = terminal
     .selection(
-      Active(@screen.Coordinate::new(0, 0U)),
-      Active(@screen.Coordinate::new(2, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(0, 0U)),
+      end=Active(@screen.Coordinate::new(2, 0U)),
+      rectangle=false,
     )
     .unwrap()
 
@@ -54,9 +54,9 @@ test "selection/pin handles keep their screen owner across alt screen" {
   stream.next_slice(b"xyz")
   let alternate = terminal
     .selection(
-      Active(@screen.Coordinate::new(0, 0U)),
-      Active(@screen.Coordinate::new(2, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(0, 0U)),
+      end=Active(@screen.Coordinate::new(2, 0U)),
+      rectangle=false,
     )
     .unwrap()
 
@@ -82,9 +82,9 @@ test "selection/supports non-rectangular selections" {
   let terminal = @terminal.Terminal::new()
   let selection = terminal
     .selection(
-      Active(@screen.Coordinate::new(0, 0U)),
-      Viewport(@screen.Coordinate::new(0, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(0, 0U)),
+      end=Viewport(@screen.Coordinate::new(0, 0U)),
+      rectangle=false,
     )
     .unwrap()
   guard !selection.rectangle() else {
@@ -97,9 +97,9 @@ test "selection/supports non-rectangular selections" {
 test "selection/rejects points outside the page list" {
   let terminal = @terminal.Terminal::new()
   let missing = terminal.selection(
-    Active(@screen.Coordinate::new(0, 1000U)),
-    Active(@screen.Coordinate::new(0, 0U)),
-    false,
+    start=Active(@screen.Coordinate::new(0, 1000U)),
+    end=Active(@screen.Coordinate::new(0, 0U)),
+    rectangle=false,
   )
   guard (match missing {
     None => true

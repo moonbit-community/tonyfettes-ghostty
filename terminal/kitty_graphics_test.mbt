@@ -76,7 +76,7 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
 test "kitty graphics/image lookup and placement geometry match transmitted state" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 10U, 20U)
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(
     b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2,c=10,r=1;////////\x1B\\",
@@ -147,14 +147,14 @@ test "kitty graphics/image lookup and placement geometry match transmitted state
 test "kitty graphics/placement pin survives column resize reflow" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(8, 3, 10U, 20U)
+  terminal.resize(columns=8, rows=3, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(
     b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2,c=2,r=1;////////\x1B\\",
   )
 
   let placement = next_placement(terminal.kitty_graphics())
-  terminal.resize(4, 3, 10U, 20U)
+  terminal.resize(columns=4, rows=3, cell_width_px=10U, cell_height_px=20U)
   let rect = placement.rect().unwrap()
   let viewport = placement.viewport_position().unwrap()
   guard terminal.point_from_pin(rect.start(), Screen) ==
@@ -171,7 +171,7 @@ test "kitty graphics/placement pin survives column resize reflow" {
 test "kitty graphics/source rect and virtual placement stay typed" {
   let terminal = @terminal.Terminal::new()
   let terminal_stream = terminal.vt_stream()
-  terminal.resize(80, 24, 10U, 20U)
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
 
   terminal_stream.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   terminal_stream.next_slice(b"\x1B_Ga=p,i=1,p=7,x=0,y=1,w=1,h=1;\x1B\\")
@@ -204,7 +204,7 @@ test "kitty graphics/source rect and virtual placement stay typed" {
 test "kitty graphics/zero cell metrics keep geometry absent" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 0U, 0U)
+  terminal.resize(columns=80, rows=24, cell_width_px=0U, cell_height_px=0U)
 
   stream.next_slice(b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2;////////\x1B\\")
 
@@ -230,7 +230,7 @@ test "kitty graphics/zero cell metrics keep geometry absent" {
 test "kitty graphics/stale placements drop coordinate queries after reset" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 10U, 20U)
+  terminal.resize(columns=80, rows=5, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(b"\n\n\n\n\n\n\n\n\n\n")
   stream.next_slice(
@@ -252,7 +252,7 @@ test "kitty graphics/stale placements drop coordinate queries after reset" {
 test "kitty graphics/layer filters and inactive screen handles stay queryable" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 10U, 20U)
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
   stream.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   stream.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=1,z=5;\x1B\\")
   stream.next_slice(b"\x1B_Ga=p,i=1,p=2,c=1,r=1,z=-1;\x1B\\")
@@ -284,7 +284,7 @@ test "kitty graphics/layer filters and inactive screen handles stay queryable" {
 test "kitty graphics/alternate owner survives screen switches" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 10U, 20U)
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
 
   terminal.mode_set(AltScreenLegacy, true)
   stream.next_slice(
@@ -311,7 +311,7 @@ test "kitty graphics/alternate owner survives screen switches" {
 test "kitty graphics/viewport position tracks visible and off-screen placements" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 10U, 20U)
+  terminal.resize(columns=80, rows=5, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   stream.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=2;\x1B\\")
@@ -335,7 +335,7 @@ test "kitty graphics/viewport position tracks visible and off-screen placements"
 test "kitty graphics/rgba placement clamps to screen bounds" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 10U, 20U)
+  terminal.resize(columns=80, rows=5, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(
     b"\x1B_Ga=T,t=d,f=32,i=3,p=4,s=1,v=1,c=200,r=10;AAAAAA==\x1B\\",
@@ -368,7 +368,7 @@ test "kitty graphics/rgba placement clamps to screen bounds" {
 test "kitty graphics/no-op delete selectors preserve visible state" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 10U, 20U)
+  terminal.resize(columns=80, rows=5, cell_width_px=10U, cell_height_px=20U)
 
   stream.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   stream.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=1;\x1B\\")

@@ -2,15 +2,15 @@
 test "terminal package smoke/terminal render formatter and graphics surface" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(4, 2, 8U, 16U)
+  terminal.resize(columns=4, rows=2, cell_width_px=8U, cell_height_px=16U)
 
   stream.next_slice(b"AB\r\nCD")
 
   let selection = terminal
     .selection(
-      Active(@screen.Coordinate::new(1, 0U)),
-      Active(@screen.Coordinate::new(1, 1U)),
-      true,
+      start=Active(@screen.Coordinate::new(1, 0U)),
+      end=Active(@screen.Coordinate::new(1, 1U)),
+      rectangle=true,
     )
     .unwrap()
 
@@ -24,7 +24,7 @@ test "terminal package smoke/terminal render formatter and graphics surface" {
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(selection),
+      selection~,
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )

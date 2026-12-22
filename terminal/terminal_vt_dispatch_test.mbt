@@ -739,7 +739,7 @@ test "terminal vt dispatch/applies query responses title truncation and passive 
     enquiry=b"ghostty",
     xtversion="ghostty 1.2.3",
   )
-  terminal.resize(80, 24, 9U, 18U)
+  terminal.resize(columns=80, rows=24, cell_width_px=9U, cell_height_px=18U)
 
   feed_vt(terminal, b"\x07")
   assert_eq(terminal.take_effects(), [RingBell])

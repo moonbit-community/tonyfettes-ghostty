@@ -37,7 +37,7 @@ test "terminal wb/unexposed sub-state dispatch wiring" {
     state.display_state.mouse_shape() == Text &&
     state.protected_state.mode() == Off &&
     !state.protected_state.cursor_protected() &&
-    state.input_flags.mouse_shift_capture() == None &&
+    state.input_flags.mouse_shift_capture == None &&
     state.metadata.shell_redraws_prompt() == Enabled else {
     fail("expected default unexposed sub-states")
   }
@@ -58,7 +58,7 @@ test "terminal wb/unexposed sub-state dispatch wiring" {
   )
   guard state.display_state.status_display() == StatusLine &&
     state.display_state.mouse_shape() == Pointer &&
-    state.input_flags.mouse_shift_capture() == Some(true) &&
+    state.input_flags.mouse_shift_capture == Some(true) &&
     state.screen.semantic.click() == ClickEvents &&
     state.metadata.shell_redraws_prompt() == Disabled else {
     fail("expected display, shift-capture, click-mode, and redraw wiring")
@@ -195,7 +195,7 @@ test "terminal wb/cached size reports, known_mode_reports parity, and truncate_u
     fail("expected initial size reports to populate caches")
   }
 
-  state.resize(80, 24, 8U, 16U)
+  state.resize(columns=80, rows=24, cell_width_px=8U, cell_height_px=16U)
   guard state.cached_csi14t is None &&
     state.cached_csi16t is None &&
     state.cached_csi18t is None else {
@@ -212,7 +212,7 @@ test "terminal wb/cached size reports, known_mode_reports parity, and truncate_u
     fail("expected updated size reports after pixel resize")
   }
 
-  state.resize(100, 30, 8U, 16U)
+  state.resize(columns=100, rows=30, cell_width_px=8U, cell_height_px=16U)
   stream.next_slice(b"\x1B[14t\x1B[18t")
   guard state.take_effects() ==
     [WritePty(b"\x1B[4;480;800t"), WritePty(b"\x1B[8;30;100t")] else {

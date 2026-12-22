@@ -111,7 +111,7 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
 
   let sparse = Terminal::new()
-  sparse.resize(1, 1, 0U, 0U)
+  sparse.resize(columns=1, rows=1, cell_width_px=0U, cell_height_px=0U)
   let sparse_state = sparse
   let missing_row_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(0, 9U),

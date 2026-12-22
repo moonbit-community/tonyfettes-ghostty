@@ -206,6 +206,11 @@ pub fn Terminal::mouse_tracking(self : Terminal) -> Bool {
 }
 
 ///|
+pub fn Terminal::mouse_shift_capture(self : Terminal) -> Bool? {
+  self.input_flags.mouse_shift_capture
+}
+
+///|
 fn Terminal::current_style_snapshot(self : Terminal) -> @screen.CellStyle {
   self.current_style
 }
@@ -260,17 +265,16 @@ pub fn Terminal::set_default_cursor_color(
 ///|
 pub fn Terminal::set_default_palette(
   self : Terminal,
-  palette : Array[@color.RGB]?,
-) -> Bool {
-  match palette {
-    Some(value) =>
-      self.colors.set_default_palette(value) catch {
-        _ => return false
-      }
-    None => self.colors.reset_default_palette()
-  }
+  palette : ArrayView[@color.RGB],
+) -> Unit raise @color.PaletteError {
+  self.colors.set_default_palette(palette)
   self.palette_dirty = true
-  true
+}
+
+///|
+pub fn Terminal::reset_default_palette(self : Terminal) -> Unit {
+  self.colors.reset_default_palette()
+  self.palette_dirty = true
 }
 
 ///|
@@ -309,6 +313,31 @@ fn Terminal::screen_cell_hyperlink_id_snapshot(
 }
 
 ///|
+#derive(Eq, Debug)
+struct RowRange {
+  start : @screen.CellCountInt
+  end : @screen.CellCountInt
+}
+
+///|
+pub fn RowRange::new(
+  start~ : @screen.CellCountInt,
+  end~ : @screen.CellCountInt,
+) -> RowRange {
+  { start, end, }
+}
+
+///|
+pub fn RowRange::start(self : RowRange) -> @screen.CellCountInt {
+  self.start
+}
+
+///|
+pub fn RowRange::end(self : RowRange) -> @screen.CellCountInt {
+  self.end
+}
+
+///|
 // Return the [start, end] viewport row range of the semantic zone containing
 // `row`. A semantic zone is a maximal run of rows with compatible prompt state:
 //   - None rows form an output zone
@@ -318,7 +347,7 @@ fn Terminal::screen_cell_hyperlink_id_snapshot(
 pub fn Terminal::semantic_prompt_row_range(
   self : Terminal,
   row : @screen.CellCountInt,
-) -> (@screen.CellCountInt, @screen.CellCountInt)? {
+) -> RowRange? {
   guard self.screen.semantic.seen() else { return None }
   let prompt = match self.screen.scrollback.row(self.screen.grid, row) {
     None => return None
@@ -363,7 +392,7 @@ pub fn Terminal::semantic_prompt_row_range(
     }
     end = next
   }
-  Some((start, end))
+  Some({ start, end, })
 }
 
 ///|
@@ -579,10 +608,10 @@ pub fn Terminal::set_xtversion(self : Terminal, xtversion : String) -> Unit {
 ///|
 pub fn Terminal::resize(
   self : Terminal,
-  columns : @screen.CellCountInt,
-  rows : @screen.CellCountInt,
-  cell_width_px : UInt32,
-  cell_height_px : UInt32,
+  columns~ : @screen.CellCountInt,
+  rows~ : @screen.CellCountInt,
+  cell_width_px~ : UInt32 = 0U,
+  cell_height_px~ : UInt32 = 0U,
 ) -> Unit raise ResizeError {
   if columns == 0 || rows == 0 {
     raise InvalidDimensions(columns~, rows~)
@@ -726,14 +755,14 @@ pub fn Terminal::sync_key_encoder(
 ///|
 pub fn Terminal::selection(
   self : Terminal,
-  start : @screen.Point,
-  end_ : @screen.Point,
-  rectangle : Bool,
+  start~ : @screen.Point,
+  end~ : @screen.Point,
+  rectangle~ : Bool = false,
 ) -> Selection? {
   match self.pin(start) {
     None => None
     Some(start_pin) =>
-      match self.pin(end_) {
+      match self.pin(end) {
         Some(end_pin) => Some(Selection::new(start_pin, end_pin, rectangle))
         None => {
           self.untrack_pin(start_pin)

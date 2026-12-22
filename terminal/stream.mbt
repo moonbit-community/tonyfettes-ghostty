@@ -80,6 +80,6 @@ pub fn Stream::next(self : Stream, byte : Byte) -> Unit {
 }
 
 ///|
-pub fn Stream::next_slice(self : Stream, input : Bytes) -> Unit {
+pub fn Stream::next_slice(self : Stream, input : BytesView) -> Unit {
   self.stream.next_slice(input)
 }

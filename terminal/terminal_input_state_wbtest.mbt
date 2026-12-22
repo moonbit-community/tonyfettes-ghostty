@@ -1,28 +1,28 @@
 ///|
 test "terminal input flags/defaults and full reset" {
-  let state = @terminal.TerminalInputFlags::new()
-  guard state.mouse_shift_capture() == None && !state.modify_other_keys_2() else {
+  let state = TerminalInputFlags::new()
+  guard state.mouse_shift_capture == None && !state.modify_other_keys_2() else {
     fail("expected terminal input flag defaults")
   }
 
   state.set_mouse_shift_capture(true)
   state.apply_modify_key_format(OtherKeysNumeric)
   state.full_reset()
-  guard state.mouse_shift_capture() == None && !state.modify_other_keys_2() else {
+  guard state.mouse_shift_capture == None && !state.modify_other_keys_2() else {
     fail("expected terminal input flag full reset")
   }
 }
 
 ///|
 test "terminal input flags/mouse shift capture and modify other keys" {
-  let state = @terminal.TerminalInputFlags::new()
+  let state = TerminalInputFlags::new()
   state.set_mouse_shift_capture(true)
-  guard state.mouse_shift_capture() == Some(true) else {
+  guard state.mouse_shift_capture == Some(true) else {
     fail("expected enabled mouse shift capture")
   }
 
   state.set_mouse_shift_capture(false)
-  guard state.mouse_shift_capture() == Some(false) else {
+  guard state.mouse_shift_capture == Some(false) else {
     fail("expected disabled mouse shift capture")
   }
 
@@ -39,7 +39,7 @@ test "terminal input flags/mouse shift capture and modify other keys" {
 
 ///|
 test "kitty keyboard state/current set and bit operations" {
-  let state = @terminal.KittyKeyboardState::new()
+  let state = KittyKeyboardState::new()
   guard state.current() == @vt.KittyKeyboardFlags::from_byte(0) else {
     fail("expected kitty keyboard defaults")
   }
@@ -58,7 +58,7 @@ test "kitty keyboard state/current set and bit operations" {
 
 ///|
 test "kitty keyboard state/push and pop follow stack order" {
-  let state = @terminal.KittyKeyboardState::new()
+  let state = KittyKeyboardState::new()
   state.push(@vt.KittyKeyboardFlags::from_byte(0x01))
   state.push(@vt.KittyKeyboardFlags::from_byte(0x02))
   guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x02) else {
@@ -78,7 +78,7 @@ test "kitty keyboard state/push and pop follow stack order" {
 
 ///|
 test "kitty keyboard state/push wraps and large pop resets" {
-  let state = @terminal.KittyKeyboardState::new()
+  let state = KittyKeyboardState::new()
   for i in 1..<9 {
     state.push(@vt.KittyKeyboardFlags::from_byte(i.to_byte()))
   }
