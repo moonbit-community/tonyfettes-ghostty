@@ -266,3 +266,57 @@ test "stream terminal parity/get title set via vt_write" {
     fail("expected title snapshot parity")
   }
 }
+
+///|
+test "stream terminal parity/print_slice matches byte-by-byte next" {
+  let payload = b"abcdefghij1234567890" +
+    b"\x1B[1;32mstyled span\x1B[0m plain\x1B[3b\r\n" +
+    b"\xE4\xB8\xAD\xE6\x96\x87\xE7\xBB\x88\xE7\xAB\xAF\xE6\xB5\x8B\xE8\xAF\x95!\r\n" +
+    b"\x1B[1;1Hoverwrite\x1B[2;2H\xE4\xB8\xADXY\r\n" +
+    b"e\xCC\x81\xF0\x9F\x91\x8D\xF0\x9F\x8F\xBD ok\r\n" +
+    b"\x1B]8;;https://example.com\x07linked\x1B]8;;\x07 clear\r\n" +
+    b"\x1B[4hINS\x1B[4l\x1B[?7lZZZZZZZZZZZZ\x1B[?7h\r\n" +
+    b"\x1B]133;A\x07prompt>\x1B]133;B\x07cmd\x1B]133;C\x07out\r\n"
+
+  let slice_term = @terminal.Terminal::new()
+  slice_term.resize(12, 6, 8U, 16U)
+  slice_term.vt_stream().next_slice(payload)
+
+  let byte_term = @terminal.Terminal::new()
+  byte_term.resize(12, 6, 8U, 16U)
+  let byte_stream = byte_term.vt_stream()
+  for b in payload {
+    byte_stream.next(b)
+  }
+
+  let vt_opts = @terminal.FormatterOptions::new(
+    Vt,
+    trim=false,
+    extra=@terminal.FormatterTerminalExtra::all(),
+  )
+  let slice_vt = @terminal.Formatter::new(slice_term, vt_opts).format()
+  let byte_vt = @terminal.Formatter::new(byte_term, vt_opts).format()
+  assert_eq(slice_vt, byte_vt)
+  assert_eq(slice_term.cursor_x(), byte_term.cursor_x())
+  assert_eq(slice_term.cursor_y(), byte_term.cursor_y())
+  assert_eq(slice_term.cursor_pending_wrap(), byte_term.cursor_pending_wrap())
+  assert_eq(slice_term.scrollback_rows(), byte_term.scrollback_rows())
+}
+
+///|
+test "stream terminal parity/same-size resize updates pixels and modes without rebuilding grid" {
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
+  stream.next_slice(b"hello")
+  terminal.mode_set(SynchronizedOutput, true)
+  terminal.mode_set(InBandSizeReports, true)
+  ignore(terminal.take_effects())
+
+  terminal.resize(80, 24, 10U, 20U)
+  assert_eq(terminal.cursor_x(), 5)
+  assert_eq(terminal.cursor_y(), 0)
+  assert_eq(terminal.width_px(), 800U)
+  assert_eq(terminal.height_px(), 480U)
+  assert_eq(terminal.mode_get(SynchronizedOutput), false)
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B[48;24;80;480;800t")])
+}

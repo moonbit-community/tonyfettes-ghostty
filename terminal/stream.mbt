@@ -23,6 +23,14 @@ impl @vt.StreamHandler for TerminalStreamHandler with fn print(self, codepoint) 
 }
 
 ///|
+impl @vt.StreamHandler for TerminalStreamHandler with fn print_slice(
+  self,
+  codepoints,
+) {
+  self.terminal.print_slice(codepoints)
+}
+
+///|
 impl @vt.StreamHandler for TerminalStreamHandler with fn set_attribute(
   self,
   attribute,

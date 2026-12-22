@@ -578,9 +578,11 @@ pub fn Terminal::resize(
     raise InvalidDimensions(columns~, rows~)
   }
 
-  ignore(self.primary_storage.resize(rows, columns))
-  ignore(self.alternate_storage.resize(rows, columns))
-  self.tabstops = @screen.TerminalTabstopsState::new(columns)
+  if columns != self.screen.grid.cols || rows != self.screen.grid.rows {
+    ignore(self.primary_storage.resize(rows, columns))
+    ignore(self.alternate_storage.resize(rows, columns))
+    self.tabstops = @screen.TerminalTabstopsState::new(columns)
+  }
   self.cell_width_px = cell_width_px
   self.cell_height_px = cell_height_px
   self.width_px = saturated_dimension(columns, cell_width_px)

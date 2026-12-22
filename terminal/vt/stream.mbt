@@ -183,6 +183,9 @@ pub(open) trait StreamHandler {
   // `StreamPrint` box per character (the generic `vt` path boxes; this does
   // not). Mirrors upstream's comptime-specialized `vt(.print, …)`.
   fn print(Self, UInt32) -> Unit
+  /// Consume a contiguous run of printable codepoints in stream order. The
+  /// default forwards each codepoint to print; overrides replace that delivery.
+  fn print_slice(Self, ArrayView[UInt32]) -> Unit = _
   /// Consume an SGR attribute in stream order. The default forwards exactly
   /// one StreamSetAttribute event to vt; overrides replace that delivery.
   /// Unknown attributes own their parameter snapshots and may be retained.
@@ -193,6 +196,13 @@ pub(open) trait StreamHandler {
   /// Consume a contiguous run of APC payload bytes in stream order. The
   /// default forwards each byte to apc_put; overrides replace that delivery.
   fn apc_put_slice(Self, BytesView) -> Unit = _
+}
+
+///|
+impl StreamHandler with fn print_slice(self, codepoints) {
+  for codepoint in codepoints {
+    Self::print(self, codepoint)
+  }
 }
 
 ///|
@@ -306,14 +316,26 @@ fn[H : StreamHandler] Stream::next_slice_capped(
   // print/execute path never leaves it non-ground.
   while offset < len {
     let res = decode_utf8_until_control_seq(input[offset:], self.cp_buf)
-    for i in 0..<res.decoded {
+    let decoded = res.decoded
+    let mut i = 0
+    while i < decoded {
       let cp = self.cp_buf[i]
       // C0 controls <= 0x0F execute; everything else (incl. 0x10-0x1F and
       // ill-formed U+FFFD) prints. Matches upstream's `cp <= 0xF` dispatch.
       if cp <= 0x0FU {
         self.execute(cp.to_byte())
+        i += 1
       } else {
-        self.print(cp)
+        let run_start = i
+        i += 1
+        while i < decoded && self.cp_buf[i] > 0x0FU {
+          i += 1
+        }
+        if i - run_start == 1 {
+          self.print(cp)
+        } else {
+          H::print_slice(self.handler, self.cp_buf[run_start:i])
+        }
       }
     }
     offset += res.consumed

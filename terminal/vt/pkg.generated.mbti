@@ -1053,6 +1053,7 @@ pub type CharsetTable = ReadOnlyArray[UInt16]
 pub(open) trait StreamHandler {
   fn vt(Self, StreamAction) -> Unit
   fn print(Self, UInt32) -> Unit
+  fn print_slice(Self, ArrayView[UInt32]) -> Unit = _
   fn set_attribute(Self, SgrAttribute) -> Unit = _
   fn apc_put(Self, Byte) -> Unit = _
   fn apc_put_slice(Self, BytesView) -> Unit = _

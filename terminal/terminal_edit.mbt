@@ -4,8 +4,17 @@ fn Terminal::print(self : Terminal, codepoint : UInt32) -> Unit {
   // polymorphic Eq::not_equal call (StatusDisplay derives Eq), which on this
   // per-codepoint hot path is pure overhead versus a direct tag comparison.
   guard self.display_state.status_display() is Main else { return }
-  let width = @wcwidth.codepoint_width(codepoint)
-  if width <= 0 || @wcwidth.is_emoji_modifier(codepoint) {
+  let width = if codepoint < 0x300U {
+    if codepoint == 0U {
+      0
+    } else {
+      1
+    }
+  } else {
+    @wcwidth.codepoint_width(codepoint)
+  }
+  if width <= 0 ||
+    (codepoint >= 0x1F3FBU && @wcwidth.is_emoji_modifier(codepoint)) {
     // Combine this codepoint onto the previous cell as part of its grapheme
     // cluster instead of giving it a cell of its own. This covers two cases:
     //   - zero-width codepoints (combining marks, ZWJ, variant selectors); and
@@ -19,19 +28,56 @@ fn Terminal::print(self : Terminal, codepoint : UInt32) -> Unit {
     return
   }
 
+  // Evaluate getter arguments into locals before touching `self.screen.grid`
+  // and `self.screen.cursor` so those heap receivers are not held live across
+  // intervening calls (avoiding per-character incref/decref traffic).
+  let protected_flag = self.protected_state.cursor_protected()
+  let semantic_content = self.screen.semantic.cursor_content()
+  let row_prompt = self.screen.semantic.row_prompt()
+  let hyperlink = self.active_hyperlink()
+  let wraparound = self.modes.get(Wraparound)
+  let insert_mode = self.modes.get(Insert)
   self.screen.grid.print(
     self.screen.cursor,
     codepoint,
     width,
     self.current_style,
-    self.protected_state.cursor_protected(),
-    self.screen.semantic.cursor_content(),
-    self.screen.semantic.row_prompt(),
-    self.active_hyperlink(),
-    self.modes.get(Wraparound),
-    self.modes.get(Insert),
+    protected_flag,
+    semantic_content,
+    row_prompt,
+    hyperlink,
+    wraparound,
+    insert_mode,
   )
   self.previous_char = Some(codepoint)
+}
+
+///|
+fn Terminal::print_slice(
+  self : Terminal,
+  codepoints : ArrayView[UInt32],
+) -> Unit {
+  guard self.display_state.status_display() is Main else { return }
+  let protected_flag = self.protected_state.cursor_protected()
+  let semantic_content = self.screen.semantic.cursor_content()
+  let row_prompt = self.screen.semantic.row_prompt()
+  let hyperlink = self.active_hyperlink()
+  let wraparound = self.modes.get(Wraparound)
+  let insert_mode = self.modes.get(Insert)
+  let last = self.screen.grid.print_slice(
+    self.screen.cursor,
+    codepoints,
+    self.current_style,
+    protected_flag,
+    semantic_content,
+    row_prompt,
+    hyperlink,
+    wraparound,
+    insert_mode,
+  )
+  if last != 0U {
+    self.previous_char = Some(last)
+  }
 }
 
 ///|
