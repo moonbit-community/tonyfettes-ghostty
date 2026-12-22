@@ -7,6 +7,8 @@ priv struct TerminalStreamHandler {
 ///|
 impl @vt.StreamHandler for TerminalStreamHandler with fn vt(self, action) {
   match action {
+    StreamLinefeed => self.terminal.linefeed()
+    StreamCarriageReturn => self.terminal.carriage_return()
     StreamApcStart => self.apc_handler.start()
     StreamApcPut(value) => self.apc_handler.feed(value)
     StreamApcEnd => self.terminal.handle_apc_command(self.apc_handler.end())

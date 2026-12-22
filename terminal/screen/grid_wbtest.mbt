@@ -1646,3 +1646,100 @@ test "screen grid/has_spacer_head tracks writes and clears on whole-screen scrol
     fail("expected full_reset to clear has_spacer_head")
   }
 }
+
+///|
+test "screen grid/all_rows_dirty_unwrapped fast index tracks clean and wrap invalidation" {
+  let style = CellStyle::new()
+  let grid = ScreenGridState::new(3, 4)
+  let cursor = TerminalCursorState::new(3, 4)
+  guard !grid.all_rows_dirty_unwrapped else {
+    fail("expected fresh grid to start with all_rows_dirty_unwrapped false")
+  }
+
+  // First whole-screen scroll sets all_rows_dirty_unwrapped = true.
+  cursor.y = 2
+  cursor.x = 0
+  grid.print(
+    cursor,
+    b'A'.to_uint(),
+    1,
+    style,
+    false,
+    Output,
+    None,
+    None,
+    true,
+    false,
+  )
+  grid.index(cursor, style)
+  guard grid.all_rows_dirty_unwrapped && grid.row_origin == 1 else {
+    fail(
+      "expected first whole-screen index to establish all_rows_dirty_unwrapped",
+    )
+  }
+
+  // Subsequent print + whole-screen index hits the O(1) fast path and wraps origin.
+  cursor.x = 0
+  grid.print(
+    cursor,
+    b'B'.to_uint(),
+    1,
+    style,
+    false,
+    Output,
+    None,
+    None,
+    true,
+    false,
+  )
+  grid.index(cursor, style)
+  cursor.x = 0
+  grid.print(
+    cursor,
+    b'C'.to_uint(),
+    1,
+    style,
+    false,
+    Output,
+    None,
+    None,
+    true,
+    false,
+  )
+  grid.index(cursor, style)
+  guard grid.all_rows_dirty_unwrapped &&
+    grid.row_origin == 0 &&
+    expect_cell(grid, 0, 0).codepoint() == b'B'.to_uint() &&
+    expect_cell(grid, 1, 0).codepoint() == b'C'.to_uint() &&
+    expect_cell(grid, 2, 0).is_empty() &&
+    expect_row(grid, 0).dirty() &&
+    expect_row(grid, 1).dirty() &&
+    expect_row(grid, 2).dirty() else {
+    fail(
+      "expected steady-state whole-screen index to rotate rows and keep all dirty",
+    )
+  }
+
+  // Marking a row clean invalidates all_rows_dirty_unwrapped; next scroll re-marks it dirty.
+  grid.set_row_state(1, grid.row_state(1).with_dirty(false))
+  guard !grid.all_rows_dirty_unwrapped else {
+    fail("expected clean row to invalidate all_rows_dirty_unwrapped")
+  }
+  grid.index(cursor, style)
+  guard grid.all_rows_dirty_unwrapped &&
+    expect_row(grid, 0).dirty() &&
+    expect_row(grid, 1).dirty() &&
+    expect_row(grid, 2).dirty() else {
+    fail("expected scroll after clean row to restore dirty on all rows")
+  }
+
+  // Setting a wrap flag also invalidates all_rows_dirty_unwrapped; next scroll clears it.
+  grid.set_row_state(1, grid.row_state(1).with_wrap(true))
+  guard !grid.all_rows_dirty_unwrapped else {
+    fail("expected wrap flag to invalidate all_rows_dirty_unwrapped")
+  }
+  grid.index(cursor, style)
+  guard grid.all_rows_dirty_unwrapped && !expect_row(grid, 0).wrap() else {
+    fail("expected scroll after wrap flag to clear wrap and re-establish flag")
+  }
+}
