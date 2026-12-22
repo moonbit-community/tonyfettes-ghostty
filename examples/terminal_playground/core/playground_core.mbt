@@ -147,15 +147,17 @@ pub fn playground_resize(
 ) -> Int32 {
   match session(handle) {
     Some(session) =>
-      session.terminal
-      .resize(
-        clamp_columns(columns),
-        clamp_rows(rows),
-        DefaultCellWidthPx,
-        DefaultCellHeightPx,
-      )
-      .code()
-    None => @vt.TerminalResultCode::InvalidValue.code()
+      if session.terminal.resize(
+          clamp_columns(columns),
+          clamp_rows(rows),
+          DefaultCellWidthPx,
+          DefaultCellHeightPx,
+        ) {
+        0
+      } else {
+        -2
+      }
+    None => -2
   }
 }
 

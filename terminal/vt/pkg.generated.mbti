@@ -37,8 +37,6 @@ pub fn status_line_type_from_int(UInt16) -> StatusLineType?
 
 pub fn table(Charset) -> ReadOnlyArray[UInt16]
 
-pub fn terminal_result_code_from_int(Int32) -> TerminalResultCode?
-
 pub fn terminator_init(Byte?) -> Terminator
 
 // Errors
@@ -855,7 +853,7 @@ pub fn SgrParser::from_params(ArrayView[UInt16], SepList) -> Self
 pub fn SgrParser::new() -> Self
 pub fn SgrParser::next(Self) -> SgrAttribute?
 pub fn SgrParser::reset(Self) -> Unit
-pub fn SgrParser::set_params(Self, Array[UInt16], Array[Byte]) -> TerminalResultCode
+pub fn SgrParser::set_params(Self, Array[UInt16], Array[Byte]) -> Bool
 pub fn SgrParser::set_view(Self, ArrayView[UInt16], SepList) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -1024,16 +1022,6 @@ pub(all) enum Style {
   Csi16t
   Csi18t
 }
-
-#derive(Eq, @debug.Debug)
-pub(all) enum TerminalResultCode {
-  Success
-  OutOfMemory
-  InvalidValue
-  OutOfSpace
-  NoValue
-}
-pub fn TerminalResultCode::code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Terminator {

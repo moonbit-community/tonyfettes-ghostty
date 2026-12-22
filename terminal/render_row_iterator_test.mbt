@@ -20,7 +20,7 @@ test "render row iterator/empty state is inert" {
 ///|
 test "render row iterator/update tracks partial dirty rows" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(5, 2, 0U, 0U) == Success else {
+  guard terminal.resize(5, 2, 0U, 0U) else {
     fail("expected resize before row iterator dirty test")
   }
 
@@ -70,7 +70,7 @@ test "render row iterator/update tracks partial dirty rows" {
 ///|
 test "render row cells/select and next resolve style and content colors" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(3, 1, 0U, 0U) == Success else {
+  guard terminal.resize(3, 1, 0U, 0U) else {
     fail("expected resize before row cell color test")
   }
 
@@ -132,7 +132,7 @@ test "render row cells/select and next resolve style and content colors" {
 ///|
 test "render row cells/resolve direct rgb colors" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(5, 1, 0U, 0U) == Success else {
+  guard terminal.resize(5, 1, 0U, 0U) else {
     fail("expected resize before rgb color test")
   }
 
@@ -166,7 +166,7 @@ test "render row cells/resolve direct rgb colors" {
 ///|
 test "render state/viewport movement without cursor change still forces full" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(5, 2, 0U, 0U) == Success else {
+  guard terminal.resize(5, 2, 0U, 0U) else {
     fail("expected resize before viewport-origin dirty test")
   }
 

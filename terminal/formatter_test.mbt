@@ -131,7 +131,7 @@ test "formatter/plain selection restricts output" {
 ///|
 test "formatter/plain tracked selection follows active row into scrollback" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(3, 2, 0U, 0U) == Success else {
+  guard terminal.resize(3, 2, 0U, 0U) else {
     fail("expected resize before tracked selection test")
   }
   terminal.next_slice(b"abc\r\ndef")
@@ -233,7 +233,7 @@ test "formatter/plain stale pin selection formats empty" {
 ///|
 test "formatter/plain orders reversed and rectangle selections" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 2, 0U, 0U) == Success else {
+  guard terminal.resize(4, 2, 0U, 0U) else {
     fail("expected resize before selection ordering test")
   }
   terminal.next_slice(b"abcd\r\nwxyz")
@@ -291,7 +291,7 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   spaced.deinit()
 
   let wide_tail = @terminal.StreamTerminal::new()
-  guard wide_tail.resize(2, 2, 0U, 0U) == Success else {
+  guard wide_tail.resize(2, 2, 0U, 0U) else {
     fail("expected resize before wide-tail selection test")
   }
   wide_tail.next_slice(@utf8.encode("你"))
@@ -317,7 +317,7 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   wide_tail.deinit()
 
   let wide_head = @terminal.StreamTerminal::new()
-  guard wide_head.resize(1, 2, 0U, 0U) == Success else {
+  guard wide_head.resize(1, 2, 0U, 0U) else {
     fail("expected resize before spacer-head selection test")
   }
   wide_head.next_slice(@utf8.encode("你"))
@@ -346,7 +346,7 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
 ///|
 test "formatter/vt emits terminal and screen extras" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 3, 0U, 0U) == Success else {
+  guard terminal.resize(4, 3, 0U, 0U) else {
     fail("expected resize before vt formatter test")
   }
 
@@ -392,7 +392,7 @@ test "formatter/vt emits terminal and screen extras" {
 ///|
 test "formatter/vt emits style transitions background cells and implicit screen state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(2, 2, 0U, 0U) == Success else {
+  guard terminal.resize(2, 2, 0U, 0U) else {
     fail("expected resize before vt style test")
   }
 
@@ -423,7 +423,7 @@ test "formatter/vt emits style transitions background cells and implicit screen 
   }
 
   let background = @terminal.StreamTerminal::new()
-  guard background.resize(2, 1, 0U, 0U) == Success else {
+  guard background.resize(2, 1, 0U, 0U) else {
     fail("expected resize before background-cell test")
   }
   background.next_slice(b"\x1B[48;2;7;8;9m\x1B[X\x1B[CX")

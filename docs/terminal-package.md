@@ -40,7 +40,7 @@ the source of truth for dependencies:
 |---|---|---|
 | [`color`](../terminal/color/) | *(leaf)* | RGB values, dynamic/palette colors, X11 named-color tables (private case-insensitive map) |
 | [`internal/ascii`](../terminal/internal/ascii/) | *(leaf)* | Internal ASCII parsing and formatting helpers shared across `vt`, `input`, and `terminal` |
-| [`vt`](../terminal/vt/) | `color`, `internal/ascii` | Complete VT parser and protocol layer: DEC ANSI parser/table, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape`, `TerminalResultCode` |
+| [`vt`](../terminal/vt/) | `color`, `internal/ascii` | Complete VT parser and protocol layer: DEC ANSI parser/table, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape` |
 | [`screen`](../terminal/screen/) | `color`, `vt` | Complete screen model: geometry (`CellCountInt`, `Point`, `Coordinate`), cell/row/grapheme `Page*` values, `CellStyle`/`StyleTable`, hyperlinks, cursor, tab stops, protected/display/metadata/semantic state, `ScreenGridState`, `PageList` (scrollback, viewport, pins, reflow, saved cursor), `Selection` |
 | [`input`](../terminal/input/) | `vt`, `screen`, `internal/ascii` | Host input models and encoders: `KeyEvent`, `MouseInputEvent`, `KeyEncoder`, `MouseEncoder`, focus reports, bracketed paste |
 
@@ -56,7 +56,8 @@ and input-encoding code lives in the sub-packages above.
   `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
   the key and mouse encoders.
 - [`bridge_effects.mbt`](../terminal/bridge_effects.mbt) holds the swappable
-  host-effect callbacks (PTY writes, bell, title changes, host queries).
+  host-effect callbacks (PTY writes, bell, title changes, host queries, PNG
+  decoding) and `DecodedImage`.
 - [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt)
   holds the terminal bridge state, snapshots, lifecycle, and screen selection,
   with action handling split by concern across:
@@ -92,17 +93,6 @@ and input-encoding code lives in the sub-packages above.
   [`kitty_graphics_state.mbt`](../terminal/kitty_graphics_state.mbt), and
   [`kitty_graphics.mbt`](../terminal/kitty_graphics.mbt) cover graphics command
   parsing, image/placement state, and terminal integration.
-
-### Host services and package metadata
-
-- [`terminal_system.mbt`](../terminal/terminal_system.mbt) provides host hooks
-  such as PNG decoding and logging.
-- [`terminal_surface_registry.mbt`](../terminal/terminal_surface_registry.mbt)
-  records the translated C-surface type registry.
-- [`build_info.mbt`](../terminal/build_info.mbt),
-  [`build_info_optimize_debug.mbt`](../terminal/build_info_optimize_debug.mbt),
-  and [`build_info_optimize_release.mbt`](../terminal/build_info_optimize_release.mbt)
-  expose build information; `moon.pkg` selects debug/release variants.
 
 ## Where to start reading
 

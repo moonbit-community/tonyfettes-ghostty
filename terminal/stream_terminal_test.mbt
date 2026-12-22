@@ -201,7 +201,7 @@ test "stream terminal/resize updates dimensions and reports size" {
   terminal.mode_set(SynchronizedOutput, true)
   terminal.mode_set(InBandSizeReports, true)
 
-  guard terminal.resize(100, 40, 9U, 18U) == Success else {
+  guard terminal.resize(100, 40, 9U, 18U) else {
     fail("expected resize success")
   }
   guard terminal.columns() == 100 &&
@@ -225,11 +225,10 @@ test "stream terminal/resize updates dimensions and reports size" {
 test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard terminal.resize(0, 24, 9U, 18U) == InvalidValue &&
-    terminal.resize(80, 0, 9U, 18U) == InvalidValue else {
+  guard !terminal.resize(0, 24, 9U, 18U) && !terminal.resize(80, 0, 9U, 18U) else {
     fail("expected resize invalid-value guards")
   }
-  guard terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF) == Success else {
+  guard terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF) else {
     fail("expected resize saturation success")
   }
   guard terminal.width_px() == 0xFFFFFFFF && terminal.height_px() == 0xFFFFFFFF else {
@@ -243,7 +242,7 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
 test "stream terminal/scrollback viewport tracks active screen rows" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard terminal.resize(5, 2, 0U, 0U) == Success else {
+  guard terminal.resize(5, 2, 0U, 0U) else {
     fail("expected resize before scrollback viewport test")
   }
   terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
@@ -325,9 +324,7 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
 test "stream terminal/semantic_prompt_row_range covers prompt and output zones" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard terminal.resize(80, 5, 0U, 0U) == Success else {
-    fail("expected resize success")
-  }
+  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
 
   // Row 0: prompt start.
   terminal.next_slice(b"\x1B]133;A\x07prompt>")
@@ -389,9 +386,7 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   let terminal = @terminal.StreamTerminal::new()
 
   // 3 rows: row 0 = Prompt, row 1 = PromptContinuation, row 2 = output (None).
-  guard terminal.resize(80, 3, 0U, 0U) == Success else {
-    fail("expected resize success")
-  }
+  guard terminal.resize(80, 3, 0U, 0U) else { fail("expected resize success") }
 
   // Row 0: prompt start; \r\n with cursor_content=Prompt triggers
   // apply_semantic_after_newline → row 1 = PromptContinuation.
@@ -417,9 +412,7 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
 ///|
 test "stream terminal/semantic_prompt_row_range is screen-local" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 0U, 0U) == Success else {
-    fail("expected resize success")
-  }
+  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
 
   // Primary screen sees an OSC 133 prompt → it has a semantic zone.
   terminal.next_slice(b"\x1B]133;A\x07prompt>")
@@ -454,9 +447,7 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
 ///|
 test "stream terminal/clearing alternate screen resets its semantic state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 0U, 0U) == Success else {
-    fail("expected resize success")
-  }
+  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
 
   // Enter the alternate screen and let it emit its own OSC 133 prompt: the
   // alternate screen legitimately has a semantic zone of its own.

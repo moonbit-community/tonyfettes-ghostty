@@ -283,12 +283,12 @@ fn StreamTerminalBridgeState::set_default_cursor_color(
 fn StreamTerminalBridgeState::set_default_palette(
   self : StreamTerminalBridgeState,
   palette : Array[@color.RGB]?,
-) -> @vt.TerminalResultCode {
+) -> Bool {
   if !self.colors.set_default_palette(palette) {
-    return InvalidValue
+    return false
   }
   self.palette_dirty = true
-  Success
+  true
 }
 
 ///|
@@ -700,15 +700,30 @@ fn StreamTerminalBridgeState::clear_xtversion(
 }
 
 ///|
+fn StreamTerminalBridgeState::set_decode_png(
+  self : StreamTerminalBridgeState,
+  callback : (Bytes) -> DecodedImage?,
+) -> Unit {
+  self.effects.set_decode_png(callback)
+}
+
+///|
+fn StreamTerminalBridgeState::clear_decode_png(
+  self : StreamTerminalBridgeState,
+) -> Unit {
+  self.effects.clear_decode_png()
+}
+
+///|
 fn StreamTerminalBridgeState::resize(
   self : StreamTerminalBridgeState,
   columns : @screen.CellCountInt,
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> @vt.TerminalResultCode {
+) -> Bool {
   if columns == 0 || rows == 0 {
-    return InvalidValue
+    return false
   }
 
   ignore(self.primary_storage.resize(rows, columns))
@@ -725,7 +740,7 @@ fn StreamTerminalBridgeState::resize(
       ),
     )
   }
-  Success
+  true
 }
 
 ///|

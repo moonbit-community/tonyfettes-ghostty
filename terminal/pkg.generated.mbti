@@ -10,42 +10,16 @@ import {
 }
 
 // Values
-pub fn build_info() -> BuildInfo
-
-pub fn terminal_surface_type(String) -> TerminalSurfaceTypeInfo?
-
-pub fn terminal_surface_types() -> ReadOnlyArray[TerminalSurfaceTypeInfo]
-
-pub fn terminal_system_clear_decode_png() -> Unit
-
-pub fn terminal_system_clear_log() -> Unit
-
-pub fn terminal_system_emit_log(SystemLogLevel, Bytes, Bytes) -> Unit
-
-pub fn terminal_system_set_decode_png((Bytes) -> SystemImage?) -> Unit
-
-pub fn terminal_system_set_log((SystemLogLevel, Bytes, Bytes) -> Unit) -> Unit
 
 // Errors
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-type BuildInfo
-pub fn BuildInfo::kitty_graphics(Self) -> Bool
-pub fn BuildInfo::optimize(Self) -> OptimizeMode
-pub fn BuildInfo::simd(Self) -> Bool
-pub fn BuildInfo::tmux_control_mode(Self) -> Bool
-pub fn BuildInfo::version(Self) -> BuildVersion
-pub fn BuildInfo::version_string(Self) -> String
-
-#derive(Eq, @debug.Debug)
-type BuildVersion
-pub fn BuildVersion::build(Self) -> String?
-pub fn BuildVersion::major(Self) -> UInt32
-pub fn BuildVersion::minor(Self) -> UInt32
-pub fn BuildVersion::patch(Self) -> UInt32
-pub fn BuildVersion::pre(Self) -> String?
-pub fn BuildVersion::string(Self) -> String
+type DecodedImage
+pub fn DecodedImage::data(Self) -> Bytes
+pub fn DecodedImage::height(Self) -> UInt32
+pub fn DecodedImage::new(UInt32, UInt32, Bytes) -> Self
+pub fn DecodedImage::width(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Format {
@@ -178,14 +152,6 @@ type KittyPlacementViewportPosition
 pub fn KittyPlacementViewportPosition::col(Self) -> Int32
 pub fn KittyPlacementViewportPosition::row(Self) -> Int32
 
-#derive(Eq, @debug.Debug)
-pub(all) enum OptimizeMode {
-  Debug
-  ReleaseSafe
-  ReleaseSmall
-  ReleaseFast
-}
-
 #derive(Eq)
 pub(all) enum RenderDirty {
   False
@@ -237,6 +203,7 @@ pub fn StreamTerminal::active_screen(Self) -> @screen.TerminalScreen
 pub fn StreamTerminal::background_color(Self) -> @color.RGB?
 pub fn StreamTerminal::clear_bell(Self) -> Unit
 pub fn StreamTerminal::clear_color_scheme(Self) -> Unit
+pub fn StreamTerminal::clear_decode_png(Self) -> Unit
 pub fn StreamTerminal::clear_device_attributes(Self) -> Unit
 pub fn StreamTerminal::clear_enquiry(Self) -> Unit
 pub fn StreamTerminal::clear_palette_dirty(Self) -> Unit
@@ -267,7 +234,7 @@ pub fn StreamTerminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
 pub fn StreamTerminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn StreamTerminal::mode_set(Self, @vt.Mode, Bool) -> Unit
 pub fn StreamTerminal::mouse_tracking(Self) -> Bool
-pub fn StreamTerminal::new(write_pty? : (Bytes) -> Unit, bell? : () -> Unit, color_scheme? : () -> @vt.ColorScheme?, device_attributes? : () -> @vt.DeviceAttributes?, enquiry? : () -> Bytes, size? : () -> @vt.Size?, title_changed? : () -> Unit, xtversion? : () -> String) -> Self
+pub fn StreamTerminal::new(write_pty? : (Bytes) -> Unit, bell? : () -> Unit, color_scheme? : () -> @vt.ColorScheme?, device_attributes? : () -> @vt.DeviceAttributes?, enquiry? : () -> Bytes, size? : () -> @vt.Size?, title_changed? : () -> Unit, xtversion? : () -> String, decode_png? : (Bytes) -> DecodedImage?) -> Self
 pub fn StreamTerminal::next(Self, Byte) -> Unit
 pub fn StreamTerminal::next_slice(Self, Bytes) -> Unit
 pub fn StreamTerminal::palette(Self) -> Array[@color.RGB]
@@ -276,7 +243,7 @@ pub fn StreamTerminal::pin(Self, @screen.Point) -> @screen.Pin?
 pub fn StreamTerminal::point_from_pin(Self, @screen.Pin, @screen.Tag) -> @screen.Coordinate?
 pub fn StreamTerminal::pwd(Self) -> String?
 pub fn StreamTerminal::reset(Self) -> Unit
-pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> @vt.TerminalResultCode
+pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Bool
 pub fn StreamTerminal::rows(Self) -> UInt16
 pub fn StreamTerminal::screen_cell_grapheme_codepoints_snapshot(Self, UInt16, UInt16) -> ReadOnlyArray[UInt32]
 pub fn StreamTerminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @screen.CellHyperlink?
@@ -292,10 +259,11 @@ pub fn StreamTerminal::selection(Self, @screen.Point, @screen.Point, Bool) -> @s
 pub fn StreamTerminal::semantic_prompt_row_range(Self, UInt16) -> (UInt16, UInt16)?
 pub fn StreamTerminal::set_bell(Self, () -> Unit) -> Unit
 pub fn StreamTerminal::set_color_scheme(Self, () -> @vt.ColorScheme?) -> Unit
+pub fn StreamTerminal::set_decode_png(Self, (Bytes) -> DecodedImage?) -> Unit
 pub fn StreamTerminal::set_default_background_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_cursor_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_foreground_color(Self, @color.RGB?) -> Unit
-pub fn StreamTerminal::set_default_palette(Self, Array[@color.RGB]?) -> @vt.TerminalResultCode
+pub fn StreamTerminal::set_default_palette(Self, Array[@color.RGB]?) -> Bool
 pub fn StreamTerminal::set_device_attributes(Self, () -> @vt.DeviceAttributes?) -> Unit
 pub fn StreamTerminal::set_enquiry(Self, () -> Bytes) -> Unit
 pub fn StreamTerminal::set_pwd(Self, String) -> Unit
@@ -314,21 +282,6 @@ pub fn StreamTerminal::untrack_selection(Self, @screen.Selection) -> Unit
 pub fn StreamTerminal::width_px(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
-type SystemImage
-pub fn SystemImage::data(Self) -> Bytes
-pub fn SystemImage::height(Self) -> UInt32
-pub fn SystemImage::new(UInt32, UInt32, Bytes) -> Self
-pub fn SystemImage::width(Self) -> UInt32
-
-#derive(Eq, @debug.Debug)
-pub(all) enum SystemLogLevel {
-  Error
-  Warning
-  Info
-  Debug
-}
-
-#derive(Eq, @debug.Debug)
 type TerminalInputFlags
 pub fn TerminalInputFlags::apply_modify_key_format(Self, @vt.ModifyKeyFormat) -> Unit
 pub fn TerminalInputFlags::full_reset(Self) -> Unit
@@ -336,20 +289,6 @@ pub fn TerminalInputFlags::modify_other_keys_2(Self) -> Bool
 pub fn TerminalInputFlags::mouse_shift_capture(Self) -> Bool?
 pub fn TerminalInputFlags::new() -> Self
 pub fn TerminalInputFlags::set_mouse_shift_capture(Self, Bool) -> Unit
-
-#derive(Eq, @debug.Debug)
-type TerminalSurfaceTypeInfo
-pub fn TerminalSurfaceTypeInfo::mapping(Self) -> TerminalSurfaceTypeMapping
-pub fn TerminalSurfaceTypeInfo::moonbit_surface(Self) -> String
-pub fn TerminalSurfaceTypeInfo::note(Self) -> String?
-pub fn TerminalSurfaceTypeInfo::upstream_name(Self) -> String
-
-#derive(Eq, @debug.Debug)
-pub(all) enum TerminalSurfaceTypeMapping {
-  Direct
-  Native
-  Absorbed
-}
 
 // Type aliases
 pub using @screen {type Selection}

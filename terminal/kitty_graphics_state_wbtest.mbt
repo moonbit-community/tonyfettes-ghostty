@@ -184,8 +184,6 @@ test "kitty graphics state/delete helpers" {
 
 ///|
 test "kitty graphics state/loading validation and geometry helpers" {
-  terminal_system_clear_decode_png()
-
   let transmission = KittyImageTransmission::new()
   transmission.format = Rgb
   transmission.width = 4U
@@ -231,13 +229,14 @@ test "kitty graphics state/loading validation and geometry helpers" {
     fail("expected png finalization to require an installed decoder")
   }
 
-  terminal_system_set_decode_png(fn(data) {
+  let png_decoder : (Bytes) -> DecodedImage? = fn(data : Bytes) {
     guard data == b"QUJD" else { return None }
-    Some(SystemImage::new(1U, 1U, b"\x00\x11\x22\x33"))
-  })
+    Some(DecodedImage::new(1U, 1U, b"\x00\x11\x22\x33"))
+  }
   guard finalize_kitty_graphics_loading(
       KittyGraphicsLoadingImage::new(png, b"QUJD", No, None),
       10UL,
+      decode_png=png_decoder,
     )
     is Ok(png_image) &&
     png_image.transmit_seq == 10UL &&
@@ -248,17 +247,17 @@ test "kitty graphics state/loading validation and geometry helpers" {
     fail("expected png finalization to use the installed decoder")
   }
 
-  terminal_system_set_decode_png(fn(_data) {
-    Some(SystemImage::new(1U, 1U, b"\x00"))
-  })
+  let short_png_decoder = fn(_data : Bytes) {
+    Some(DecodedImage::new(1U, 1U, b"\x00"))
+  }
   guard finalize_kitty_graphics_loading(
       KittyGraphicsLoadingImage::new(png, b"QUJD", No, None),
       11UL,
+      decode_png=short_png_decoder,
     )
     is Err(InvalidData) else {
     fail("expected decoded png payload length validation")
   }
-  terminal_system_clear_decode_png()
 
   let compressed = KittyImageTransmission::new()
   compressed.compression = ZlibDeflate

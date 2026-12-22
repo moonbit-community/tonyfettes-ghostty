@@ -44,6 +44,7 @@ pub fn StreamTerminal::new(
   size~ : () -> @vt.Size? = fn() { None },
   title_changed~ : () -> Unit = fn() { () },
   xtversion~ : () -> String = fn() { "" },
+  decode_png? : (Bytes) -> DecodedImage?,
 ) -> StreamTerminal {
   let bridge = StreamTerminalBridgeState::with_effects(
     StreamTerminalBridgeEffects::new(
@@ -55,6 +56,7 @@ pub fn StreamTerminal::new(
       size~,
       title_changed~,
       xtversion~,
+      decode_png?,
     ),
   )
   { stream: @vt.Stream::new({ bridge, }), }
@@ -235,7 +237,7 @@ pub fn StreamTerminal::resize(
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> @vt.TerminalResultCode {
+) -> Bool {
   self.bridge().resize(columns, rows, cell_width_px, cell_height_px)
 }
 
@@ -377,7 +379,7 @@ pub fn StreamTerminal::set_default_cursor_color(
 pub fn StreamTerminal::set_default_palette(
   self : StreamTerminal,
   palette : Array[@color.RGB]?,
-) -> @vt.TerminalResultCode {
+) -> Bool {
   self.bridge().set_default_palette(palette)
 }
 
@@ -553,6 +555,19 @@ pub fn StreamTerminal::set_xtversion(
 ///|
 pub fn StreamTerminal::clear_xtversion(self : StreamTerminal) -> Unit {
   self.bridge().clear_xtversion()
+}
+
+///|
+pub fn StreamTerminal::set_decode_png(
+  self : StreamTerminal,
+  callback : (Bytes) -> DecodedImage?,
+) -> Unit {
+  self.bridge().set_decode_png(callback)
+}
+
+///|
+pub fn StreamTerminal::clear_decode_png(self : StreamTerminal) -> Unit {
+  self.bridge().clear_decode_png()
 }
 
 ///|

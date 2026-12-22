@@ -542,6 +542,7 @@ fn kitty_graphics_validate_transmission_header(
 fn finalize_kitty_graphics_loading(
   loading : KittyGraphicsLoadingImage,
   transmit_seq : UInt64,
+  decode_png? : (Bytes) -> DecodedImage?,
 ) -> Result[KittyGraphicsImage, KittyGraphicsValidationError] {
   let image = loading.image
   let mut width = image.width
@@ -550,10 +551,8 @@ fn finalize_kitty_graphics_loading(
   let mut data = clone_kitty_graphics_byte_array(loading.data)
 
   if format == Png {
-    if !terminal_system_decode_png_installed() {
-      return Err(UnsupportedFormat)
-    }
-    match terminal_system_decode_png(Bytes::from_array(data)) {
+    guard decode_png is Some(decode) else { return Err(UnsupportedFormat) }
+    match decode(Bytes::from_array(data)) {
       Some(decoded) => {
         width = decoded.width()
         height = decoded.height()
