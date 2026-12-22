@@ -99,7 +99,8 @@ priv struct Pane {
   id : Int32
   pty : @pty.Pty
   task : @async.Task[Unit]
-  terminal : @terminal.StreamTerminal
+  terminal : @terminal.Terminal
+  stream : @terminal.Stream
   mut closed : Bool
   mut exit_code : Int32?
 }
@@ -552,8 +553,8 @@ fn pane_shell_script() -> String {
 }
 
 ///|
-fn new_terminal(rows : Int32, cols : Int32) -> @terminal.StreamTerminal {
-  let terminal = @terminal.StreamTerminal::new(
+fn new_terminal(rows : Int32, cols : Int32) -> @terminal.Terminal {
+  let terminal = @terminal.Terminal::new(
     enquiry=@utf8.encode("moonbit-ghostty-mini-tmux"),
     xtversion="moonbit-ghostty-mini-tmux",
   )
@@ -594,7 +595,8 @@ async fn Pane::new(
     Ok(pty) => pty
     Err(err) => raise err
   }
-  { id, pty, task, terminal, closed: false, exit_code: None, }
+  let stream = terminal.vt_stream()
+  { id, pty, task, terminal, stream, closed: false, exit_code: None, }
 }
 
 ///|
@@ -788,8 +790,8 @@ fn kill_active_pane(state : MuxState) -> Unit {
 }
 
 ///|
-fn plain_snapshot(terminal : @terminal.StreamTerminal) -> String {
-  let formatter = @terminal.Formatter::new_terminal(
+fn plain_snapshot(terminal : @terminal.Terminal) -> String {
+  let formatter = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
@@ -1418,7 +1420,7 @@ async fn handle_pane_output(
   if index >= 0 && index < state.panes.length() {
     let pane = state.panes[index]
     if !pane.closed {
-      pane.terminal.next_slice(bytes)
+      pane.stream.next_slice(bytes)
       pane.flush_effects()
     }
   }

@@ -1,8 +1,5 @@
 ///|
-fn StreamTerminalBridgeState::apply(
-  self : StreamTerminalBridgeState,
-  action : @vt.StreamAction,
-) -> Bool {
+fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
   match action {
     StreamPrint(codepoint) => {
       self.print(codepoint)
@@ -479,17 +476,6 @@ fn StreamTerminalBridgeState::apply(
     StreamDcsHook(_) => true
     StreamDcsPut(_) => true
     StreamDcsUnhook => true
-    StreamApcStart => {
-      self.apc_handler.start()
-      true
-    }
-    StreamApcPut(value) => {
-      self.apc_handler.feed(value)
-      true
-    }
-    StreamApcEnd => {
-      self.handle_apc_end()
-      true
-    }
+    StreamApcStart | StreamApcPut(_) | StreamApcEnd => true
   }
 }

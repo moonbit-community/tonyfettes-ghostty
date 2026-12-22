@@ -11,25 +11,25 @@ code; the [README](../README.md#scope) describes project scope.
 host bytes
     │
     ▼
-StreamTerminal::next_slice                 terminal/stream_terminal.mbt
+Stream::next_slice                         terminal/stream.mbt
     │
     ▼
 @vt.Stream                                 terminal/vt/stream.mbt
     ├── ground-state UTF-8 ──────────────▶ terminal/vt/utf8_decoder.mbt
     └── control parser ──────────────────▶ terminal/vt/parser.mbt (embeds OSC/SGR)
-    │   CSI / ESC / OSC / SGR semantics
+    │   CSI / ESC / OSC / SGR / APC semantics
     ▼
-StreamTerminalHandler → bridge            terminal/stream_terminal_dispatch.mbt
+TerminalStreamHandler → Terminal           terminal/terminal_dispatch.mbt
     ├── terminal state ──────────────────▶ @screen (grid, pagelist, styles, cursor…)
     └── host effects ────────────────────▶ take_effects() -> Array[Effect] (WritePty, RingBell, SetTitle)
 
-terminal state → Formatter (plain/VT/HTML) · RenderState
+Terminal → Formatter (plain/VT/HTML) · RenderState
 input events + terminal modes → @input encoders → bytes
 ```
 
-The top-level `terminal` package integrates focused sub-packages into a
-single host facade (`StreamTerminal`) and output helpers (`Formatter`,
-`RenderState`).
+The top-level `terminal` package integrates focused sub-packages into
+`Terminal` (state machine), `Stream` (stateful VT byte stream created via
+`Terminal::vt_stream()`), and output helpers (`Formatter`, `RenderState`).
 
 ## Sub-packages
 
@@ -51,25 +51,25 @@ the source of truth for dependencies:
 The files below live directly in `terminal/`; related protocol, screen-model,
 and input-encoding code lives in the sub-packages above.
 
-### Facade and action application
+### Terminal and VT stream
 
-- [`stream_terminal.mbt`](../terminal/stream_terminal.mbt) defines
-  `StreamTerminal`, its stream handler, and public methods such as `new`,
-  `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
-  the key and mouse encoders.
+- [`terminal.mbt`](../terminal/terminal.mbt) defines `Terminal` (mirrors
+  upstream `Terminal.zig`), holding screen state, snapshots, lifecycle, encoder
+  sync, selections, and host configuration. Action handling is split by concern
+  across:
+  - [`terminal_dispatch.mbt`](../terminal/terminal_dispatch.mbt) (`StreamAction` dispatch)
+  - [`terminal_edit.mbt`](../terminal/terminal_edit.mbt) (printing, cursor motion, tabs, scrolling)
+  - [`terminal_modes.mbt`](../terminal/terminal_modes.mbt) (mode toggles, screen switching, margins)
+  - [`terminal_colors.mbt`](../terminal/terminal_colors.mbt) (OSC/Kitty color operations)
+  - [`terminal_queries.mbt`](../terminal/terminal_queries.mbt) (device/size/title/mode queries and semantic prompts)
+  - [`terminal_kitty.mbt`](../terminal/terminal_kitty.mbt) (thin glue connecting APC/Kitty execution to `@kitty`)
+- [`stream.mbt`](../terminal/stream.mbt) defines `Stream` and
+  `Terminal::vt_stream()` (mirrors upstream `stream_terminal.zig`), wrapping
+  `@vt.Stream` and the per-stream `@kitty.ApcHandler`.
 - [`effects.mbt`](../terminal/effects.mbt) defines `Effect` (`WritePty`,
   `RingBell`, `SetTitle`), `ResizeError`, and the internal host configuration
   (`color_scheme`, `device_attributes`, `enquiry`, `xtversion`, and optional
   `decode_png` returning `@kitty.DecodedImage?`).
-- [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt)
-  holds the terminal bridge state, snapshots, lifecycle, and screen selection,
-  with action handling split by concern across:
-  - [`stream_terminal_dispatch.mbt`](../terminal/stream_terminal_dispatch.mbt) (`StreamAction` dispatch)
-  - [`stream_terminal_edit.mbt`](../terminal/stream_terminal_edit.mbt) (printing, cursor motion, tabs, scrolling)
-  - [`stream_terminal_modes.mbt`](../terminal/stream_terminal_modes.mbt) (mode toggles, screen switching, margins)
-  - [`stream_terminal_colors.mbt`](../terminal/stream_terminal_colors.mbt) (OSC/Kitty color operations)
-  - [`stream_terminal_queries.mbt`](../terminal/stream_terminal_queries.mbt) (device/size/title/mode queries and semantic prompts)
-  - [`stream_terminal_kitty.mbt`](../terminal/stream_terminal_kitty.mbt) (thin glue connecting APC/Kitty execution to `@kitty`)
 
 ### Integrated state
 
@@ -93,15 +93,15 @@ and input-encoding code lives in the sub-packages above.
 
 ## Where to start reading
 
-1. **Bytes → actions:** `stream_terminal.mbt` → `vt/stream.mbt` →
+1. **Bytes → actions:** `stream.mbt` → `vt/stream.mbt` →
    `vt/parser.mbt`; follow `vt/osc*.mbt` or `vt/sgr.mbt` for sequence-specific
    decoding.
-2. **Actions → state:** `stream_terminal_dispatch.mbt` → the topic file
-   (`stream_terminal_edit.mbt`, `stream_terminal_modes.mbt`, etc.) →
+2. **Actions → state:** `terminal_dispatch.mbt` → the topic file
+   (`terminal_edit.mbt`, `terminal_modes.mbt`, etc.) →
    `screen/` (`grid.mbt`, `pagelist*.mbt`, `style.mbt`, etc.).
 3. **State → output:** `formatter.mbt` or `render_state.mbt`.
 4. **Input → bytes:** `input/` (`key_event.mbt`, `key_encoder.mbt`,
-   `mouse_encoder.mbt`), with `StreamTerminal::sync_key_encoder` /
+   `mouse_encoder.mbt`), with `Terminal::sync_key_encoder` /
    `sync_mouse_encoder` supplying modes.
 
 The generated interface in [`terminal/pkg.generated.mbti`](../terminal/pkg.generated.mbti)

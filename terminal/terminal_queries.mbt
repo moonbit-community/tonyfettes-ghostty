@@ -11,8 +11,8 @@ const MaxEnquiryBytes : Int32 = 256
 const MaxXtversionBytes : Int32 = 256
 
 ///|
-fn StreamTerminalBridgeState::apply_semantic_prompt(
-  self : StreamTerminalBridgeState,
+fn Terminal::apply_semantic_prompt(
+  self : Terminal,
   prompt : @vt.SemanticPrompt,
 ) -> Unit {
   match prompt.action() {
@@ -53,9 +53,7 @@ fn StreamTerminalBridgeState::apply_semantic_prompt(
 }
 
 ///|
-fn StreamTerminalBridgeState::semantic_prompt_fresh_line(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::semantic_prompt_fresh_line(self : Terminal) -> Unit {
   let left_margin = if self.screen.cursor.x().to_int() <
     self.screen.cursor.left_margin().to_int() {
     0
@@ -71,9 +69,7 @@ fn StreamTerminalBridgeState::semantic_prompt_fresh_line(
 }
 
 ///|
-fn StreamTerminalBridgeState::sync_current_row_prompt(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::sync_current_row_prompt(self : Terminal) -> Unit {
   self.screen.grid.set_row_semantic_prompt(
     self.screen.cursor.y(),
     self.screen.semantic.row_prompt(),
@@ -81,9 +77,7 @@ fn StreamTerminalBridgeState::sync_current_row_prompt(
 }
 
 ///|
-fn StreamTerminalBridgeState::apply_semantic_after_newline(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::apply_semantic_after_newline(self : Terminal) -> Unit {
   // A tag pattern lowers to a scalar test; derived enum equality is an
   // out-of-line polymorphic call on this per-linefeed path.
   if self.screen.semantic.cursor_content() is Output {
@@ -103,22 +97,17 @@ fn StreamTerminalBridgeState::apply_semantic_after_newline(
 }
 
 ///|
-fn StreamTerminalBridgeState::active_hyperlink(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellHyperlink? {
+fn Terminal::active_hyperlink(self : Terminal) -> @screen.CellHyperlink? {
   self.hyperlink.cell_hyperlink()
 }
 
 ///|
-fn StreamTerminalBridgeState::write_pty(
-  self : StreamTerminalBridgeState,
-  data : Bytes,
-) -> Unit {
+fn Terminal::write_pty(self : Terminal, data : Bytes) -> Unit {
   self.emit_effect(WritePty(data))
 }
 
 ///|
-fn StreamTerminalBridgeState::bell(self : StreamTerminalBridgeState) -> Unit {
+fn Terminal::bell(self : Terminal) -> Unit {
   self.emit_effect(RingBell)
 }
 
@@ -142,8 +131,8 @@ let default_tertiary_da_response : Bytes = @vt.DeviceAttributes::default().encod
 )
 
 ///|
-fn StreamTerminalBridgeState::report_device_attributes(
-  self : StreamTerminalBridgeState,
+fn Terminal::report_device_attributes(
+  self : Terminal,
   request : @vt.DeviceAttributeRequest,
 ) -> Unit {
   match self.host.device_attributes {
@@ -160,8 +149,8 @@ fn StreamTerminalBridgeState::report_device_attributes(
 }
 
 ///|
-fn StreamTerminalBridgeState::device_status(
-  self : StreamTerminalBridgeState,
+fn Terminal::device_status(
+  self : Terminal,
   request : @vt.DeviceStatusRequest,
 ) -> Unit {
   match request {
@@ -197,9 +186,7 @@ fn StreamTerminalBridgeState::device_status(
 }
 
 ///|
-fn StreamTerminalBridgeState::report_enquiry(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::report_enquiry(self : Terminal) -> Unit {
   let response = self.host.enquiry
   if response.length() == 0 || response.length() >= MaxEnquiryBytes {
     return
@@ -230,9 +217,7 @@ let default_xtversion_response : Bytes = encode_xtversion_response(
 )
 
 ///|
-fn StreamTerminalBridgeState::report_xtversion(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::report_xtversion(self : Terminal) -> Unit {
   let version_bytes = @utf8.encode(self.host.xtversion)
   if version_bytes.length() == 0 {
     self.write_pty(default_xtversion_response)
@@ -245,10 +230,7 @@ fn StreamTerminalBridgeState::report_xtversion(
 }
 
 ///|
-fn StreamTerminalBridgeState::report_size(
-  self : StreamTerminalBridgeState,
-  style : @vt.SizeReportStyle,
-) -> Unit {
+fn Terminal::report_size(self : Terminal, style : @vt.SizeReportStyle) -> Unit {
   match style {
     Csi14t => self.write_pty(@vt.encode(Csi14t, self.size()))
     Csi16t => self.write_pty(@vt.encode(Csi16t, self.size()))
@@ -267,43 +249,29 @@ fn StreamTerminalBridgeState::report_size(
 }
 
 ///|
-fn StreamTerminalBridgeState::window_title(
-  self : StreamTerminalBridgeState,
-  raw_title : String,
-) -> Unit {
+fn Terminal::window_title(self : Terminal, raw_title : String) -> Unit {
   let title = truncate_utf8(raw_title, MaxTitleBytes)
   self.metadata.set_title(title)
   self.emit_effect(SetTitle(title))
 }
 
 ///|
-fn StreamTerminalBridgeState::request_mode(
-  self : StreamTerminalBridgeState,
-  mode : @vt.Mode,
-) -> Unit {
+fn Terminal::request_mode(self : Terminal, mode : @vt.Mode) -> Unit {
   self.send_mode_report(self.modes.get_report(mode.tag()))
 }
 
 ///|
-fn StreamTerminalBridgeState::request_mode_unknown(
-  self : StreamTerminalBridgeState,
-  tag : @vt.ModeTag,
-) -> Unit {
+fn Terminal::request_mode_unknown(self : Terminal, tag : @vt.ModeTag) -> Unit {
   self.send_mode_report(self.modes.get_report(tag))
 }
 
 ///|
-fn StreamTerminalBridgeState::send_mode_report(
-  self : StreamTerminalBridgeState,
-  report : @vt.Report,
-) -> Unit {
+fn Terminal::send_mode_report(self : Terminal, report : @vt.Report) -> Unit {
   self.write_pty(report.encode())
 }
 
 ///|
-fn StreamTerminalBridgeState::query_kitty_keyboard(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::query_kitty_keyboard(self : Terminal) -> Unit {
   let buffer = Buffer()
   buffer.write_bytesview(b"\x1B[?")
   @ascii.write_uint_ascii(buffer, self.kitty_keyboard.current().0.to_uint64())

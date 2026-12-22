@@ -2,7 +2,7 @@
 
 This native demo is a small tmux-like multiplexer built with
 `moonbit-community/pty`, `moonbit-community/tty`, and Ghostty's translated
-`StreamTerminal`.
+`Terminal` + `Stream`.
 
 It does not shell out to the system `tmux` binary. The default command is a
 client that attaches to a small background server. The server owns panes, PTYs,

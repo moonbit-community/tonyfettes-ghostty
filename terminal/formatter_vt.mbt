@@ -111,7 +111,7 @@ const NewlineVt : Bytes = b"\r\n"
 ///|
 fn formatter_write_terminal_extras(
   formatter : Formatter,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   buffer : @buffer.Buffer,
 ) -> Unit {
   if formatter.opts.extra.modes {
@@ -197,7 +197,7 @@ fn formatter_write_terminal_extras(
 ///|
 fn formatter_write_screen_extras(
   extra : FormatterScreenExtra,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   buffer : @buffer.Buffer,
 ) -> Unit {
   if extra.style && !state.current_style.is_default() {

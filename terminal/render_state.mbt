@@ -146,10 +146,7 @@ pub fn RenderState::cursor_viewport_wide_tail(self : RenderState) -> Bool {
 }
 
 ///|
-pub fn RenderState::update(
-  self : RenderState,
-  terminal : StreamTerminal,
-) -> Unit {
+pub fn RenderState::update(self : RenderState, terminal : Terminal) -> Unit {
   let rows = terminal.rows()
   let columns = terminal.columns()
   let screen = terminal.active_screen()
@@ -236,7 +233,7 @@ pub fn RenderState::update(
 ///|
 fn RenderState::snapshot_all_rows(
   self : RenderState,
-  terminal : StreamTerminal,
+  terminal : Terminal,
   rows : @screen.CellCountInt,
   columns : @screen.CellCountInt,
 ) -> Unit {
@@ -264,7 +261,7 @@ fn RenderState::snapshot_all_rows(
 ///|
 fn RenderState::update_changed_rows(
   self : RenderState,
-  terminal : StreamTerminal,
+  terminal : Terminal,
   rows : @screen.CellCountInt,
   columns : @screen.CellCountInt,
 ) -> Bool {
@@ -293,22 +290,20 @@ fn RenderState::update_changed_rows(
 
 ///|
 fn resolve_viewport_origin(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   rows : @screen.CellCountInt,
   columns : @screen.CellCountInt,
 ) -> @screen.Coordinate? {
   if rows == 0 || columns == 0 {
     None
   } else {
-    terminal
-    .bridge()
-    .point_from_point(Viewport(@screen.Coordinate::new(0, 0U)), Screen)
+    terminal.point_from_point(Viewport(@screen.Coordinate::new(0, 0U)), Screen)
   }
 }
 
 ///|
 fn resolved_render_background(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   reverse_colors : Bool,
 ) -> @color.RGB {
   let background = resolve_terminal_background(terminal)
@@ -322,7 +317,7 @@ fn resolved_render_background(
 
 ///|
 fn resolved_render_foreground(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   reverse_colors : Bool,
 ) -> @color.RGB {
   let background = resolve_terminal_background(terminal)
@@ -335,13 +330,11 @@ fn resolved_render_foreground(
 }
 
 ///|
-fn resolve_cursor_viewport(
-  terminal : StreamTerminal,
-) -> (@screen.Coordinate?, Bool) {
+fn resolve_cursor_viewport(terminal : Terminal) -> (@screen.Coordinate?, Bool) {
   let cursor_point = @screen.Point::Active(
     @screen.Coordinate::new(terminal.cursor_x(), terminal.cursor_y().to_uint()),
   )
-  let state = terminal.bridge()
+  let state = terminal
   match state.point_from_point(cursor_point, Viewport) {
     Some(viewport) => {
       let wide_tail = match state.cell_at_point(cursor_point) {
@@ -377,7 +370,7 @@ fn render_row_storage_matches(
 
 ///|
 fn snapshot_render_row(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   row : @screen.CellCountInt,
 ) -> @screen.PageRowState {
   match terminal.screen_row_snapshot(row) {
@@ -388,7 +381,7 @@ fn snapshot_render_row(
 
 ///|
 fn snapshot_render_cells(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   row : @screen.CellCountInt,
   columns : @screen.CellCountInt,
 ) -> FixedArray[@screen.PageCellState] {
@@ -409,7 +402,7 @@ fn snapshot_render_cells(
 
 ///|
 fn snapshot_render_link_ids(
-  terminal : StreamTerminal,
+  terminal : Terminal,
   row : @screen.CellCountInt,
   cells : FixedArray[@screen.PageCellState],
 ) -> FixedArray[@screen.HyperlinkId]? {
@@ -643,7 +636,7 @@ fn render_palette_equals(
 }
 
 ///|
-fn resolve_terminal_background(terminal : StreamTerminal) -> @color.RGB {
+fn resolve_terminal_background(terminal : Terminal) -> @color.RGB {
   match terminal.background_color() {
     Some(color) => color
     None =>
@@ -655,7 +648,7 @@ fn resolve_terminal_background(terminal : StreamTerminal) -> @color.RGB {
 }
 
 ///|
-fn resolve_terminal_foreground(terminal : StreamTerminal) -> @color.RGB {
+fn resolve_terminal_foreground(terminal : Terminal) -> @color.RGB {
   match terminal.foreground_color() {
     Some(color) => color
     None =>

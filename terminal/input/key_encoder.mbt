@@ -162,7 +162,7 @@ pub fn KeyEncoder::set_backarrow_key_mode(
 ///|
 /// Adopt the key-encoding-relevant modes and flags the host terminal currently
 /// has active, and reset the macOS option-as-alt override to its default. The
-/// terminal-aware wrapper that reads these values off a `StreamTerminal` lives
+/// terminal-aware wrapper that reads these values off a `Terminal` lives
 /// in the hub package; this leaf encoder stays decoupled from the terminal and
 /// takes the resolved values directly.
 pub fn KeyEncoder::sync(

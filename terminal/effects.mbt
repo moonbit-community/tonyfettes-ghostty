@@ -29,7 +29,7 @@ pub impl Show for ResizeError with fn output(self, logger) {
 
 ///|
 /// Static and runtime-configurable host identity/decoder settings owned by
-/// `StreamTerminalBridgeState`.
+/// `Terminal`.
 priv struct TerminalHostConfig {
   mut color_scheme : @vt.ColorScheme?
   mut device_attributes : @vt.DeviceAttributes?

@@ -176,7 +176,7 @@ pub fn MouseEncoder::set_track_last_cell(
 ///|
 /// Adopt the mouse reporting mode and format the host terminal currently has
 /// active. The terminal-aware wrapper that reads those values off a
-/// `StreamTerminal` lives in the hub package; this leaf encoder stays decoupled
+/// `Terminal` lives in the hub package; this leaf encoder stays decoupled
 /// from the terminal and takes the resolved values directly.
 pub fn MouseEncoder::sync(
   self : MouseEncoder,

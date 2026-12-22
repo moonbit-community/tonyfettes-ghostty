@@ -62,7 +62,8 @@ fn TerminalLog::pty_text(self : TerminalLog) -> String {
 
 ///|
 priv struct GhosttyTerminal {
-  terminal : @terminal.StreamTerminal
+  terminal : @terminal.Terminal
+  mut stream : @terminal.Stream
   render : @terminal.RenderState
   log : TerminalLog
   mut background : String
@@ -77,7 +78,7 @@ fn GhosttyTerminal::new(
   foreground~ : String = DefaultForeground,
 ) -> GhosttyTerminal {
   let log = TerminalLog::new()
-  let terminal = @terminal.StreamTerminal::new(
+  let terminal = @terminal.Terminal::new(
     enquiry=@utf8.encode("ghostty-rabbita"),
     xtversion="ghostty-rabbita-asciinema",
   )
@@ -90,9 +91,10 @@ fn GhosttyTerminal::new(
     _ => ()
   }
   log.apply(terminal.take_effects())
+  let stream = terminal.vt_stream()
   let render = @terminal.RenderState::new()
   render.update(terminal)
-  { terminal, render, log, background, foreground, }
+  { terminal, stream, render, log, background, foreground, }
 }
 
 ///|
@@ -107,6 +109,7 @@ fn GhosttyTerminal::reset(
   rows~ : Int32,
 ) -> Unit {
   self.terminal.reset()
+  self.stream = self.terminal.vt_stream()
   self.log.clear()
   self.terminal.resize(
     clamp_columns(cols),
@@ -140,7 +143,7 @@ fn GhosttyTerminal::resize(
 
 ///|
 fn GhosttyTerminal::write_text(self : GhosttyTerminal, text : String) -> Unit {
-  self.terminal.next_slice(@utf8.encode(text))
+  self.stream.next_slice(@utf8.encode(text))
   self.log.apply(self.terminal.take_effects())
   self.refresh()
 }

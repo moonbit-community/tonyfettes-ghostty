@@ -29,8 +29,8 @@ fn wb_bytes_contains(haystack : Bytes, needle : Bytes) -> Bool {
 }
 
 ///|
-fn plain_formatter(terminal : StreamTerminal) -> Formatter {
-  Formatter::new_terminal(
+fn plain_formatter(terminal : Terminal) -> Formatter {
+  Formatter::new(
     terminal,
     FormatterOptions::new(Plain, extra=FormatterTerminalExtra::none()),
   )
@@ -38,9 +38,9 @@ fn plain_formatter(terminal : StreamTerminal) -> Formatter {
 
 ///|
 test "formatter helpers/cover guard branches and ordering helpers" {
-  let terminal = StreamTerminal::new()
+  let terminal = Terminal::new()
   let formatter = plain_formatter(terminal)
-  let state = terminal.bridge()
+  let state = terminal
   let single_cell_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(0, 0U),
     end_: @screen.Coordinate::new(0, 0U),
@@ -82,9 +82,9 @@ test "formatter helpers/cover guard branches and ordering helpers" {
 
 ///|
 test "formatter helpers/cover row bounds and sparse content paths" {
-  let terminal = StreamTerminal::new()
+  let terminal = Terminal::new()
   let formatter = plain_formatter(terminal)
-  let state = terminal.bridge()
+  let state = terminal
 
   let descending_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(2, 0U),
@@ -128,9 +128,9 @@ test "formatter helpers/cover row bounds and sparse content paths" {
     fail("expected spacer-head row bounds to be skipped")
   }
 
-  let sparse = StreamTerminal::new()
+  let sparse = Terminal::new()
   sparse.resize(1, 1, 0U, 0U)
-  let sparse_state = sparse.bridge()
+  let sparse_state = sparse
   let missing_row_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(0, 9U),
     end_: @screen.Coordinate::new(0, 9U),
@@ -298,9 +298,9 @@ test "formatter helpers/cover style and palette encoders" {
 
 ///|
 test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
-  let terminal = StreamTerminal::new()
+  let terminal = Terminal::new()
   terminal.resize(10, 3, 0U, 0U)
-  let state = terminal.bridge()
+  let state = terminal
   state.screen.cursor.top_margin = 0
   state.screen.cursor.bottom_margin = 1
   state.screen.cursor.left_margin = 0
@@ -311,7 +311,7 @@ test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
   state.charset.invoke(Gl, G3, false)
   state.charset.invoke(Gr, G1, false)
 
-  let formatter = Formatter::new_terminal(
+  let formatter = Formatter::new(
     terminal,
     FormatterOptions::new(
       Vt,
@@ -367,8 +367,8 @@ test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
 
 ///|
 test "formatter helpers/cover explicit empty format guard" {
-  let terminal = StreamTerminal::new()
-  let state = terminal.bridge()
+  let terminal = Terminal::new()
+  let state = terminal
   state.screen = TerminalScreenStorage::new(0, 0, 0)
   state.screen.grid = @screen.ScreenGridState::from_shared_storage(
     0,
