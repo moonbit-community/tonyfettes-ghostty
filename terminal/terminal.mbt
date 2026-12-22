@@ -703,7 +703,7 @@ pub fn Terminal::sync_mouse_encoder(
   self : Terminal,
   encoder : @input.MouseEncoder,
 ) -> Unit {
-  encoder.sync(self.mouse_event(), self.mouse_format())
+  encoder.sync(event=self.mouse_event(), format=self.mouse_format())
 }
 
 ///|

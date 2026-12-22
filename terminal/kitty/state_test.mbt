@@ -139,7 +139,9 @@ test "kitty graphics state/png decoding validation and geometry" {
   // PNG with valid decoder stores decoded RGBA image
   let png_decoder : (Bytes) -> @kitty.DecodedImage? = fn(data : Bytes) {
     guard data == b"QUJD" else { return None }
-    Some(@kitty.DecodedImage::new(1U, 1U, b"\x00\x11\x22\x33"))
+    Some(
+      @kitty.DecodedImage::new(width=1U, height=1U, data=b"\x00\x11\x22\x33"),
+    )
   }
   assert_eq(
     run_kitty_apc(
@@ -160,7 +162,7 @@ test "kitty graphics state/png decoding validation and geometry" {
 
   // Short decoded PNG buffer fails validation
   let short_png_decoder = fn(_data : Bytes) {
-    Some(@kitty.DecodedImage::new(1U, 1U, b"\x00"))
+    Some(@kitty.DecodedImage::new(width=1U, height=1U, data=b"\x00"))
   }
   assert_eq(
     run_kitty_apc(

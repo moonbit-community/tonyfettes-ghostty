@@ -51,7 +51,7 @@ pub(all) enum KeyModSide {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct KeyMods(UInt16)
+struct KeyMods(UInt16)
 
 ///|
 #derive(Eq, Debug)

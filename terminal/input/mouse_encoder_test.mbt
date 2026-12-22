@@ -1,6 +1,11 @@
 ///|
 fn test_mouse_encoder_size() -> @input.MouseEncoderSize {
-  @input.MouseEncoderSize::new(1000U, 1000U, 1U, 1U).unwrap()
+  @input.MouseEncoderSize::new(
+    screen_width=1000U,
+    screen_height=1000U,
+    cell_width=1U,
+    cell_height=1U,
+  ).unwrap()
 }
 
 ///|
@@ -21,18 +26,30 @@ fn make_mouse_event(
 
 ///|
 test "mouse encoder size/new validates and exposes fields" {
-  guard @input.MouseEncoderSize::new(10U, 10U, 0U, 1U) == None else {
+  guard @input.MouseEncoderSize::new(
+      screen_width=10U,
+      screen_height=10U,
+      cell_width=0U,
+      cell_height=1U,
+    ) ==
+    None else {
     fail("expected zero cell width to be rejected")
   }
-  guard @input.MouseEncoderSize::new(10U, 10U, 1U, 0U) == None else {
+  guard @input.MouseEncoderSize::new(
+      screen_width=10U,
+      screen_height=10U,
+      cell_width=1U,
+      cell_height=0U,
+    ) ==
+    None else {
     fail("expected zero cell height to be rejected")
   }
 
   let size = @input.MouseEncoderSize::new(
-    80U,
-    24U,
-    8U,
-    16U,
+    screen_width=80U,
+    screen_height=24U,
+    cell_width=8U,
+    cell_height=16U,
     padding_top=1U,
     padding_bottom=2U,
     padding_right=3U,
@@ -55,13 +72,24 @@ test "mouse encoder/new and setters expose typed owner surface" {
   let encoder = @input.MouseEncoder::new()
   guard encoder.event() == None &&
     encoder.format() == X10 &&
-    encoder.size() == @input.MouseEncoderSize::new(1U, 1U, 1U, 1U).unwrap() &&
+    encoder.size() ==
+    @input.MouseEncoderSize::new(
+      screen_width=1U,
+      screen_height=1U,
+      cell_width=1U,
+      cell_height=1U,
+    ).unwrap() &&
     !encoder.any_button_pressed() &&
     !encoder.track_last_cell() else {
     fail("expected default mouse encoder state")
   }
 
-  let size = @input.MouseEncoderSize::new(80U, 24U, 8U, 16U).unwrap()
+  let size = @input.MouseEncoderSize::new(
+    screen_width=80U,
+    screen_height=24U,
+    cell_width=8U,
+    cell_height=16U,
+  ).unwrap()
   encoder.set_event(Any)
   encoder.set_format(Sgr)
   encoder.set_size(size)
@@ -85,14 +113,19 @@ test "mouse encoder/new and setters expose typed owner surface" {
 ///|
 test "mouse encoder/sync updates mode and format only" {
   let encoder = @input.MouseEncoder::new()
-  let size = @input.MouseEncoderSize::new(800U, 600U, 10U, 20U).unwrap()
+  let size = @input.MouseEncoderSize::new(
+    screen_width=800U,
+    screen_height=600U,
+    cell_width=10U,
+    cell_height=20U,
+  ).unwrap()
   encoder.set_size(size)
   encoder.set_event(Any)
   encoder.set_format(Sgr)
 
   // Adopting Button/Urxvt updates event + format while leaving the
   // caller-owned size untouched.
-  encoder.sync(Button, Urxvt)
+  encoder.sync(event=Button, format=Urxvt)
 
   guard encoder.event() == Button &&
     encoder.format() == Urxvt &&
@@ -180,7 +213,12 @@ test "mouse encoder/utf8 urxvt and sgr pixels formats encode correctly" {
     fail("expected utf8 coordinate encoding")
   }
   utf8_encoder.set_size(
-    @input.MouseEncoderSize::new(10U, 0x110100U, 1U, 1U).unwrap(),
+    @input.MouseEncoderSize::new(
+      screen_width=10U,
+      screen_height=0x110100U,
+      cell_width=1U,
+      cell_height=1U,
+    ).unwrap(),
   )
   let clamped_utf8 = utf8_encoder.encode(
     make_mouse_event(Press, Some(Left), 0.0F, 1114176.0F),
@@ -213,10 +251,10 @@ test "mouse encoder/utf8 urxvt and sgr pixels formats encode correctly" {
   pixels.set_any_button_pressed(true)
   pixels.set_size(
     @input.MouseEncoderSize::new(
-      100U,
-      100U,
-      10U,
-      10U,
+      screen_width=100U,
+      screen_height=100U,
+      cell_width=10U,
+      cell_height=10U,
       padding_top=2U,
       padding_left=1U,
     ).unwrap(),
@@ -249,7 +287,14 @@ test "mouse encoder/x10 limits wheel buttons and viewport boundary" {
   let sgr = @input.MouseEncoder::new()
   sgr.set_event(Any)
   sgr.set_format(Sgr)
-  sgr.set_size(@input.MouseEncoderSize::new(10U, 10U, 2U, 2U).unwrap())
+  sgr.set_size(
+    @input.MouseEncoderSize::new(
+      screen_width=10U,
+      screen_height=10U,
+      cell_width=2U,
+      cell_height=2U,
+    ).unwrap(),
+  )
   guard sgr.encode(make_mouse_event(Press, Some(Left), 10.0F, 10.0F)) ==
     b"\x1B[<0;5;5M" else {
     fail("expected viewport-boundary position to clamp into final cell")
@@ -276,10 +321,10 @@ test "mouse encoder/x10 limits wheel buttons and viewport boundary" {
   padded.set_format(Sgr)
   padded.set_size(
     @input.MouseEncoderSize::new(
-      2U,
-      2U,
-      4U,
-      4U,
+      screen_width=2U,
+      screen_height=2U,
+      cell_width=4U,
+      cell_height=4U,
       padding_top=4U,
       padding_left=4U,
     ).unwrap(),

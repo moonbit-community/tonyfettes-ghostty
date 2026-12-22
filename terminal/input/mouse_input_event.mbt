@@ -25,7 +25,7 @@ pub(all) enum MouseButton {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct MousePosition {
+struct MousePosition {
   x : Float
   y : Float
 }

@@ -13,10 +13,10 @@ struct MouseEncoderSize {
 
 ///|
 pub fn MouseEncoderSize::new(
-  screen_width : UInt32,
-  screen_height : UInt32,
-  cell_width : UInt32,
-  cell_height : UInt32,
+  screen_width~ : UInt32,
+  screen_height~ : UInt32,
+  cell_width~ : UInt32,
+  cell_height~ : UInt32,
   padding_top~ : UInt32 = 0U,
   padding_bottom~ : UInt32 = 0U,
   padding_right~ : UInt32 = 0U,
@@ -180,8 +180,8 @@ pub fn MouseEncoder::set_track_last_cell(
 /// from the terminal and takes the resolved values directly.
 pub fn MouseEncoder::sync(
   self : MouseEncoder,
-  event : MouseEvent,
-  format : MouseFormat,
+  event~ : MouseEvent,
+  format~ : MouseFormat,
 ) -> Unit {
   self.event = event
   self.format = format
@@ -204,7 +204,7 @@ pub fn MouseEncoder::encode(
 
   if event.action() != Release &&
     mouse_position_out_of_viewport(event.position(), self.size) {
-    if !mouse_event_sends_motion(self.event) || !self.any_button_pressed {
+    if !self.event.sends_motion() || !self.any_button_pressed {
       return b""
     }
   }

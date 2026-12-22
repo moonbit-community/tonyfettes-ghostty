@@ -9,8 +9,8 @@ pub(all) enum MouseEvent {
 }
 
 ///|
-pub fn mouse_event_sends_motion(event : MouseEvent) -> Bool {
-  event == Button || event == Any
+pub fn MouseEvent::sends_motion(self : MouseEvent) -> Bool {
+  self == Button || self == Any
 }
 
 ///|

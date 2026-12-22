@@ -87,7 +87,12 @@ test "terminal package smoke/input helpers and encoders" {
   let mouse_encoder = @input.MouseEncoder::new()
   terminal.sync_mouse_encoder(mouse_encoder)
   mouse_encoder.set_size(
-    @input.MouseEncoderSize::new(80U, 24U, 8U, 16U).unwrap(),
+    @input.MouseEncoderSize::new(
+      screen_width=80U,
+      screen_height=24U,
+      cell_width=8U,
+      cell_height=16U,
+    ).unwrap(),
   )
   let mouse_bytes = mouse_encoder.encode(
     @input.MouseInputEvent::new(action=Press, button=Left),

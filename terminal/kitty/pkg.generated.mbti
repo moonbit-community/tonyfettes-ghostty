@@ -39,7 +39,7 @@ pub fn CursorAdvance::pin(Self) -> @screen.PageListPin
 type DecodedImage
 pub fn DecodedImage::data(Self) -> Bytes
 pub fn DecodedImage::height(Self) -> UInt32
-pub fn DecodedImage::new(UInt32, UInt32, Bytes) -> Self
+pub fn DecodedImage::new(width~ : UInt32, height~ : UInt32, data~ : Bytes) -> Self
 pub fn DecodedImage::width(Self) -> UInt32
 
 type ExecResult

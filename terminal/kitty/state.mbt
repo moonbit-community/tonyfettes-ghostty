@@ -9,9 +9,9 @@ struct DecodedImage {
 
 ///|
 pub fn DecodedImage::new(
-  width : UInt32,
-  height : UInt32,
-  data : Bytes,
+  width~ : UInt32,
+  height~ : UInt32,
+  data~ : Bytes,
 ) -> DecodedImage {
   { width, height, data, }
 }

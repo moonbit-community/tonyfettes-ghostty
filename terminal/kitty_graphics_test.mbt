@@ -43,7 +43,9 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
   let decoded_payloads : Array[Bytes] = []
   let terminal = @terminal.Terminal::new(decode_png=fn(data) {
     decoded_payloads.push(data)
-    Some(@kitty.DecodedImage::new(1U, 1U, b"\x10\x20\x30\x40"))
+    Some(
+      @kitty.DecodedImage::new(width=1U, height=1U, data=b"\x10\x20\x30\x40"),
+    )
   })
   let terminal_stream = terminal.vt_stream()
   terminal_stream.next_slice(b"\x1B_Ga=t,t=d,f=100,i=1;QUJD\x1B\\")
