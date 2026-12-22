@@ -88,6 +88,10 @@ pub struct ScreenGridState {
   // object makes a full-screen row relocation a scalar update; all three
   // parallel arrays map through the same value and therefore stay paired.
   priv mut row_origin : Int32
+  // Whether any row on the active grid may contain a trailing `SpacerHead`
+  // cell. False for all non-wide/unwrapped screens, letting full-width scrolls
+  // skip dereferencing every surviving row's cell array.
+  priv mut has_spacer_head : Bool
 }
 
 ///|
@@ -152,6 +156,18 @@ pub fn ScreenGridState::from_shared_storage(
   hyperlink_table : HyperlinkTable,
   grapheme_table : GraphemeTable,
 ) -> ScreenGridState {
+  let mut has_spacer_head = false
+  let last_col = cols.to_int() - 1
+  if last_col >= 0 {
+    for row_idx in 0..<cells.length() {
+      let row_cells = cells[row_idx]
+      if last_col < row_cells.length() &&
+        row_cells[last_col].wide() is SpacerHead {
+        has_spacer_head = true
+        break
+      }
+    }
+  }
   {
     rows,
     cols,
@@ -163,6 +179,7 @@ pub fn ScreenGridState::from_shared_storage(
     hyperlink_table,
     grapheme_table,
     row_origin: 0,
+    has_spacer_head,
   }
 }
 
@@ -250,6 +267,12 @@ pub fn ScreenGridState::replace_row(
   self.descs[physical] = desc
   self.cells[physical] = cells
   self.link_ids[physical] = link_ids
+  let last_col = self.cols.to_int() - 1
+  if last_col >= 0 &&
+    last_col < cells.length() &&
+    cells[last_col].wide() is SpacerHead {
+    self.has_spacer_head = true
+  }
 }
 
 ///|
@@ -328,9 +351,7 @@ fn ScreenGridState::set_blank_row(
     // background-only style, but now does so once per row rather than once
     // per cell.
     let cell = blank_cell(style, self.style_table)
-    for index in 0..<cells.length() {
-      cells[index] = cell
-    }
+    cells.fill(cell)
     cells
   } else {
     make_blank_row_cells(self.cols.to_int(), style, self.style_table)
@@ -340,11 +361,7 @@ fn ScreenGridState::set_blank_row(
   // store directly: `replace_row` remains public for PageList rebuilds, but an
   // extra call here showed up on every full-screen linefeed.
   let physical = self.physical_row(row_idx)
-  let desc = PageRowState::new()
-    .with_styled(blank_row_is_styled(style))
-    .with_dirty(true)
-  // Compute the packed value before the indexed write so the descriptor array
-  // is not retained across the cross-package `with_styled` call.
+  let desc = PageRowState::blank_dirty(styled=blank_row_is_styled(style))
   self.descs[physical] = desc
   self.cells[physical] = cells
   self.link_ids[physical] = None
@@ -1130,6 +1147,7 @@ pub fn ScreenGridState::full_reset(self : ScreenGridState) -> Unit {
   // Every physical slot is now an equivalent blank row, so resetting the
   // origin restores normalized storage without moving any references.
   self.row_origin = 0
+  self.has_spacer_head = false
 }
 
 ///|
@@ -1193,6 +1211,9 @@ fn ScreenGridState::print_cell_with_ids(
     semantic_content~,
   )
   self.cells[physical_row][col_idx] = cell
+  if wide is SpacerHead {
+    self.has_spacer_head = true
+  }
   if has_link {
     self.set_link_id(row_idx, col_idx, link_id)
   }
@@ -1321,14 +1342,23 @@ pub fn ScreenGridState::index(
   style : CellStyle,
 ) -> Unit {
   if cursor.y == cursor.bottom_margin {
-    self.shift_region_up(
-      cursor.top_margin.to_int(),
-      cursor.bottom_margin.to_int(),
-      cursor.left_margin.to_int(),
-      cursor.right_margin.to_int(),
-      1,
-      style,
-    )
+    if cursor.left_margin == 0 && cursor.right_margin == self.cols - 1 {
+      self.shift_full_width_up(
+        cursor.top_margin.to_int(),
+        cursor.bottom_margin.to_int(),
+        1,
+        style,
+      )
+    } else {
+      self.shift_region_up(
+        cursor.top_margin.to_int(),
+        cursor.bottom_margin.to_int(),
+        cursor.left_margin.to_int(),
+        cursor.right_margin.to_int(),
+        1,
+        style,
+      )
+    }
   } else if cursor.y.to_int() < self.rows.to_int() - 1 {
     cursor.y = cursor.y + 1
   }
@@ -1399,30 +1429,42 @@ fn ScreenGridState::shift_full_width_down(
   style : CellStyle,
 ) -> Unit {
   let move_len = bottom - start_y + 1 - count
+  let whole_screen = start_y == 0 && bottom == self.rows.to_int() - 1
   if move_len > 0 {
     // Survivors are the rows above the scrolled-off block: `[start_y, bottom -
     // count]`. Detaching each from the row that used to precede it breaks any
     // wrap link and orphans a trailing SpacerHead, so clean both before moving.
-    let last = self.cols.to_int() - 1
-    let mut src = bottom - count
-    while src >= start_y {
-      // Map once for the trailing-cell check and descriptor update. Load the
-      // packed cell value before `wide()` so no row-buffer reference is live
-      // across that cross-package call.
-      let physical = self.physical_row(src)
-      let trailing = self.cells[physical][last]
-      if trailing.wide() is SpacerHead {
-        self.clear_row_range(src, last, last + 1, style, false)
+    if self.has_spacer_head {
+      let last = self.cols.to_int() - 1
+      let mut src = bottom - count
+      while src >= start_y {
+        let physical = self.physical_row(src)
+        let trailing = self.cells[physical][last]
+        if trailing.wide() is SpacerHead {
+          self.clear_row_range(src, last, last + 1, style, false)
+        }
+        self.descs[physical] = self.descs[physical].mark_shifted()
+        src -= 1
       }
-      let desc = self.descs[physical]
-        .with_wrap(false)
-        .with_wrap_continuation(false)
-        .with_dirty(true)
-      self.descs[physical] = desc
-      src -= 1
+      if whole_screen {
+        self.has_spacer_head = false
+      }
+    } else if whole_screen {
+      // Every physical slot is either a survivor or about to be overwritten by
+      // `set_blank_row` below, so update the compact descriptor array linearly.
+      for i in 0..<self.descs.length() {
+        self.descs[i] = self.descs[i].mark_shifted()
+      }
+    } else {
+      let mut src = bottom - count
+      while src >= start_y {
+        let physical = self.physical_row(src)
+        self.descs[physical] = self.descs[physical].mark_shifted()
+        src -= 1
+      }
     }
   }
-  if start_y == 0 && bottom == self.rows.to_int() - 1 {
+  if whole_screen {
     // Moving the logical top backward exposes the old bottom slots as the new
     // top. Those slots are replaced with blank rows below.
     let origin = self.row_origin - count
@@ -1502,31 +1544,44 @@ fn ScreenGridState::shift_full_width_up(
   style : CellStyle,
 ) -> Unit {
   let move_len = bottom - start_y + 1 - count
+  let whole_screen = start_y == 0 && bottom == self.rows.to_int() - 1
   if move_len > 0 {
     // Survivors are the rows below the scrolled-off block: `[start_y + count,
     // bottom]`. Clean each before the move — the move detaches it from the row
     // that used to follow it, so any wrap relationship is gone and a trailing
     // SpacerHead (a wide char deferred across the old wrap boundary) is orphaned.
-    let last = self.cols.to_int() - 1
-    let mut src = start_y + count
-    while src <= bottom {
-      // Map once for the trailing-cell check and descriptor update. Loading the
-      // packed cell first keeps the row-buffer reference out of the call
-      // liveness window.
-      let physical = self.physical_row(src)
-      let trailing = self.cells[physical][last]
-      if trailing.wide() is SpacerHead {
-        self.clear_row_range(src, last, last + 1, style, false)
+    if self.has_spacer_head {
+      let last = self.cols.to_int() - 1
+      let mut src = start_y + count
+      while src <= bottom {
+        let physical = self.physical_row(src)
+        let trailing = self.cells[physical][last]
+        if trailing.wide() is SpacerHead {
+          self.clear_row_range(src, last, last + 1, style, false)
+        }
+        self.descs[physical] = self.descs[physical].mark_shifted()
+        src += 1
       }
-      let desc = self.descs[physical]
-        .with_wrap(false)
-        .with_wrap_continuation(false)
-        .with_dirty(true)
-      self.descs[physical] = desc
-      src += 1
+      if whole_screen {
+        self.has_spacer_head = false
+      }
+    } else if whole_screen {
+      // Every physical slot is either a survivor or about to be overwritten by
+      // `set_blank_row` below, so update the compact descriptor array linearly
+      // without touching any cell buffers.
+      for i in 0..<self.descs.length() {
+        self.descs[i] = self.descs[i].mark_shifted()
+      }
+    } else {
+      let mut src = start_y + count
+      while src <= bottom {
+        let physical = self.physical_row(src)
+        self.descs[physical] = self.descs[physical].mark_shifted()
+        src += 1
+      }
     }
   }
-  if start_y == 0 && bottom == self.rows.to_int() - 1 {
+  if whole_screen {
     // The old top slots become the blank rows at the logical bottom after this
     // scalar origin update. `count <= rows`, so one subtraction wraps it.
     let origin = self.row_origin + count
@@ -1841,6 +1896,9 @@ pub fn ScreenGridState::write_cell(
   )
   // The store is a single inline word write, no allocation.
   self.row_cells(row_idx)[col_idx] = cell
+  if wide is SpacerHead {
+    self.has_spacer_head = true
+  }
   // Record the link id by column only when there is one; a link-free write leaves
   // the row's (possibly absent) link array untouched, since the cleared presence
   // bit makes any stale slot dead.

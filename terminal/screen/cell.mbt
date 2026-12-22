@@ -150,6 +150,25 @@ fn PageRowState::record_print_write(
 }
 
 ///|
+// Descriptor update for a row moved by a full-width scroll: clears both wrap
+// bits and marks the row dirty in one scalar bit op.
+#inline
+fn PageRowState::mark_shifted(self : PageRowState) -> PageRowState {
+  (self.0 & (RowWrapBit | RowWrapContinuationBit).lnot()) | RowDirtyBit
+}
+
+///|
+// Descriptor for a freshly scrolled-in dirty blank row.
+#inline
+fn PageRowState::blank_dirty(styled~ : Bool) -> PageRowState {
+  if styled {
+    RowStyledBit | RowDirtyBit
+  } else {
+    RowDirtyBit
+  }
+}
+
+///|
 pub fn PageRowState::styled(self : PageRowState) -> Bool {
   (self.0 & RowStyledBit) != 0
 }

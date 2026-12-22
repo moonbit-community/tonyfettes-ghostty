@@ -9,7 +9,10 @@ priv enum PageListReflowWriteResult {
 priv struct PageListReflowCursor {
   cols : CellCountInt
   rows : Array[PageListRow]
-  mut node : PageListNode
+  mut desc : PageRowState
+  mut cells : FixedArray[PageCellState]
+  mut link_ids : FixedArray[HyperlinkId]?
+  mut row_id : UInt64
   mut x : Int32
   mut pending_wrap : Bool
   mut new_rows : Int32
@@ -158,7 +161,7 @@ fn PageList::resize_without_reflow(
   if cols != grid.cols {
     let resized_history : Array[PageListRow] = []
     self.history.each(row => {
-      let resized = make_pinned_row(
+      let resized = self.make_pinned_row(
         row.row,
         row.cells,
         row.link_ids,
@@ -167,7 +170,7 @@ fn PageList::resize_without_reflow(
         row.row.wrap_continuation(),
         false,
       )
-      self.move_pins_for_row(row.node, row.y, resized.node, resized.y)
+      self.move_pins_for_row(row.id, row.y, resized.id, resized.y)
       resized_history.push(resized)
     })
     self.history = @deque.Deque::from_array(resized_history)
@@ -175,12 +178,12 @@ fn PageList::resize_without_reflow(
 
   let active_rows : Array[PageListRow] = []
   for row_idx in 0..<grid.rows.to_int() {
-    let row = snapshot_scrollback_row(grid, row_idx)
+    let row = self.snapshot_scrollback_row(grid, row_idx)
     active_rows.push({
       row: row.row,
       cells: row.cells,
       link_ids: row.link_ids,
-      node: self.active_node,
+      id: self.active_row_id,
       y: row_idx.to_uint16(),
     })
   }
@@ -201,7 +204,7 @@ fn PageList::resize_without_reflow(
     for index in 0..<history_count {
       let source = active_rows[index]
       if self.max_rows > 0 {
-        let history_row = make_pinned_row(
+        let history_row = self.make_pinned_row(
           source.row,
           source.cells,
           source.link_ids,
@@ -211,9 +214,9 @@ fn PageList::resize_without_reflow(
           false,
         )
         self.move_pins_for_row(
-          source.node,
+          source.id,
           source.y,
-          history_row.node,
+          history_row.id,
           history_row.y,
         )
         self.history.push_back(history_row)
@@ -223,7 +226,7 @@ fn PageList::resize_without_reflow(
     }
 
     for index in history_count..<remaining {
-      let row = copy_pinned_row(active_rows[index], cols)
+      let row = self.copy_pinned_row(active_rows[index], cols)
       grid_rows.push(row)
     }
   } else if target_rows > current_rows {
@@ -237,7 +240,7 @@ fn PageList::resize_without_reflow(
     let history_keep = self.history.length() - pull_count
     let pulled_rows : Array[PageListRow] = []
     for index in history_keep..<self.history.length() {
-      pulled_rows.push(copy_pinned_row(self.history[index], cols))
+      pulled_rows.push(self.copy_pinned_row(self.history[index], cols))
     }
     if pull_count > 0 {
       let history_rows : Array[PageListRow] = []
@@ -251,10 +254,10 @@ fn PageList::resize_without_reflow(
       grid_rows.push(pulled_rows[index])
     }
     for index in 0..<active_rows.length() {
-      grid_rows.push(copy_pinned_row(active_rows[index], cols))
+      grid_rows.push(self.copy_pinned_row(active_rows[index], cols))
     }
     for _ in 0..<(grow_count - pull_count) {
-      let row = make_pinned_row(
+      let row = self.make_pinned_row(
         PageRowState::new(),
         [],
         None,
@@ -267,11 +270,11 @@ fn PageList::resize_without_reflow(
     }
   } else {
     for index in 0..<active_rows.length() {
-      grid_rows.push(copy_pinned_row(active_rows[index], cols))
+      grid_rows.push(self.copy_pinned_row(active_rows[index], cols))
     }
   }
 
-  self.trim_history() |> ignore
+  self.trim_history()
 
   let resized_grid = screen_grid_from_rows(
     rows,
@@ -281,22 +284,16 @@ fn PageList::resize_without_reflow(
     self.hyperlink_table,
     self.grapheme_table,
   )
-  let active_node = PageListNode::new({
-    rows: resized_grid.rows,
-    cols: resized_grid.cols,
-    descs: resized_grid.descs,
-    cells: resized_grid.cells,
-    link_ids: resized_grid.link_ids,
-  })
-  self.active_node = active_node
+  let new_active_id = self.alloc_row_id()
+  self.active_row_id = new_active_id
   self.grid = resized_grid
   self.rows = resized_grid.rows
   self.cols = resized_grid.cols
   for row_idx in 0..<grid_rows.length() {
     self.move_pins_for_row(
-      grid_rows[row_idx].node,
+      grid_rows[row_idx].id,
       grid_rows[row_idx].y,
-      active_node,
+      new_active_id,
       row_idx.to_uint16(),
     )
   }
@@ -324,24 +321,32 @@ fn PageList::resize_cols(
     source_rows.push(row)
   }
   for row_idx in 0..<grid.rows.to_int() {
-    let row = snapshot_scrollback_row(grid, row_idx)
+    let row = self.snapshot_scrollback_row(grid, row_idx)
     source_rows.push({
       row: row.row,
       cells: row.cells,
       link_ids: row.link_ids,
-      node: self.active_node,
+      id: self.active_row_id,
       y: row_idx.to_uint16(),
     })
   }
 
-  let cursor = PageListReflowCursor::new(cols)
+  let cursor = PageListReflowCursor::new(self, cols)
   for row in source_rows {
     cursor.reflow_row(self, row)
   }
   let reflowed = cursor.finish(self)
   while cursor.total_rows < self.rows.to_int() {
     reflowed.push(
-      make_pinned_row(PageRowState::new(), [], None, cols, false, false, false),
+      self.make_pinned_row(
+        PageRowState::new(),
+        [],
+        None,
+        cols,
+        false,
+        false,
+        false,
+      ),
     )
     cursor.total_rows += 1
   }
@@ -354,7 +359,7 @@ fn PageList::resize_cols(
           let pin = self.tracked_pins[pin_index]
           let mut pin_row = -1
           for row_idx in 0..<reflowed.length() {
-            if physical_equal(reflowed[row_idx].node, pin.node) &&
+            if reflowed[row_idx].id == pin.row_id &&
               reflowed[row_idx].y == pin.y {
               pin_row = row_idx
             }
@@ -377,7 +382,7 @@ fn PageList::resize_cols(
               let mut rows_to_append = desired - bottom_start
               while rows_to_append > 0 {
                 reflowed.push(
-                  make_pinned_row(
+                  self.make_pinned_row(
                     PageRowState::new(),
                     [],
                     None,
@@ -410,7 +415,7 @@ fn PageList::resize_cols(
   }
   self.history = @deque.Deque::from_array(history_rows)
   // Reflow rebuilds the grid with a fresh pool, so evicted rows aren't recycled.
-  self.trim_history() |> ignore
+  self.trim_history()
 
   let grid_rows : Array[PageListRow] = []
   for index in active_start..<active_end {
@@ -425,22 +430,16 @@ fn PageList::resize_cols(
     self.hyperlink_table,
     self.grapheme_table,
   )
-  let active_node = PageListNode::new({
-    rows: resized_grid.rows,
-    cols: resized_grid.cols,
-    descs: resized_grid.descs,
-    cells: resized_grid.cells,
-    link_ids: resized_grid.link_ids,
-  })
-  self.active_node = active_node
+  let new_active_id = self.alloc_row_id()
+  self.active_row_id = new_active_id
   self.grid = resized_grid
   self.rows = resized_grid.rows
   self.cols = resized_grid.cols
   for row_idx in 0..<grid_rows.length() {
     self.move_pins_for_row(
-      grid_rows[row_idx].node,
+      grid_rows[row_idx].id,
       grid_rows[row_idx].y,
-      active_node,
+      new_active_id,
       row_idx.to_uint16(),
     )
   }
@@ -453,11 +452,18 @@ fn PageList::resize_cols(
 }
 
 ///|
-fn PageListReflowCursor::new(cols : CellCountInt) -> PageListReflowCursor {
+fn PageListReflowCursor::new(
+  list : PageList,
+  cols : CellCountInt,
+) -> PageListReflowCursor {
+  let actual_cols = screen_dimension(cols)
   {
-    cols,
+    cols: actual_cols,
     rows: [],
-    node: PageListNode::new(PageListPage::new(1, cols)),
+    desc: PageRowState::new(),
+    cells: make_row_cells(actual_cols.to_int()),
+    link_ids: None,
+    row_id: list.alloc_row_id(),
     x: 0,
     pending_wrap: false,
     new_rows: 0,
@@ -468,10 +474,10 @@ fn PageListReflowCursor::new(cols : CellCountInt) -> PageListReflowCursor {
 ///|
 fn PageListReflowCursor::row(self : PageListReflowCursor) -> PageListRow {
   {
-    row: self.node.page.descs[0],
-    cells: self.node.page.cells[0],
-    link_ids: self.node.page.link_ids[0],
-    node: self.node,
+    row: self.desc,
+    cells: self.cells,
+    link_ids: self.link_ids,
+    id: self.row_id,
     y: 0,
   }
 }
@@ -513,9 +519,7 @@ fn PageListReflowCursor::reflow_row(
   let pin_clamp_x = if self.new_rows > 0 { 0 } else { self.x }
   for index in 0..<list.tracked_pins.length() {
     let pin = list.tracked_pins[index]
-    if !pin.garbage &&
-      physical_equal(pin.node, source.node) &&
-      pin.y == source.y {
+    if !pin.garbage && pin.row_id == source.id && pin.y == source.y {
       if pin.x >= cols_len {
         list.tracked_pins[index].x = min_int(
           pin.x,
@@ -534,7 +538,7 @@ fn PageListReflowCursor::reflow_row(
   }
 
   while self.new_rows > 0 {
-    self.cursor_scroll_or_new_page()
+    self.cursor_scroll_or_new_page(list)
     self.new_rows -= 1
   }
 
@@ -542,46 +546,32 @@ fn PageListReflowCursor::reflow_row(
   let mut x = 0
   while x < cols_len {
     if self.pending_wrap {
-      self.node.page.descs[0] = self.node.page.descs[0].with_wrap(true)
-      self.cursor_scroll_or_new_page()
+      self.desc = self.desc.with_wrap(true)
+      self.cursor_scroll_or_new_page(list)
       self.copy_row_metadata(source.row)
-      let desc = self.node.page.descs[0].with_wrap_continuation(true)
-      self.node.page.descs[0] = if desc.semantic_prompt() == Prompt {
+      let desc = self.desc.with_wrap_continuation(true)
+      self.desc = if desc.semantic_prompt() is Prompt {
         desc.with_semantic_prompt(PromptContinuation)
       } else {
         desc
       }
     }
 
-    let target_node = self.node
+    let target_id = self.row_id
     let target_x = self.x
     match self.write_cell(source.cells[x], link_at(source.link_ids, x)) {
       Success => {
-        list.move_pins_for_cell(
-          source.node,
-          source.y,
-          x,
-          target_node,
-          0,
-          target_x,
-        )
+        list.move_pins_for_cell(source.id, source.y, x, target_id, 0, target_x)
         x += 1
       }
       SkipNext => {
-        list.move_pins_for_cell(
-          source.node,
-          source.y,
-          x,
-          target_node,
-          0,
-          target_x,
-        )
+        list.move_pins_for_cell(source.id, source.y, x, target_id, 0, target_x)
         if x + 1 < cols_len {
           list.move_pins_for_cell(
-            source.node,
+            source.id,
             source.y,
             x + 1,
-            self.node,
+            self.row_id,
             0,
             self.x,
           )
@@ -605,7 +595,7 @@ fn PageListReflowCursor::write_cell(
 ) -> PageListReflowWriteResult {
   match cell.wide() {
     Narrow => {
-      self.node.page.cells[0][self.x] = cell
+      self.cells[self.x] = cell
       self.write_link(link_id)
       self.cursor_forward()
       Success
@@ -615,23 +605,23 @@ fn PageListReflowCursor::write_cell(
         if self.x == self.cols.to_int() - 1 {
           // The wide char doesn't fit; place a spacer head (no link) and re-emit
           // the real cell — with its link — on the next row (Repeat keeps `x`).
-          self.node.page.cells[0][self.x] = reflow_spacer_head_cell()
+          self.cells[self.x] = reflow_spacer_head_cell()
           self.cursor_forward()
           Repeat
         } else {
-          self.node.page.cells[0][self.x] = cell
+          self.cells[self.x] = cell
           self.write_link(link_id)
           self.cursor_forward()
           Success
         }
       } else {
-        self.node.page.cells[0][self.x] = PageCellState::new()
+        self.cells[self.x] = PageCellState::new()
         self.cursor_forward()
         SkipNext
       }
     SpacerTail =>
       if self.cols.to_int() > 1 {
-        self.node.page.cells[0][self.x] = cell
+        self.cells[self.x] = cell
         self.write_link(link_id)
         self.cursor_forward()
         Success
@@ -653,11 +643,11 @@ fn PageListReflowCursor::write_link(
   if link_id.is_none() {
     return
   }
-  let links = match self.node.page.link_ids[0] {
+  let links = match self.link_ids {
     Some(links) => links
     None => {
       let links = FixedArray::make(self.cols.to_int(), no_hyperlink_id)
-      self.node.page.link_ids[0] = Some(links)
+      self.link_ids = Some(links)
       links
     }
   }
@@ -676,11 +666,15 @@ fn PageListReflowCursor::cursor_forward(self : PageListReflowCursor) -> Unit {
 ///|
 fn PageListReflowCursor::cursor_scroll_or_new_page(
   self : PageListReflowCursor,
+  list : PageList,
 ) -> Unit {
   let row = self.row()
   row.recompute_cell_flags()
   self.rows.push(row)
-  self.node = PageListNode::new(PageListPage::new(1, self.cols))
+  self.desc = PageRowState::new()
+  self.cells = make_row_cells(self.cols.to_int())
+  self.link_ids = None
+  self.row_id = list.alloc_row_id()
   self.x = 0
   self.pending_wrap = false
   self.total_rows = self.rows.length() + 1
@@ -695,9 +689,7 @@ fn PageListReflowCursor::copy_row_metadata(
   // semantic_prompt unconditionally. This keeps strict alignment, including
   // prompt-start loss when column-grow reflow merges Prompt and
   // PromptContinuation source rows into one destination row.
-  self.node.page.descs[0] = self.node.page.descs[0].with_semantic_prompt(
-    row.semantic_prompt(),
-  )
+  self.desc = self.desc.with_semantic_prompt(row.semantic_prompt())
 }
 
 ///|
@@ -746,15 +738,14 @@ fn PageList::page_point_from_pin_rows(
             return None
           }
           let x = scrollback_clamp_int(pin.x, 0, cols.to_int() - 1)
-          if physical_equal(pin.node, self.active_node) {
+          if pin.row_id == self.active_row_id {
             let y = pin.y.to_int()
             if y >= 0 && y < rows.length() {
               return Some({ x: x.to_uint16(), y: pin.y, })
             }
           }
           for row_idx in 0..<rows.length() {
-            if physical_equal(rows[row_idx].node, pin.node) &&
-              rows[row_idx].y == pin.y {
+            if rows[row_idx].id == pin.row_id && rows[row_idx].y == pin.y {
               return Some({ x: x.to_uint16(), y: row_idx.to_uint16(), })
             }
           }

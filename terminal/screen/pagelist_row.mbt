@@ -1,5 +1,6 @@
 ///|
-fn snapshot_scrollback_row(
+fn PageList::snapshot_scrollback_row(
+  self : PageList,
   grid : ScreenGridState,
   row_idx : Int32,
 ) -> PageListRow {
@@ -16,7 +17,7 @@ fn snapshot_scrollback_row(
     cells[col_idx] = source_cells[col_idx]
   }
   let desc = grid.row_state(row_idx)
-  make_pinned_row(
+  self.make_pinned_row(
     desc,
     cells,
     grid.row_link_ids(row_idx),
@@ -37,20 +38,20 @@ fn snapshot_scrollback_row(
 /// is guarded to top_margin==0 full-width and harvests exactly the `count` top
 /// rows that the shift then vacates, so once that shift completes nothing in the
 /// active grid aliases these cells. Render snapshots deep-copy and pins track by
-/// node identity, so neither aliases them either.
-fn harvest_scrollback_row(
+/// row id, so neither aliases them either.
+fn PageList::harvest_scrollback_row(
+  self : PageList,
   grid : ScreenGridState,
   row_idx : Int32,
 ) -> PageListRow {
-  let desc = grid.row_state(row_idx)
-  make_pinned_row_owned(
-    desc,
-    grid.row_cells(row_idx),
-    grid.row_link_ids(row_idx),
-    grid.cols,
-    desc.wrap(),
-    desc.wrap_continuation(),
-  )
+  let physical = grid.physical_row(row_idx)
+  {
+    row: grid.descs[physical],
+    cells: grid.cells[physical],
+    link_ids: grid.link_ids[physical],
+    id: self.alloc_row_id(),
+    y: 0,
+  }
 }
 
 ///|
@@ -77,7 +78,7 @@ fn PageList::trim_trailing_blank_rows(
 ///|
 fn PageList::pinned_row_is_tracked(self : PageList, row : PageListRow) -> Bool {
   for pin in self.tracked_pins {
-    if !pin.garbage && physical_equal(pin.node, row.node) && pin.y == row.y {
+    if !pin.garbage && pin.row_id == row.id && pin.y == row.y {
       return true
     }
   }
@@ -111,8 +112,12 @@ fn pinned_row_has_text_any(row : PageListRow) -> Bool {
 }
 
 ///|
-fn copy_pinned_row(source : PageListRow, cols : CellCountInt) -> PageListRow {
-  let copied = make_pinned_row(
+fn PageList::copy_pinned_row(
+  self : PageList,
+  source : PageListRow,
+  cols : CellCountInt,
+) -> PageListRow {
+  let copied = self.make_pinned_row(
     source.row,
     source.cells,
     source.link_ids,
@@ -125,13 +130,14 @@ fn copy_pinned_row(source : PageListRow, cols : CellCountInt) -> PageListRow {
     row: copied.row,
     cells: copied.cells,
     link_ids: copied.link_ids,
-    node: source.node,
+    id: source.id,
     y: source.y,
   }
 }
 
 ///|
-fn make_pinned_row(
+fn PageList::make_pinned_row(
+  self : PageList,
   row_template : PageRowState,
   source_cells : FixedArray[PageCellState],
   source_link_ids : FixedArray[HyperlinkId]?,
@@ -158,18 +164,11 @@ fn make_pinned_row(
     .with_wrap_continuation(wrap_continuation)
   if update_prompt_continuation &&
     wrap_continuation &&
-    row.semantic_prompt() == Prompt {
+    row.semantic_prompt() is Prompt {
     row = row.with_semantic_prompt(PromptContinuation)
   }
   row = apply_cell_flags_to_row(row, cells)
-  let node = PageListNode::new({
-    rows: 1,
-    cols,
-    descs: [row],
-    cells: [cells],
-    link_ids: [link_ids],
-  })
-  { row, cells, link_ids, node, y: 0, }
+  { row, cells, link_ids, id: self.alloc_row_id(), y: 0, }
 }
 
 ///|
@@ -192,43 +191,6 @@ fn make_pinned_link_ids(
       Some(links)
     }
   }
-}
-
-///|
-/// Like `make_pinned_row`, but takes ownership of `cells` by reference instead
-/// of deep-copying each cell. `cells` must already be exactly `cols` wide. Used
-/// only by the scroll-off capture hot path, where the source row is about to be
-/// overwritten by the grid shift — see `harvest_scrollback_row`. Eliminates the
-/// per-cell copy (and its style/array allocation) that dominated scroll cost.
-fn make_pinned_row_owned(
-  row_template : PageRowState,
-  cells : FixedArray[PageCellState],
-  link_ids : FixedArray[HyperlinkId]?,
-  cols : CellCountInt,
-  wrap : Bool,
-  wrap_continuation : Bool,
-) -> PageListRow {
-  // No `apply_cell_flags_to_row` rescan here: this owned/harvest path receives
-  // the *same* live grid row's descriptor and its exact cells (via
-  // `harvest_scrollback_row`), and the grid maintains `grapheme`/`styled`/
-  // `hyperlink` incrementally on every write/erase, so the template descriptor
-  // already carries the correct flags. (`make_pinned_row` keeps the rescan: its
-  // cells are rebuilt/reflowed and need not match the template.) Verified by
-  // asserting live == rescanned across the suite and the styled/grapheme scroll
-  // benchmarks before removing.
-  let row = row_template
-    .with_wrap(wrap)
-    .with_wrap_continuation(wrap_continuation)
-  // The link array is taken by reference alongside the cells (it was harvested
-  // from the same live grid row).
-  let node = PageListNode::new({
-    rows: 1,
-    cols,
-    descs: [row],
-    cells: [cells],
-    link_ids: [link_ids],
-  })
-  { row, cells, link_ids, node, y: 0, }
 }
 
 ///|
@@ -280,9 +242,7 @@ fn apply_cell_flags_to_row(
 /// type, so the two no longer share storage — keeping them in sync preserves the
 /// aliased behaviour the previous mutable descriptor had.
 fn PageListRow::recompute_cell_flags(self : PageListRow) -> Unit {
-  let desc = apply_cell_flags_to_row(self.row, self.cells)
-  self.row = desc
-  self.node.page.descs[0] = desc
+  self.row = apply_cell_flags_to_row(self.row, self.cells)
 }
 
 ///|
