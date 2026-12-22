@@ -114,7 +114,7 @@ fn StreamTerminalBridgeState::write_pty(
   self : StreamTerminalBridgeState,
   data : Bytes,
 ) -> Unit {
-  self.emit_effect(WritePty(data))
+  self.emit_effect(Write(data))
 }
 
 ///|

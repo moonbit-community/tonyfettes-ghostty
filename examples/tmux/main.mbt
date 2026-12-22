@@ -629,7 +629,7 @@ async fn Pane::apply_effects(
 ) -> Unit {
   for effect in effects {
     match effect {
-      WritePty(data) => self.pty.write(data) catch { _ => () }
+      Write(data) => self.pty.write(data) catch { _ => () }
       RingBell | SetTitle(_) => ()
     }
   }

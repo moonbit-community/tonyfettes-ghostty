@@ -1772,23 +1772,23 @@ test "stream terminal bridge/applies query responses and host effects" {
   }
 
   assert_eq(state.take_effects(), [
-    WritePty(b"\x1B[0n"),
-    WritePty(b"\x1B[5;10R"),
-    WritePty(b"\x1B[3;5R"),
-    WritePty(b"\x1B[?7;1$y"),
-    WritePty(b"\x1B[?7;2$y"),
-    WritePty(b"\x1B[?9999;0$y"),
-    WritePty(b"\x1B[?64;22;52c"),
-    WritePty(b"\x1B[>41;100;7c"),
-    WritePty(b"\x1BP!|00000009\x1B\\"),
-    WritePty(b"\x1B[4;432;720t"),
-    WritePty(b"\x1B[6;18;9t"),
-    WritePty(b"\x1B[8;24;80t"),
-    WritePty(b"\x1B]lHello World\x1B\\"),
-    WritePty(b"\x1BP>|ghostty 1.2.3\x1B\\"),
-    WritePty(b"\x1B[?1u"),
-    WritePty(b"ghostty"),
-    WritePty(b"\x1B[?997;2n"),
+    Write(b"\x1B[0n"),
+    Write(b"\x1B[5;10R"),
+    Write(b"\x1B[3;5R"),
+    Write(b"\x1B[?7;1$y"),
+    Write(b"\x1B[?7;2$y"),
+    Write(b"\x1B[?9999;0$y"),
+    Write(b"\x1B[?64;22;52c"),
+    Write(b"\x1B[>41;100;7c"),
+    Write(b"\x1BP!|00000009\x1B\\"),
+    Write(b"\x1B[4;432;720t"),
+    Write(b"\x1B[6;18;9t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1B]lHello World\x1B\\"),
+    Write(b"\x1BP>|ghostty 1.2.3\x1B\\"),
+    Write(b"\x1B[?1u"),
+    Write(b"ghostty"),
+    Write(b"\x1B[?997;2n"),
   ])
 }
 
@@ -1816,9 +1816,9 @@ test "stream terminal bridge/covers default query branches and truncation" {
     fail("expected default query branches to be handled")
   }
   assert_eq(state.take_effects(), [
-    WritePty(b"\x1B[?62;22c"),
-    WritePty(b"\x1B[4;0;0t"),
-    WritePty(b"\x1BP>|libghostty\x1B\\"),
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[4;0;0t"),
+    Write(b"\x1BP>|libghostty\x1B\\"),
   ])
 
   let untitled_state = StreamTerminalBridgeState::new()
@@ -1828,9 +1828,9 @@ test "stream terminal bridge/covers default query branches and truncation" {
     fail("expected untitled size-report branches to be handled")
   }
   assert_eq(untitled_state.take_effects(), [
-    WritePty(b"\x1B[6;0;0t"),
-    WritePty(b"\x1B[8;24;80t"),
-    WritePty(b"\x1B]l\x1B\\"),
+    Write(b"\x1B[6;0;0t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1B]l\x1B\\"),
   ])
 
   let dark_state = StreamTerminalBridgeState::with_host(
@@ -1839,7 +1839,7 @@ test "stream terminal bridge/covers default query branches and truncation" {
   guard dark_state.apply(StreamDeviceStatus(ColorScheme)) else {
     fail("expected dark color-scheme branch to be handled")
   }
-  assert_eq(dark_state.take_effects(), [WritePty(b"\x1B[?997;1n")])
+  assert_eq(dark_state.take_effects(), [Write(b"\x1B[?997;1n")])
 
   let overflow_state = StreamTerminalBridgeState::with_host(
     TerminalHostConfig::new(
@@ -1887,7 +1887,7 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
     state.screen.kitty_graphics.placements().length() == 1 else {
     fail("expected stored kitty image and placement")
   }
-  assert_eq(state.take_effects(), [WritePty(b"\x1B_Gi=1,p=2;OK\x1B\\")])
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=1,p=2;OK\x1B\\")])
 
   let image = state.screen.kitty_graphics.images[0]
   guard image.width == 1U && image.height == 2U && image.data.length() == 6 else {
@@ -1937,7 +1937,7 @@ test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
   ) else {
     fail("expected kitty query sequence")
   }
-  assert_eq(state.take_effects(), [WritePty(b"\x1B_Gi=7;OK\x1B\\")])
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=7;OK\x1B\\")])
   guard state.screen.kitty_graphics.images.length() == 0 else {
     fail("expected query to avoid storage mutation")
   }
@@ -1977,7 +1977,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
     Ok,
     Some(KittyGraphicsResponse::new(id=2U, message=b"ERR")),
   )
-  assert_eq(state.take_effects(), [WritePty(b"\x1B_Gi=2;ERR\x1B\\")])
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=2;ERR\x1B\\")])
 
   let query_missing = KittyImageTransmission::new()
   query_missing.format = Rgb

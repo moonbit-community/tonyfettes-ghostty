@@ -21,7 +21,7 @@ StreamTerminal::next_slice                 terminal/stream_terminal.mbt
     ▼
 StreamTerminalHandler → bridge            terminal/stream_terminal_dispatch.mbt
     ├── terminal state ──────────────────▶ @screen (grid, pagelist, styles, cursor…)
-    └── host effects ────────────────────▶ Array[Effect] (WritePty, RingBell, SetTitle)
+    └── host effects ────────────────────▶ Array[Effect] (Write, RingBell, SetTitle)
 
 terminal state → Formatter (plain/VT/HTML) · RenderState
 input events + terminal modes → @input encoders → bytes
@@ -55,7 +55,7 @@ and input-encoding code lives in the sub-packages above.
   `StreamTerminal`, its stream handler, and public methods such as `new`,
   `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
   the key and mouse encoders.
-- [`effects.mbt`](../terminal/effects.mbt) defines `Effect` (`WritePty`,
+- [`effects.mbt`](../terminal/effects.mbt) defines `Effect` (`Write`,
   `RingBell`, `SetTitle`), `ResizeError`, `DecodedImage`, and the internal host
   configuration (`color_scheme`, `device_attributes`, `enquiry`, `xtversion`,
   and optional `decode_png`).

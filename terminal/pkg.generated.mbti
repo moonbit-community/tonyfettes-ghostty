@@ -28,7 +28,7 @@ pub fn DecodedImage::width(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Effect {
-  WritePty(Bytes)
+  Write(Bytes)
   RingBell
   SetTitle(String)
 }

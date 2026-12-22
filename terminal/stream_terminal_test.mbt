@@ -77,16 +77,16 @@ test "stream terminal/returns query replies and host effects" {
   }
   assert_eq(effects, [
     SetTitle("Hello World"),
-    WritePty(b"\x1B[?7;1$y"),
-    WritePty(b"\x1B[?64;22;52c"),
-    WritePty(b"\x1B[>41;100;7c"),
-    WritePty(b"\x1BP!|00000009\x1B\\"),
-    WritePty(b"\x1B[4;432;720t"),
-    WritePty(b"\x1B[6;18;9t"),
-    WritePty(b"\x1B[8;24;80t"),
-    WritePty(b"\x1BP>|ghostty 1.2.3\x1B\\"),
-    WritePty(b"\x1B[?997;2n"),
-    WritePty(b"ghostty"),
+    Write(b"\x1B[?7;1$y"),
+    Write(b"\x1B[?64;22;52c"),
+    Write(b"\x1B[>41;100;7c"),
+    Write(b"\x1BP!|00000009\x1B\\"),
+    Write(b"\x1B[4;432;720t"),
+    Write(b"\x1B[6;18;9t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1BP>|ghostty 1.2.3\x1B\\"),
+    Write(b"\x1B[?997;2n"),
+    Write(b"ghostty"),
   ])
 
   terminal.deinit()
@@ -101,9 +101,9 @@ test "stream terminal/uses default fallbacks and palette dirtiness" {
   )
 
   assert_eq(effects, [
-    WritePty(b"\x1B[?62;22c"),
-    WritePty(b"\x1B[8;24;80t"),
-    WritePty(b"\x1BP>|libghostty\x1B\\"),
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1BP>|libghostty\x1B\\"),
   ])
 
   guard terminal.palette_dirty() &&
@@ -127,9 +127,9 @@ test "stream terminal/default secondary and tertiary device attributes" {
   let effects = terminal.next_slice(b"\x1B[c\x1B[>c\x1B[=c")
 
   assert_eq(effects, [
-    WritePty(b"\x1B[?62;22c"),
-    WritePty(b"\x1B[>1;0;0c"),
-    WritePty(b"\x1BP!|00000000\x1B\\"),
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[>1;0;0c"),
+    Write(b"\x1BP!|00000000\x1B\\"),
   ])
 
   terminal.deinit()
@@ -153,7 +153,7 @@ test "stream terminal/resize updates dimensions and reports size" {
   guard !terminal.mode_get(SynchronizedOutput) else {
     fail("expected resize to disable synchronized output")
   }
-  assert_eq(effects, [WritePty(b"\x1B[48;40;100;720;900t")])
+  assert_eq(effects, [Write(b"\x1B[48;40;100;720;900t")])
 
   terminal.deinit()
 }

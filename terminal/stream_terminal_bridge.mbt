@@ -675,7 +675,7 @@ fn StreamTerminalBridgeState::resize(
   self.modes = self.modes.set(SynchronizedOutput, false)
   if self.modes.get(InBandSizeReports) {
     [
-      WritePty(
+      Write(
         @vt.encode(
           Mode2048,
           @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
