@@ -42,7 +42,7 @@ fn PlaygroundLog::apply(
 ) -> Unit {
   for effect in effects {
     match effect {
-      Write(data) => self.pty.write_bytesview(data)
+      WritePty(data) => self.pty.write_bytesview(data)
       RingBell => self.bell_count += 1
       SetTitle(_) => self.title_change_count += 1
     }

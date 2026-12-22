@@ -619,7 +619,7 @@ async fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
 async fn Pane::flush_effects(self : Pane) -> Unit {
   for effect in self.terminal.take_effects() {
     match effect {
-      Write(data) => self.pty.write(data) catch { _ => () }
+      WritePty(data) => self.pty.write(data) catch { _ => () }
       RingBell | SetTitle(_) => ()
     }
   }

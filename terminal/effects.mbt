@@ -2,7 +2,7 @@
 /// Side effects produced by processing VT input or resizing the terminal.
 #derive(Eq, Debug)
 pub(all) enum Effect {
-  Write(Bytes)
+  WritePty(Bytes)
   RingBell
   SetTitle(String)
 }
