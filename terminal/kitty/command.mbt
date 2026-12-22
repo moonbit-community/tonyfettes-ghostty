@@ -7,15 +7,15 @@ priv enum KittyGraphicsQuiet {
 }
 
 ///|
-#derive(Eq)
-priv enum KittyImageFormat {
+#derive(Eq, Debug)
+pub(all) enum Format {
   Rgb
   Rgba
   Png
 }
 
 ///|
-fn KittyImageFormat::bytes_per_pixel(self : KittyImageFormat) -> UInt32 {
+fn Format::bytes_per_pixel(self : Format) -> UInt32 {
   match self {
     Rgb => 3U
     Rgba => 4U
@@ -33,15 +33,15 @@ priv enum KittyImageMedium {
 }
 
 ///|
-#derive(Eq)
-priv enum KittyImageCompression {
+#derive(Eq, Debug)
+pub(all) enum Compression {
   None
   ZlibDeflate
 }
 
 ///|
 priv struct KittyImageTransmission {
-  mut format : KittyImageFormat
+  mut format : Format
   mut medium : KittyImageMedium
   mut width : UInt32
   mut height : UInt32
@@ -50,7 +50,7 @@ priv struct KittyImageTransmission {
   mut image_id : UInt32
   mut image_number : UInt32
   mut placement_id : UInt32
-  mut compression : KittyImageCompression
+  mut compression : Compression
   mut more_chunks : Bool
 }
 
@@ -210,7 +210,7 @@ priv enum KittyGraphicsControl {
 }
 
 ///|
-priv struct KittyGraphicsCommand {
+struct Command {
   control : KittyGraphicsControl
   quiet : KittyGraphicsQuiet
   data : Bytes
@@ -300,9 +300,7 @@ priv struct KittyGraphicsPair {
 }
 
 ///|
-fn parse_kitty_graphics_command_bytes(
-  buffer : Array[Byte],
-) -> KittyGraphicsCommand? {
+fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
   let mut state = KittyGraphicsParseState::ControlKey
   let mut current_key : Byte = 0
   let mut temp : Array[Byte] = []

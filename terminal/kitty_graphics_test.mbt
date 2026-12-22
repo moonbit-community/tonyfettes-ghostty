@@ -1,8 +1,8 @@
 ///|
 fn next_placement(
-  graphics : @terminal.KittyGraphics,
-  layer~ : @terminal.KittyPlacementLayer = All,
-) -> @terminal.KittyPlacement raise {
+  graphics : @kitty.Graphics,
+  layer~ : @kitty.PlacementLayer = All,
+) -> @kitty.Placement raise {
   let iter = graphics.placement_iterator(layer~)
   match iter.next() {
     Some(placement) => placement
@@ -12,8 +12,8 @@ fn next_placement(
 
 ///|
 fn placement_count(
-  graphics : @terminal.KittyGraphics,
-  layer~ : @terminal.KittyPlacementLayer = All,
+  graphics : @kitty.Graphics,
+  layer~ : @kitty.PlacementLayer = All,
 ) -> Int32 {
   let iter = graphics.placement_iterator(layer~)
   let mut count = 0
@@ -43,7 +43,7 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
   let decoded_payloads : Array[Bytes] = []
   let terminal = @terminal.StreamTerminal::new(decode_png=fn(data) {
     decoded_payloads.push(data)
-    Some(@terminal.DecodedImage::new(1U, 1U, b"\x10\x20\x30\x40"))
+    Some(@kitty.DecodedImage::new(1U, 1U, b"\x10\x20\x30\x40"))
   })
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=100,i=1;QUJD\x1B\\")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=1;OK\x1B\\")])
@@ -379,5 +379,50 @@ test "kitty graphics/no-op delete selectors preserve visible state" {
     placement.image_id() == 1U &&
     placement.rect().unwrap().rectangle() else {
     fail("expected no-op kitty delete selectors to preserve image state")
+  }
+}
+
+///|
+test "kitty graphics/query chunked transmit quiet and delete lifecycle" {
+  let terminal = @terminal.StreamTerminal::new()
+
+  terminal.next_slice(b"\x1B_Ga=q,t=d,f=24,i=7,s=1,v=2;////////\x1B\\")
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=7;OK\x1B\\")])
+  guard terminal.kitty_graphics().image(7U) == None else {
+    fail("expected query to avoid storage mutation")
+  }
+
+  terminal.next_slice(b"\x1B_Ga=t,t=d,f=24,q=1,m=1,i=9,s=1,v=2;////\x1B\\")
+  terminal.next_slice(b"\x1B_Gm=0;////\x1B\\")
+  assert_eq(terminal.take_effects(), [])
+  guard terminal.kitty_graphics().image(9U) is Some(image) &&
+    image.width() == 1U &&
+    image.height() == 2U &&
+    image.data().length() == 6 else {
+    fail("expected chunked transmit finalization")
+  }
+
+  terminal.next_slice(b"\x1B_Ga=f;\x1B\\")
+  assert_eq(terminal.take_effects(), [])
+
+  terminal.next_slice(
+    b"\x1B_Ga=T,t=d,f=24,i=1,p=2,s=1,v=2,c=3,r=1;////////\x1B\\",
+  )
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=1,p=2;OK\x1B\\")])
+  guard terminal.cursor_x() == 3 && terminal.cursor_y() == 1 else {
+    fail("expected cursor movement after placement display")
+  }
+
+  terminal.next_slice(b"\x1B_Ga=p,i=1,p=0,c=2,r=1;\x1B\\")
+  assert_eq(placement_count(terminal.kitty_graphics()), 2)
+
+  terminal.next_slice(b"\x1B_Ga=d,d=i,i=1,p=2;\x1B\\")
+  assert_eq(placement_count(terminal.kitty_graphics()), 1)
+
+  terminal.next_slice(b"\x1B_Ga=d,d=A;\x1B\\")
+  guard terminal.kitty_graphics().image(1U) == None &&
+    terminal.kitty_graphics().image(9U) == None &&
+    placement_count(terminal.kitty_graphics()) == 0 else {
+    fail("expected delete-all to clear stored graphics")
   }
 }

@@ -5,7 +5,7 @@ fn sample_kitty_image(
   width~ : UInt32 = 4U,
   height~ : UInt32 = 2U,
   transmit_seq~ : UInt64 = 0UL,
-) -> KittyGraphicsImage {
+) -> Image {
   {
     id,
     number,
@@ -29,19 +29,17 @@ fn sample_kitty_pin(scrollback : @screen.PageList) -> @screen.PageListPin {
 }
 
 ///|
-fn KittyGraphicsState::dirty(self : KittyGraphicsState) -> Bool {
+fn State::dirty(self : State) -> Bool {
   self._dirty
 }
 
 ///|
-fn KittyGraphicsState::clear_dirty(self : KittyGraphicsState) -> Unit {
+fn State::clear_dirty(self : State) -> Unit {
   self._dirty = false
 }
 
 ///|
-fn KittyGraphicsState::images(
-  self : KittyGraphicsState,
-) -> Array[KittyGraphicsImage] {
+fn State::images(self : State) -> Array[Image] {
   self.images
 }
 
@@ -62,7 +60,7 @@ fn sample_display(
 
 ///|
 test "kitty graphics state/image replacement and newest lookup" {
-  let state = KittyGraphicsState::new()
+  let state = State::new()
   guard !state.dirty() else { fail("expected clean graphics state") }
 
   state.add_image(sample_kitty_image(number=7U, transmit_seq=1UL))
@@ -86,7 +84,7 @@ test "kitty graphics state/image replacement and newest lookup" {
 
 ///|
 test "kitty graphics state/internal and external placements" {
-  let state = KittyGraphicsState::new()
+  let state = State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
   state.add_image(sample_kitty_image())
 
@@ -137,7 +135,7 @@ test "kitty graphics state/internal and external placements" {
 
 ///|
 test "kitty graphics state/delete helpers" {
-  let state = KittyGraphicsState::new()
+  let state = State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
   state.add_image(sample_kitty_image(id=1U, number=1U, transmit_seq=1UL))
   state.add_image(sample_kitty_image(id=2U, number=2U, transmit_seq=2UL))
@@ -381,7 +379,7 @@ test "kitty graphics state/loading validation and geometry helpers" {
 
   let explicit = sample_display(columns=3U, rows=2U)
   let explicit_scrollback = @screen.PageList::new(3, 10, 10)
-  let placed = KittyGraphicsState::new().add_placement(
+  let placed = State::new().add_placement(
     explicit_scrollback,
     1U,
     0U,
@@ -401,7 +399,7 @@ test "kitty graphics state/loading validation and geometry helpers" {
 
 ///|
 test "kitty graphics state/reset and edge helper branches" {
-  let state = KittyGraphicsState::new()
+  let state = State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
   let first_id = state.allocate_image_id()
   let second_id = state.allocate_image_id()

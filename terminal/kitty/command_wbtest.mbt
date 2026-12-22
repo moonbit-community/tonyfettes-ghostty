@@ -13,9 +13,7 @@ fn kitty_graphics_pair(key : Byte, value : Bytes) -> KittyGraphicsPair {
 }
 
 ///|
-fn KittyGraphicsCommand::transmission(
-  self : KittyGraphicsCommand,
-) -> KittyImageTransmission? {
+fn Command::transmission(self : Command) -> KittyImageTransmission? {
   match self.control {
     Query(value) => Some(value)
     Transmit(value) => Some(value)
@@ -25,9 +23,7 @@ fn KittyGraphicsCommand::transmission(
 }
 
 ///|
-fn KittyGraphicsCommand::display(
-  self : KittyGraphicsCommand,
-) -> KittyImageDisplay? {
+fn Command::display(self : Command) -> KittyImageDisplay? {
   match self.control {
     Display(value) => Some(value)
     TransmitAndDisplay(value) => Some(value.display)
@@ -37,9 +33,9 @@ fn KittyGraphicsCommand::display(
 
 ///|
 test "kitty graphics command/response and access helpers" {
-  guard KittyImageFormat::Rgb.bytes_per_pixel() == 3U &&
-    KittyImageFormat::Rgba.bytes_per_pixel() == 4U &&
-    KittyImageFormat::Png.bytes_per_pixel() == 0U else {
+  guard Format::Rgb.bytes_per_pixel() == 3U &&
+    Format::Rgba.bytes_per_pixel() == 4U &&
+    Format::Png.bytes_per_pixel() == 0U else {
     fail("expected bytes-per-pixel mapping")
   }
 
@@ -48,22 +44,18 @@ test "kitty graphics command/response and access helpers" {
   let display = KittyImageDisplay::new()
   display.image_id = 7U
 
-  let query : KittyGraphicsCommand = {
-    control: Query(transmission),
-    quiet: No,
-    data: b"",
-  }
-  let transmit_display : KittyGraphicsCommand = {
+  let query : Command = { control: Query(transmission), quiet: No, data: b"", }
+  let transmit_display : Command = {
     control: TransmitAndDisplay({ transmission, display, }),
     quiet: No,
     data: b"",
   }
-  let transmit : KittyGraphicsCommand = {
+  let transmit : Command = {
     control: Transmit(transmission),
     quiet: No,
     data: b"",
   }
-  let delete_command : KittyGraphicsCommand = {
+  let delete_command : Command = {
     control: Delete(All(false)),
     quiet: No,
     data: b"",
@@ -85,7 +77,7 @@ test "kitty graphics command/response and access helpers" {
     found_display.image_id == 7U else {
     fail("expected display accessor for transmit-display")
   }
-  let display_only : KittyGraphicsCommand = {
+  let display_only : Command = {
     control: Display(display),
     quiet: No,
     data: b"",
@@ -124,7 +116,7 @@ test "kitty graphics command/response and access helpers" {
 
 ///|
 test "kitty graphics command/parses transmission display and delete controls" {
-  guard parse_kitty_graphics_command_bytes(
+  guard parse_command_bytes(
       kitty_graphics_bytes_array(
         b"a=q,t=s,f=100,S=12,O=3,i=7,I=8,p=4,o=z;QUFBQQ==",
       ),
@@ -146,7 +138,7 @@ test "kitty graphics command/parses transmission display and delete controls" {
   }
   guard query.data == b"AAAA" else { fail("expected decoded query payload") }
 
-  guard parse_kitty_graphics_command_bytes(
+  guard parse_command_bytes(
       kitty_graphics_bytes_array(
         b"a=p,i=9,p=2,x=4,y=5,w=6,h=7,X=8,Y=9,c=10,r=11,C=1,U=1,P=12,Q=13,H=-2,V=-3,z=-4",
       ),
@@ -175,9 +167,7 @@ test "kitty graphics command/parses transmission display and delete controls" {
     fail("expected parsed display fields")
   }
 
-  guard parse_kitty_graphics_command_bytes(
-      kitty_graphics_bytes_array(b"a=d,d=N,I=5,p=2"),
-    )
+  guard parse_command_bytes(kitty_graphics_bytes_array(b"a=d,d=N,I=5,p=2"))
     is Some(delete_command) else {
     fail("expected kitty newest-delete parse")
   }
@@ -518,23 +508,16 @@ test "kitty graphics command/base64 and top-level parser edge cases" {
     fail("expected base64 alphabet mapping")
   }
 
-  guard parse_kitty_graphics_command_bytes([]) is None &&
-    parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a=,i=1"))
-    is None &&
-    parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a=;"))
-    is None &&
-    parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a="))
-    is None &&
-    parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a=t,q=9"))
-    is None &&
-    parse_kitty_graphics_command_bytes(
-      kitty_graphics_bytes_array(b"a=123456789012;"),
-    )
+  guard parse_command_bytes([]) is None &&
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=,i=1")) is None &&
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=;")) is None &&
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=")) is None &&
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=t,q=9")) is None &&
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=123456789012;"))
     is Some(long_value_command) &&
     long_value_command.control is Transmit(_) &&
-    parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a=t;*"))
-    is None &&
-    parse_kitty_graphics_command_bytes(
+    parse_command_bytes(kitty_graphics_bytes_array(b"a=t;*")) is None &&
+    parse_command_bytes(
       kitty_graphics_bytes_array(b"abcdefghijkl=t,f=24,s=1,v=1;QUFB"),
     )
     is Some(ignored_key_command) &&
@@ -545,7 +528,7 @@ test "kitty graphics command/base64 and top-level parser edge cases" {
     fail("expected top-level parser branches")
   }
 
-  guard parse_kitty_graphics_command_bytes(
+  guard parse_command_bytes(
       kitty_graphics_bytes_array(b"a=t,i=1,i=2,s=1,v=1;QUFB"),
     )
     is Some(duplicate_key_command) &&
@@ -554,7 +537,7 @@ test "kitty graphics command/base64 and top-level parser edge cases" {
     fail("expected repeated key override")
   }
 
-  guard parse_kitty_graphics_command_bytes(kitty_graphics_bytes_array(b"a=f"))
+  guard parse_command_bytes(kitty_graphics_bytes_array(b"a=f"))
     is Some(unsupported_action_command) &&
     unsupported_action_command.control is Unsupported(b'f') &&
     build_kitty_graphics_control([

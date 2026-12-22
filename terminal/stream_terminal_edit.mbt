@@ -7,8 +7,8 @@ fn StreamTerminalBridgeState::print(
   // polymorphic Eq::not_equal call (StatusDisplay derives Eq), which on this
   // per-codepoint hot path is pure overhead versus a direct tag comparison.
   guard self.display_state.status_display() is Main else { return }
-  let width = codepoint_width(codepoint)
-  if width <= 0 || is_emoji_modifier(codepoint) {
+  let width = @wcwidth.codepoint_width(codepoint)
+  if width <= 0 || @wcwidth.is_emoji_modifier(codepoint) {
     // Combine this codepoint onto the previous cell as part of its grapheme
     // cluster instead of giving it a cell of its own. This covers two cases:
     //   - zero-width codepoints (combining marks, ZWJ, variant selectors); and
@@ -46,7 +46,7 @@ fn StreamTerminalBridgeState::print_repeat(
   guard self.display_state.status_display() is Main else { return }
   match self.previous_char {
     Some(codepoint) => {
-      let width = codepoint_width(codepoint)
+      let width = @wcwidth.codepoint_width(codepoint)
       if width <= 0 {
         return
       }

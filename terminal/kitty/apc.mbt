@@ -12,8 +12,8 @@ priv enum ApcState {
 }
 
 ///|
-priv enum ApcCommand {
-  Kitty(KittyGraphicsCommand)
+pub(all) enum ApcCommand {
+  Kitty(Command)
 }
 
 ///|
@@ -22,22 +22,22 @@ priv struct KittyGraphicsParser {
 }
 
 ///|
-priv struct ApcHandler {
+struct ApcHandler {
   mut state : ApcState
 }
 
 ///|
-fn ApcHandler::new() -> ApcHandler {
+pub fn ApcHandler::new() -> ApcHandler {
   { state: Inactive, }
 }
 
 ///|
-fn ApcHandler::start(self : ApcHandler) -> Unit {
+pub fn ApcHandler::start(self : ApcHandler) -> Unit {
   self.state = Identify
 }
 
 ///|
-fn ApcHandler::feed(self : ApcHandler, byte : Byte) -> Unit {
+pub fn ApcHandler::feed(self : ApcHandler, byte : Byte) -> Unit {
   match self.state {
     Inactive => ()
     Ignore => ()
@@ -55,13 +55,13 @@ fn ApcHandler::feed(self : ApcHandler, byte : Byte) -> Unit {
 }
 
 ///|
-fn ApcHandler::end(self : ApcHandler) -> ApcCommand? {
+pub fn ApcHandler::end(self : ApcHandler) -> ApcCommand? {
   let result : ApcCommand? = match self.state {
     Inactive => None
     Ignore => None
     Identify => None
     Kitty(parser) =>
-      match parse_kitty_graphics_command_bytes(parser.bytes) {
+      match parse_command_bytes(parser.bytes) {
         Some(command) => Some(Kitty(command))
         None => None
       }

@@ -185,3 +185,23 @@ test "scrollback/primary and alternate keep independent wrapped origins" {
   assert_eq(view_cp0(term, 2), b'W'.to_uint())
   term.next_slice(b"\x1b[?47l")
 }
+
+///|
+test "scrollback/index at bottom of top attached partial scroll region captures scrollback" {
+  let term = sized_terminal(5, 5)
+  term.next_slice(b"1\r\n2\r\n3")
+  term.next_slice(b"\x1B[1;3r\x1B[3;1H\nY")
+  assert_eq(term.scrollback_rows(), 1U)
+  term.scroll_viewport_top()
+  assert_eq(view_cp0(term, 0), b'1'.to_uint())
+}
+
+///|
+test "scrollback/scroll up in top attached partial scroll region captures scrollback" {
+  let term = sized_terminal(5, 5)
+  term.next_slice(b"1\r\n2\r\n3")
+  term.next_slice(b"\x1B[1;3r\x1B[1S")
+  assert_eq(term.scrollback_rows(), 1U)
+  term.scroll_viewport_top()
+  assert_eq(view_cp0(term, 0), b'1'.to_uint())
+}

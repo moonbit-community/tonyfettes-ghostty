@@ -5,6 +5,7 @@ import {
   "moonbitlang/core/debug",
   "tonyfettes/ghostty/terminal/color",
   "tonyfettes/ghostty/terminal/input",
+  "tonyfettes/ghostty/terminal/kitty",
   "tonyfettes/ghostty/terminal/screen",
   "tonyfettes/ghostty/terminal/vt",
 }
@@ -19,13 +20,6 @@ pub suberror ResizeError {
 pub impl Show for ResizeError
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-type DecodedImage
-pub fn DecodedImage::data(Self) -> Bytes
-pub fn DecodedImage::height(Self) -> UInt32
-pub fn DecodedImage::new(UInt32, UInt32, Bytes) -> Self
-pub fn DecodedImage::width(Self) -> UInt32
-
 #derive(Eq, @debug.Debug)
 pub(all) enum Effect {
   WritePty(Bytes)
@@ -61,37 +55,6 @@ pub fn FormatterTerminalExtra::new(palette? : Bool, modes? : Bool, scrolling_reg
 pub fn FormatterTerminalExtra::none() -> Self
 pub fn FormatterTerminalExtra::styles() -> Self
 
-type KittyGraphics
-pub fn KittyGraphics::image(Self, UInt32) -> KittyImage?
-pub fn KittyGraphics::image_storage_limit(Self) -> UInt32
-pub fn KittyGraphics::placement_iterator(Self, layer? : KittyPlacementLayer) -> KittyPlacementIterator
-pub fn KittyGraphics::supports_file_medium(Self) -> Bool
-pub fn KittyGraphics::supports_shared_memory_medium(Self) -> Bool
-pub fn KittyGraphics::supports_temporary_file_medium(Self) -> Bool
-
-#derive(Eq, @debug.Debug)
-pub(all) enum KittyGraphicsCompression {
-  None
-  ZlibDeflate
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum KittyGraphicsFormat {
-  Rgb
-  Rgba
-  Png
-}
-
-#derive(Eq, @debug.Debug)
-type KittyImage
-pub fn KittyImage::compression(Self) -> KittyGraphicsCompression
-pub fn KittyImage::data(Self) -> Bytes
-pub fn KittyImage::format(Self) -> KittyGraphicsFormat
-pub fn KittyImage::height(Self) -> UInt32
-pub fn KittyImage::id(Self) -> UInt32
-pub fn KittyImage::number(Self) -> UInt32
-pub fn KittyImage::width(Self) -> UInt32
-
 #derive(Eq, @debug.Debug)
 type KittyKeyboardState
 pub fn KittyKeyboardState::current(Self) -> @vt.KittyKeyboardFlags
@@ -102,67 +65,6 @@ pub fn KittyKeyboardState::reset(Self) -> Unit
 pub fn KittyKeyboardState::set(Self, @vt.KittyKeyboardFlags) -> Unit
 pub fn KittyKeyboardState::set_not(Self, @vt.KittyKeyboardFlags) -> Unit
 pub fn KittyKeyboardState::set_or(Self, @vt.KittyKeyboardFlags) -> Unit
-
-type KittyPlacement
-pub fn KittyPlacement::columns(Self) -> UInt32
-pub fn KittyPlacement::grid_size(Self) -> KittyPlacementGridSize
-pub fn KittyPlacement::image(Self) -> KittyImage
-pub fn KittyPlacement::image_id(Self) -> UInt32
-pub fn KittyPlacement::is_virtual(Self) -> Bool
-pub fn KittyPlacement::pixel_size(Self) -> KittyPlacementPixelSize
-pub fn KittyPlacement::placement_id(Self) -> UInt32
-pub fn KittyPlacement::rect(Self) -> @screen.Selection?
-pub fn KittyPlacement::render_info(Self) -> KittyPlacementRenderInfo
-pub fn KittyPlacement::rows(Self) -> UInt32
-pub fn KittyPlacement::source_height(Self) -> UInt32
-pub fn KittyPlacement::source_rect(Self) -> KittyPlacementSourceRect
-pub fn KittyPlacement::source_width(Self) -> UInt32
-pub fn KittyPlacement::source_x(Self) -> UInt32
-pub fn KittyPlacement::source_y(Self) -> UInt32
-pub fn KittyPlacement::viewport_position(Self) -> KittyPlacementViewportPosition?
-pub fn KittyPlacement::x_offset(Self) -> UInt32
-pub fn KittyPlacement::y_offset(Self) -> UInt32
-pub fn KittyPlacement::z(Self) -> Int32
-
-#derive(Eq, @debug.Debug)
-type KittyPlacementGridSize
-pub fn KittyPlacementGridSize::cols(Self) -> UInt32
-pub fn KittyPlacementGridSize::rows(Self) -> UInt32
-
-type KittyPlacementIterator
-pub fn KittyPlacementIterator::next(Self) -> KittyPlacement?
-
-#derive(Eq, @debug.Debug)
-pub(all) enum KittyPlacementLayer {
-  All
-  BelowBackground
-  BelowText
-  AboveText
-}
-
-#derive(Eq, @debug.Debug)
-type KittyPlacementPixelSize
-pub fn KittyPlacementPixelSize::height(Self) -> UInt32
-pub fn KittyPlacementPixelSize::width(Self) -> UInt32
-
-#derive(Eq, @debug.Debug)
-type KittyPlacementRenderInfo
-pub fn KittyPlacementRenderInfo::grid_size(Self) -> KittyPlacementGridSize
-pub fn KittyPlacementRenderInfo::pixel_size(Self) -> KittyPlacementPixelSize
-pub fn KittyPlacementRenderInfo::source_rect(Self) -> KittyPlacementSourceRect
-pub fn KittyPlacementRenderInfo::viewport_position(Self) -> KittyPlacementViewportPosition?
-
-#derive(Eq, @debug.Debug)
-type KittyPlacementSourceRect
-pub fn KittyPlacementSourceRect::height(Self) -> UInt32
-pub fn KittyPlacementSourceRect::width(Self) -> UInt32
-pub fn KittyPlacementSourceRect::x(Self) -> UInt32
-pub fn KittyPlacementSourceRect::y(Self) -> UInt32
-
-#derive(Eq, @debug.Debug)
-type KittyPlacementViewportPosition
-pub fn KittyPlacementViewportPosition::col(Self) -> Int32
-pub fn KittyPlacementViewportPosition::row(Self) -> Int32
 
 #derive(Eq)
 pub(all) enum RenderDirty {
@@ -231,12 +133,12 @@ pub fn StreamTerminal::default_foreground_color(Self) -> @color.RGB?
 pub fn StreamTerminal::default_palette(Self) -> Array[@color.RGB]
 pub fn StreamTerminal::foreground_color(Self) -> @color.RGB?
 pub fn StreamTerminal::height_px(Self) -> UInt32
-pub fn StreamTerminal::kitty_graphics(Self) -> KittyGraphics
+pub fn StreamTerminal::kitty_graphics(Self) -> @kitty.Graphics
 pub fn StreamTerminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
 pub fn StreamTerminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn StreamTerminal::mode_set(Self, @vt.Mode, Bool) -> Unit
 pub fn StreamTerminal::mouse_tracking(Self) -> Bool
-pub fn StreamTerminal::new(color_scheme? : @vt.ColorScheme, device_attributes? : @vt.DeviceAttributes, enquiry? : Bytes, xtversion? : String, decode_png? : (Bytes) -> DecodedImage?) -> Self
+pub fn StreamTerminal::new(color_scheme? : @vt.ColorScheme, device_attributes? : @vt.DeviceAttributes, enquiry? : Bytes, xtversion? : String, decode_png? : (Bytes) -> @kitty.DecodedImage?) -> Self
 pub fn StreamTerminal::next(Self, Byte) -> Unit
 pub fn StreamTerminal::next_slice(Self, Bytes) -> Unit
 pub fn StreamTerminal::palette(Self) -> Array[@color.RGB]

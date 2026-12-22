@@ -4,6 +4,8 @@ import {
   "tonyfettes/ghostty/terminal/color",
   "tonyfettes/ghostty/terminal/input",
   "tonyfettes/ghostty/terminal/internal/ascii",
+  "tonyfettes/ghostty/terminal/internal/wcwidth",
+  "tonyfettes/ghostty/terminal/kitty",
   "tonyfettes/ghostty/terminal/screen",
   "tonyfettes/ghostty/terminal/vt",
 }

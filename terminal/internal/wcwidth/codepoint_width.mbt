@@ -2,12 +2,12 @@
 // Emoji skin-tone modifiers (EMOJI MODIFIER FITZPATRICK TYPE-1-2 … TYPE-6).
 // wcwidth classifies these as wide, but they extend the preceding emoji rather
 // than occupying their own cell, so the print path clusters them.
-fn is_emoji_modifier(codepoint : UInt32) -> Bool {
+pub fn is_emoji_modifier(codepoint : UInt32) -> Bool {
   codepoint >= 0x1F3FBU && codepoint <= 0x1F3FFU
 }
 
 ///|
-fn codepoint_width(codepoint : UInt32) -> Int32 {
+pub fn codepoint_width(codepoint : UInt32) -> Int32 {
   // Fast path: the lowest zero-width range starts at U+0300 and the lowest wide
   // range at U+1100, so any codepoint below U+0300 is narrow (width 1), except
   // NUL. This skips the range tables entirely for ASCII/Latin text, the

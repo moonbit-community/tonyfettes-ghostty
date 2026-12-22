@@ -1,4 +1,37 @@
 ///|
+/// Decoded RGBA image returned by a host-supplied PNG decoder.
+#derive(Eq, Debug)
+struct DecodedImage {
+  width : UInt32
+  height : UInt32
+  data : Bytes
+}
+
+///|
+pub fn DecodedImage::new(
+  width : UInt32,
+  height : UInt32,
+  data : Bytes,
+) -> DecodedImage {
+  { width, height, data, }
+}
+
+///|
+pub fn DecodedImage::width(self : DecodedImage) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn DecodedImage::height(self : DecodedImage) -> UInt32 {
+  self.height
+}
+
+///|
+pub fn DecodedImage::data(self : DecodedImage) -> Bytes {
+  self.data
+}
+
+///|
 const KittyGraphicsMaxDimension : UInt32 = 10_000U
 
 ///|
@@ -33,13 +66,14 @@ priv enum KittyGraphicsPlacementLocation {
 }
 
 ///|
-priv struct KittyGraphicsImage {
+#derive(Eq, Debug)
+struct Image {
   mut id : UInt32
   number : UInt32
   width : UInt32
   height : UInt32
-  format : KittyImageFormat
-  compression : KittyImageCompression
+  format : Format
+  compression : Compression
   data : Bytes
   mut implicit_id : Bool
   transmit_seq : UInt64
@@ -47,7 +81,7 @@ priv struct KittyGraphicsImage {
 
 ///|
 priv struct KittyGraphicsLoadingImage {
-  image : KittyGraphicsImage
+  image : Image
   data : Array[Byte]
   display : KittyImageDisplay?
   mut quiet : KittyGraphicsQuiet
@@ -106,7 +140,8 @@ priv struct KittyGraphicsPlacement {
 }
 
 ///|
-priv struct KittyGraphicsSourceRect {
+#derive(Eq, Debug)
+struct SourceRect {
   x : UInt32
   y : UInt32
   width : UInt32
@@ -114,13 +149,15 @@ priv struct KittyGraphicsSourceRect {
 }
 
 ///|
-priv struct KittyGraphicsPixelSize {
+#derive(Eq, Debug)
+struct PixelSize {
   width : UInt32
   height : UInt32
 }
 
 ///|
-priv struct KittyGraphicsGridSize {
+#derive(Eq, Debug)
+struct GridSize {
   cols : UInt32
   rows : UInt32
 }
@@ -147,8 +184,8 @@ fn KittyGraphicsPlacement::untrack(
 ///|
 fn KittyGraphicsPlacement::source_rect(
   self : KittyGraphicsPlacement,
-  image : KittyGraphicsImage,
-) -> KittyGraphicsSourceRect {
+  image : Image,
+) -> SourceRect {
   let x = kitty_graphics_min_uint(self.source_x, image.width)
   let y = kitty_graphics_min_uint(self.source_y, image.height)
   let width = kitty_graphics_min_uint(
@@ -173,12 +210,12 @@ fn KittyGraphicsPlacement::source_rect(
 ///|
 fn KittyGraphicsPlacement::pixel_size(
   self : KittyGraphicsPlacement,
-  image : KittyGraphicsImage,
+  image : Image,
   terminal_cols : @screen.CellCountInt,
   terminal_rows : @screen.CellCountInt,
   width_px : UInt32,
   height_px : UInt32,
-) -> KittyGraphicsPixelSize {
+) -> PixelSize {
   let source = self.source_rect(image)
   if self.columns == 0U && self.rows == 0U {
     return { width: source.width, height: source.height, }
@@ -222,12 +259,12 @@ fn KittyGraphicsPlacement::pixel_size(
 ///|
 fn KittyGraphicsPlacement::grid_size(
   self : KittyGraphicsPlacement,
-  image : KittyGraphicsImage,
+  image : Image,
   terminal_cols : @screen.CellCountInt,
   terminal_rows : @screen.CellCountInt,
   width_px : UInt32,
   height_px : UInt32,
-) -> KittyGraphicsGridSize {
+) -> GridSize {
   if self.columns > 0U && self.rows > 0U {
     return { cols: self.columns, rows: self.rows, }
   }
@@ -260,18 +297,18 @@ fn KittyGraphicsPlacement::grid_size(
 }
 
 ///|
-priv struct KittyGraphicsState {
+struct State {
   mut _dirty : Bool
   mut next_image_id : UInt32
   mut next_internal_placement_id : UInt32
   mut next_transmit_seq : UInt64
-  mut images : Array[KittyGraphicsImage]
+  mut images : Array[Image]
   mut placements : Array[KittyGraphicsPlacement]
   mut loading : KittyGraphicsLoadingImage?
 }
 
 ///|
-fn KittyGraphicsState::new() -> KittyGraphicsState {
+pub fn State::new() -> State {
   {
     _dirty: false,
     next_image_id: KittyGraphicsNextImageIdStart,
@@ -284,10 +321,7 @@ fn KittyGraphicsState::new() -> KittyGraphicsState {
 }
 
 ///|
-fn KittyGraphicsState::full_reset(
-  self : KittyGraphicsState,
-  scrollback : @screen.PageList,
-) -> Unit {
+pub fn State::full_reset(self : State, scrollback : @screen.PageList) -> Unit {
   self._dirty = false
   self.next_image_id = KittyGraphicsNextImageIdStart
   self.next_internal_placement_id = 0U
@@ -298,17 +332,12 @@ fn KittyGraphicsState::full_reset(
 }
 
 ///|
-fn KittyGraphicsState::placements(
-  self : KittyGraphicsState,
-) -> Array[KittyGraphicsPlacement] {
+fn State::placements(self : State) -> Array[KittyGraphicsPlacement] {
   self.placements
 }
 
 ///|
-fn KittyGraphicsState::image_by_id(
-  self : KittyGraphicsState,
-  image_id : UInt32,
-) -> KittyGraphicsImage? {
+fn State::image_by_id(self : State, image_id : UInt32) -> Image? {
   let mut index = 0
   while index < self.images.length() {
     if self.images[index].id == image_id {
@@ -320,11 +349,8 @@ fn KittyGraphicsState::image_by_id(
 }
 
 ///|
-fn KittyGraphicsState::image_by_number(
-  self : KittyGraphicsState,
-  image_number : UInt32,
-) -> KittyGraphicsImage? {
-  let mut newest : KittyGraphicsImage? = None
+fn State::image_by_number(self : State, image_number : UInt32) -> Image? {
+  let mut newest : Image? = None
   for image in self.images {
     if image.number == image_number {
       match newest {
@@ -340,27 +366,22 @@ fn KittyGraphicsState::image_by_number(
 }
 
 ///|
-fn KittyGraphicsState::allocate_image_id(self : KittyGraphicsState) -> UInt32 {
+fn State::allocate_image_id(self : State) -> UInt32 {
   let id = self.next_image_id
   self.next_image_id += 1U
   id
 }
 
 ///|
-fn KittyGraphicsState::reserve_transmit_seq(
-  self : KittyGraphicsState,
-) -> UInt64 {
+fn State::reserve_transmit_seq(self : State) -> UInt64 {
   let seq = self.next_transmit_seq
   self.next_transmit_seq += 1UL
   seq
 }
 
 ///|
-fn KittyGraphicsState::add_image(
-  self : KittyGraphicsState,
-  image : KittyGraphicsImage,
-) -> Unit {
-  let next : Array[KittyGraphicsImage] = []
+fn State::add_image(self : State, image : Image) -> Unit {
+  let next : Array[Image] = []
   for existing in self.images {
     if existing.id != image.id {
       next.push(existing)
@@ -372,8 +393,8 @@ fn KittyGraphicsState::add_image(
 }
 
 ///|
-fn KittyGraphicsState::add_placement(
-  self : KittyGraphicsState,
+fn State::add_placement(
+  self : State,
   scrollback : @screen.PageList,
   image_id : UInt32,
   requested_id : UInt32,
@@ -423,8 +444,8 @@ fn KittyGraphicsState::add_placement(
 }
 
 ///|
-fn KittyGraphicsState::delete_all(
-  self : KittyGraphicsState,
+fn State::delete_all(
+  self : State,
   scrollback : @screen.PageList,
   delete_images : Bool,
 ) -> Unit {
@@ -440,8 +461,8 @@ fn KittyGraphicsState::delete_all(
 }
 
 ///|
-fn KittyGraphicsState::delete_by_id(
-  self : KittyGraphicsState,
+fn State::delete_by_id(
+  self : State,
   scrollback : @screen.PageList,
   image_id : UInt32,
   placement_id : UInt32,
@@ -474,8 +495,8 @@ fn KittyGraphicsState::delete_by_id(
 }
 
 ///|
-fn KittyGraphicsState::delete_newest(
-  self : KittyGraphicsState,
+fn State::delete_newest(
+  self : State,
   scrollback : @screen.PageList,
   image_number : UInt32,
   placement_id : UInt32,
@@ -489,10 +510,7 @@ fn KittyGraphicsState::delete_newest(
 }
 
 ///|
-fn KittyGraphicsState::clear_placements(
-  self : KittyGraphicsState,
-  scrollback : @screen.PageList,
-) -> Unit {
+fn State::clear_placements(self : State, scrollback : @screen.PageList) -> Unit {
   for placement in self.placements {
     placement.untrack(scrollback)
   }
@@ -500,17 +518,14 @@ fn KittyGraphicsState::clear_placements(
 }
 
 ///|
-fn KittyGraphicsState::delete_image_if_unused(
-  self : KittyGraphicsState,
-  image_id : UInt32,
-) -> Unit {
+fn State::delete_image_if_unused(self : State, image_id : UInt32) -> Unit {
   for placement in self.placements {
     if placement.image_id == image_id {
       return
     }
   }
 
-  let next : Array[KittyGraphicsImage] = []
+  let next : Array[Image] = []
   let mut removed = false
   for image in self.images {
     if image.id == image_id {
@@ -543,7 +558,7 @@ fn finalize_kitty_graphics_loading(
   loading : KittyGraphicsLoadingImage,
   transmit_seq : UInt64,
   decode_png? : (Bytes) -> DecodedImage?,
-) -> Result[KittyGraphicsImage, KittyGraphicsValidationError] {
+) -> Result[Image, KittyGraphicsValidationError] {
   let image = loading.image
   let mut width = image.width
   let mut height = image.height
@@ -621,4 +636,79 @@ fn kitty_graphics_min_uint(left : UInt32, right : UInt32) -> UInt32 {
   } else {
     right
   }
+}
+
+///|
+pub fn Image::id(self : Image) -> UInt32 {
+  self.id
+}
+
+///|
+pub fn Image::number(self : Image) -> UInt32 {
+  self.number
+}
+
+///|
+pub fn Image::width(self : Image) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn Image::height(self : Image) -> UInt32 {
+  self.height
+}
+
+///|
+pub fn Image::format(self : Image) -> Format {
+  self.format
+}
+
+///|
+pub fn Image::compression(self : Image) -> Compression {
+  self.compression
+}
+
+///|
+pub fn Image::data(self : Image) -> Bytes {
+  self.data
+}
+
+///|
+pub fn PixelSize::width(self : PixelSize) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn PixelSize::height(self : PixelSize) -> UInt32 {
+  self.height
+}
+
+///|
+pub fn GridSize::cols(self : GridSize) -> UInt32 {
+  self.cols
+}
+
+///|
+pub fn GridSize::rows(self : GridSize) -> UInt32 {
+  self.rows
+}
+
+///|
+pub fn SourceRect::x(self : SourceRect) -> UInt32 {
+  self.x
+}
+
+///|
+pub fn SourceRect::y(self : SourceRect) -> UInt32 {
+  self.y
+}
+
+///|
+pub fn SourceRect::width(self : SourceRect) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn SourceRect::height(self : SourceRect) -> UInt32 {
+  self.height
 }
