@@ -1,35 +1,35 @@
 ///|
-const DefaultRows : @size.CellCountInt = 24
+const DefaultRows : @screen.CellCountInt = 24
 
 ///|
-const DefaultColumns : @size.CellCountInt = 80
+const DefaultColumns : @screen.CellCountInt = 80
 
 ///|
 const DefaultMaxScrollback : Int32 = 10_000
 
 ///|
 priv struct StreamTerminalBridgeState {
-  effects : @bridge_effects.StreamTerminalBridgeEffects
+  effects : StreamTerminalBridgeEffects
   apc_handler : ApcHandler
-  protected_state : @protected.ScreenProtectedState
-  display_state : @display_state.TerminalDisplayState
+  protected_state : @screen.ScreenProtectedState
+  display_state : @screen.TerminalDisplayState
   colors : @color.TerminalColors
-  mut modes : @mode.ModeState
+  mut modes : @vt.ModeState
   input_flags : TerminalInputFlags
   kitty_keyboard : KittyKeyboardState
-  mut tabstops : @tabstops.TerminalTabstopsState
-  hyperlink : @hyperlink_state.ScreenHyperlinkState
-  metadata : @metadata.TerminalMetadataState
+  mut tabstops : @screen.TerminalTabstopsState
+  hyperlink : @screen.ScreenHyperlinkState
+  metadata : @screen.TerminalMetadataState
   mut primary_storage : TerminalScreenStorage
   mut alternate_storage : TerminalScreenStorage
   mut screen : TerminalScreenStorage
-  mut charset : @pagelist.ScreenCharsetState
-  mut current_style : @style.CellStyle
+  mut charset : @screen.ScreenCharsetState
+  mut current_style : @screen.CellStyle
   mut previous_char : UInt32?
   mut mouse_event : @input.MouseEvent
   mut mouse_format : @input.MouseFormat
   mut palette_dirty : Bool
-  mut active_screen : @pagelist.TerminalScreen
+  mut active_screen : @screen.TerminalScreen
   mut width_px : UInt32
   mut height_px : UInt32
   mut scrollback_cleared : Bool
@@ -37,7 +37,7 @@ priv struct StreamTerminalBridgeState {
 
 ///|
 fn StreamTerminalBridgeState::with_effects(
-  effects : @bridge_effects.StreamTerminalBridgeEffects,
+  effects : StreamTerminalBridgeEffects,
 ) -> StreamTerminalBridgeState {
   let primary_storage = TerminalScreenStorage::new(
     DefaultRows,
@@ -52,20 +52,20 @@ fn StreamTerminalBridgeState::with_effects(
   {
     effects,
     apc_handler: ApcHandler::new(),
-    protected_state: @protected.ScreenProtectedState::new(),
-    display_state: @display_state.TerminalDisplayState::new(),
+    protected_state: @screen.ScreenProtectedState::new(),
+    display_state: @screen.TerminalDisplayState::new(),
     colors: @color.TerminalColors::new(),
-    modes: @mode.ModeState::new(),
+    modes: @vt.ModeState::new(),
     input_flags: TerminalInputFlags::new(),
     kitty_keyboard: KittyKeyboardState::new(),
-    tabstops: @tabstops.TerminalTabstopsState::new(DefaultColumns),
-    hyperlink: @hyperlink_state.ScreenHyperlinkState::new(),
-    metadata: @metadata.TerminalMetadataState::new(),
+    tabstops: @screen.TerminalTabstopsState::new(DefaultColumns),
+    hyperlink: @screen.ScreenHyperlinkState::new(),
+    metadata: @screen.TerminalMetadataState::new(),
     primary_storage,
     alternate_storage,
     screen: primary_storage,
-    charset: @pagelist.ScreenCharsetState::new(),
-    current_style: @style.CellStyle::new(),
+    charset: @screen.ScreenCharsetState::new(),
+    current_style: @screen.CellStyle::new(),
     previous_char: None,
     mouse_event: None,
     mouse_format: X10,
@@ -80,7 +80,7 @@ fn StreamTerminalBridgeState::with_effects(
 ///|
 fn StreamTerminalBridgeState::screen_storage(
   self : StreamTerminalBridgeState,
-  screen : @pagelist.TerminalScreen,
+  screen : @screen.TerminalScreen,
 ) -> TerminalScreenStorage {
   match screen {
     Primary => self.primary_storage
@@ -114,7 +114,7 @@ fn StreamTerminalBridgeState::take_scrollback_cleared(
 ///|
 fn StreamTerminalBridgeState::mode_enabled(
   self : StreamTerminalBridgeState,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
 ) -> Bool {
   self.modes.get(mode)
 }
@@ -122,21 +122,21 @@ fn StreamTerminalBridgeState::mode_enabled(
 ///|
 fn StreamTerminalBridgeState::cursor_x(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.x()
 }
 
 ///|
 fn StreamTerminalBridgeState::cursor_y(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.y()
 }
 
 ///|
 fn StreamTerminalBridgeState::cursor_visual_style(
   self : StreamTerminalBridgeState,
-) -> @cursor.CursorVisualStyle {
+) -> @screen.CursorVisualStyle {
   self.screen.cursor.visual_style()
 }
 
@@ -157,28 +157,28 @@ fn StreamTerminalBridgeState::cursor_pending_wrap(
 ///|
 fn StreamTerminalBridgeState::cursor_top_margin(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.top_margin()
 }
 
 ///|
 fn StreamTerminalBridgeState::cursor_bottom_margin(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.bottom_margin()
 }
 
 ///|
 fn StreamTerminalBridgeState::cursor_left_margin(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.left_margin()
 }
 
 ///|
 fn StreamTerminalBridgeState::cursor_right_margin(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.cursor.right_margin()
 }
 
@@ -192,7 +192,7 @@ fn StreamTerminalBridgeState::modify_other_keys_2(
 ///|
 fn StreamTerminalBridgeState::kitty_keyboard_flags(
   self : StreamTerminalBridgeState,
-) -> @stream.KittyKeyboardFlags {
+) -> @vt.KittyKeyboardFlags {
   self.kitty_keyboard.current()
 }
 
@@ -220,7 +220,7 @@ fn StreamTerminalBridgeState::mouse_tracking(
 ///|
 fn StreamTerminalBridgeState::current_style_snapshot(
   self : StreamTerminalBridgeState,
-) -> @style.CellStyle {
+) -> @screen.CellStyle {
   self.current_style
 }
 
@@ -283,7 +283,7 @@ fn StreamTerminalBridgeState::set_default_cursor_color(
 fn StreamTerminalBridgeState::set_default_palette(
   self : StreamTerminalBridgeState,
   palette : Array[@color.RGB]?,
-) -> @result_code.TerminalResultCode {
+) -> @vt.TerminalResultCode {
   if !self.colors.set_default_palette(palette) {
     return InvalidValue
   }
@@ -294,35 +294,35 @@ fn StreamTerminalBridgeState::set_default_palette(
 ///|
 fn StreamTerminalBridgeState::screen_row_snapshot(
   self : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-) -> @page.PageRowState? {
+  row : @screen.CellCountInt,
+) -> @screen.PageRowState? {
   self.screen.scrollback.row(self.screen.grid, row)
 }
 
 ///|
 fn StreamTerminalBridgeState::screen_cell_snapshot(
   self : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellState? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellState? {
   self.screen.scrollback.cell(self.screen.grid, row, col)
 }
 
 ///|
 fn StreamTerminalBridgeState::screen_cell_hyperlink_snapshot(
   self : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @hyperlink.CellHyperlink? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellHyperlink? {
   self.screen.scrollback.cell_hyperlink(self.screen.grid, row, col)
 }
 
 ///|
 fn StreamTerminalBridgeState::screen_cell_hyperlink_id_snapshot(
   self : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @hyperlink.HyperlinkId {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.HyperlinkId {
   self.screen.scrollback.cell_hyperlink_id(self.screen.grid, row, col)
 }
 
@@ -335,8 +335,8 @@ fn StreamTerminalBridgeState::screen_cell_hyperlink_id_snapshot(
 // Returns None when no OSC 133 sequences have been seen yet.
 fn StreamTerminalBridgeState::semantic_prompt_row_range(
   self : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-) -> (@size.CellCountInt, @size.CellCountInt)? {
+  row : @screen.CellCountInt,
+) -> (@screen.CellCountInt, @screen.CellCountInt)? {
   guard self.screen.semantic.seen() else { return None }
   let prompt = match self.screen.scrollback.row(self.screen.grid, row) {
     None => return None
@@ -387,17 +387,17 @@ fn StreamTerminalBridgeState::semantic_prompt_row_range(
 ///|
 fn StreamTerminalBridgeState::point_from_point(
   self : StreamTerminalBridgeState,
-  point : @point.Point,
-  tag : @point.Tag,
-) -> @point.Coordinate? {
+  point : @screen.Point,
+  tag : @screen.Tag,
+) -> @screen.Coordinate? {
   self.screen.scrollback.point_from_point(self.screen.grid, point, tag)
 }
 
 ///|
 fn StreamTerminalBridgeState::pin(
   self : StreamTerminalBridgeState,
-  point : @point.Point,
-) -> @pagelist.Pin? {
+  point : @screen.Point,
+) -> @screen.Pin? {
   match self.screen.scrollback.pin(self.screen.grid, point) {
     Some(pin) => Some({ screen: self.active_screen, pin, })
     None => None
@@ -407,7 +407,7 @@ fn StreamTerminalBridgeState::pin(
 ///|
 fn StreamTerminalBridgeState::untrack_pin(
   self : StreamTerminalBridgeState,
-  pin : @pagelist.Pin,
+  pin : @screen.Pin,
 ) -> Unit {
   match pin.screen {
     Primary =>
@@ -428,9 +428,9 @@ fn StreamTerminalBridgeState::untrack_pin(
 ///|
 fn StreamTerminalBridgeState::point_from_pin(
   self : StreamTerminalBridgeState,
-  pin : @pagelist.Pin,
-  tag : @point.Tag,
-) -> @point.Coordinate? {
+  pin : @screen.Pin,
+  tag : @screen.Tag,
+) -> @screen.Coordinate? {
   if pin.screen != self.active_screen {
     return None
   }
@@ -440,29 +440,29 @@ fn StreamTerminalBridgeState::point_from_pin(
 ///|
 fn StreamTerminalBridgeState::cell_at_point(
   self : StreamTerminalBridgeState,
-  point : @point.Point,
-) -> @page.PageCellState? {
+  point : @screen.Point,
+) -> @screen.PageCellState? {
   self.screen.scrollback.cell_at_point(self.screen.grid, point)
 }
 
 ///|
 fn StreamTerminalBridgeState::rows(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.grid.rows
 }
 
 ///|
 fn StreamTerminalBridgeState::columns(
   self : StreamTerminalBridgeState,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.screen.grid.cols
 }
 
 ///|
 fn StreamTerminalBridgeState::active_screen(
   self : StreamTerminalBridgeState,
-) -> @pagelist.TerminalScreen {
+) -> @screen.TerminalScreen {
   self.active_screen
 }
 
@@ -483,7 +483,7 @@ fn StreamTerminalBridgeState::scrollback_rows(
 ///|
 fn StreamTerminalBridgeState::scrollbar(
   self : StreamTerminalBridgeState,
-) -> @pagelist.TerminalScrollbar {
+) -> @screen.TerminalScrollbar {
   self.screen.scrollback.scrollbar(self.screen.grid.rows)
 }
 
@@ -565,7 +565,7 @@ fn StreamTerminalBridgeState::reset(self : StreamTerminalBridgeState) -> Unit {
 ///|
 fn StreamTerminalBridgeState::mode_get(
   self : StreamTerminalBridgeState,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
 ) -> Bool {
   self.mode_enabled(mode)
 }
@@ -573,7 +573,7 @@ fn StreamTerminalBridgeState::mode_get(
 ///|
 fn StreamTerminalBridgeState::mode_set(
   self : StreamTerminalBridgeState,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
   enabled : Bool,
 ) -> Unit {
   self.set_mode(mode, enabled)
@@ -612,7 +612,7 @@ fn StreamTerminalBridgeState::clear_bell(
 ///|
 fn StreamTerminalBridgeState::set_color_scheme(
   self : StreamTerminalBridgeState,
-  callback : () -> @device.ColorScheme?,
+  callback : () -> @vt.ColorScheme?,
 ) -> Unit {
   self.effects.set_color_scheme(callback)
 }
@@ -627,7 +627,7 @@ fn StreamTerminalBridgeState::clear_color_scheme(
 ///|
 fn StreamTerminalBridgeState::set_device_attributes(
   self : StreamTerminalBridgeState,
-  callback : () -> @device.DeviceAttributes?,
+  callback : () -> @vt.DeviceAttributes?,
 ) -> Unit {
   self.effects.set_device_attributes(callback)
 }
@@ -657,7 +657,7 @@ fn StreamTerminalBridgeState::clear_enquiry(
 ///|
 fn StreamTerminalBridgeState::set_size(
   self : StreamTerminalBridgeState,
-  callback : () -> @size_report.Size?,
+  callback : () -> @vt.Size?,
 ) -> Unit {
   self.effects.set_size(callback)
 }
@@ -702,26 +702,26 @@ fn StreamTerminalBridgeState::clear_xtversion(
 ///|
 fn StreamTerminalBridgeState::resize(
   self : StreamTerminalBridgeState,
-  columns : @size.CellCountInt,
-  rows : @size.CellCountInt,
+  columns : @screen.CellCountInt,
+  rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> @result_code.TerminalResultCode {
+) -> @vt.TerminalResultCode {
   if columns == 0 || rows == 0 {
     return InvalidValue
   }
 
   ignore(self.primary_storage.resize(rows, columns))
   ignore(self.alternate_storage.resize(rows, columns))
-  self.tabstops = @tabstops.TerminalTabstopsState::new(columns)
+  self.tabstops = @screen.TerminalTabstopsState::new(columns)
   self.width_px = saturated_dimension(columns, cell_width_px)
   self.height_px = saturated_dimension(rows, cell_height_px)
   self.modes = self.modes.set(SynchronizedOutput, false)
   if self.modes.get(InBandSizeReports) {
     self.write_pty(
-      @size_report.encode(
+      @vt.encode(
         Mode2048,
-        @size_report.Size::new(rows, columns, cell_width_px, cell_height_px),
+        @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
       ),
     )
   }
@@ -753,7 +753,7 @@ fn StreamTerminalBridgeState::scroll_viewport_delta(
 ///|
 fn StreamTerminalBridgeState::set_attribute(
   self : StreamTerminalBridgeState,
-  attribute : @sgr.SgrAttribute,
+  attribute : @vt.SgrAttribute,
 ) -> Unit {
   self.current_style = self.current_style.apply_attribute(attribute)
 }
@@ -801,15 +801,15 @@ fn StreamTerminalBridgeState::full_reset(
   self.load_active_screen(Primary)
   self.protected_state.reset()
   self.display_state.full_reset()
-  self.modes = @mode.ModeState::new()
+  self.modes = @vt.ModeState::new()
   self.input_flags.full_reset()
   self.kitty_keyboard.reset()
-  self.tabstops = @tabstops.TerminalTabstopsState::new(cols)
+  self.tabstops = @screen.TerminalTabstopsState::new(cols)
   self.hyperlink.full_reset()
   self.screen.semantic.full_reset()
   self.metadata.full_reset()
   self.charset.reset()
-  self.current_style = @style.CellStyle::new()
+  self.current_style = @screen.CellStyle::new()
   self.previous_char = None
   self.mouse_event = None
   self.mouse_format = X10

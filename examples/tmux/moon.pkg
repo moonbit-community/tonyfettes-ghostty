@@ -17,7 +17,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
   "tonyfettes/ghostty/terminal",
-  "tonyfettes/ghostty/terminal/size_report",
+  "tonyfettes/ghostty/terminal/vt",
 }
 
 supported_targets = "native"

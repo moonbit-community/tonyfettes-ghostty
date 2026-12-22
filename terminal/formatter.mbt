@@ -158,8 +158,8 @@ pub fn Formatter::format(self : Formatter) -> Bytes {
 
 ///|
 priv struct FormatterSelectionBounds {
-  start : @point.Coordinate
-  end_ : @point.Coordinate
+  start : @screen.Coordinate
+  end_ : @screen.Coordinate
   rectangle : Bool
 }
 
@@ -171,18 +171,18 @@ priv struct FormatterRowBounds {
 
 ///|
 priv struct FormatterOutputState {
-  mut vt_style : @style.CellStyle
+  mut vt_style : @screen.CellStyle
   mut html_open : Bool
-  mut html_style : @style.CellStyle
+  mut html_style : @screen.CellStyle
   mut html_hyperlink : String?
 }
 
 ///|
 fn FormatterOutputState::new() -> FormatterOutputState {
   {
-    vt_style: @style.CellStyle::new(),
+    vt_style: @screen.CellStyle::new(),
     html_open: false,
-    html_style: @style.CellStyle::new(),
+    html_style: @screen.CellStyle::new(),
     html_hyperlink: None,
   }
 }
@@ -204,8 +204,8 @@ fn formatter_selection_bounds(
   match formatter.opts.selection {
     None =>
       Some({
-        start: @point.Coordinate::new(0, 0U),
-        end_: @point.Coordinate::new(cols - 1, total_rows - 1U),
+        start: @screen.Coordinate::new(0, 0U),
+        end_: @screen.Coordinate::new(cols - 1, total_rows - 1U),
         rectangle: false,
       })
     Some(selection) => {
@@ -219,11 +219,11 @@ fn formatter_selection_bounds(
       }
       if selection.rectangle() {
         Some({
-          start: @point.Coordinate::new(
+          start: @screen.Coordinate::new(
             min_cell_count(start.x(), end_.x()),
             min_uint(start.y(), end_.y()),
           ),
-          end_: @point.Coordinate::new(
+          end_: @screen.Coordinate::new(
             max_cell_count(start.x(), end_.x()),
             formatter_max_uint(start.y(), end_.y()),
           ),
@@ -457,7 +457,7 @@ fn formatter_row_is_blank(
 ///|
 fn formatter_cell_is_blank(
   formatter : Formatter,
-  cell : @page.PageCellState,
+  cell : @screen.PageCellState,
 ) -> Bool {
   if formatter.opts.emit != Plain && (!cell.is_empty() || cell.has_styling()) {
     return false
@@ -472,7 +472,7 @@ fn formatter_cell_is_blank(
 }
 
 ///|
-fn formatter_history_cell_is_blank(cell : @page.PageCellState) -> Bool {
+fn formatter_history_cell_is_blank(cell : @screen.PageCellState) -> Bool {
   if !cell.is_empty() || cell.has_styling() {
     return false
   }
@@ -486,7 +486,7 @@ fn formatter_history_cell_is_blank(cell : @page.PageCellState) -> Bool {
 ///|
 fn formatter_write_cell_text(
   emit : Format,
-  cell : @page.PageCellState,
+  cell : @screen.PageCellState,
   grapheme_codepoints : ReadOnlyArray[UInt32],
   buffer : @buffer.Buffer,
 ) -> Unit {
@@ -573,13 +573,13 @@ fn FormatterOutputState::close(
     Vt =>
       if !self.vt_style.is_default() {
         buffer.write_bytesview(VtStyleReset)
-        self.vt_style = @style.CellStyle::new()
+        self.vt_style = @screen.CellStyle::new()
       }
     Html =>
       if self.html_open {
         formatter_close_html_run(buffer, self.html_style, self.html_hyperlink)
         self.html_open = false
-        self.html_style = @style.CellStyle::new()
+        self.html_style = @screen.CellStyle::new()
         self.html_hyperlink = None
       }
   }
@@ -587,17 +587,17 @@ fn FormatterOutputState::close(
 
 ///|
 fn formatter_coord_before(
-  lhs : @point.Coordinate,
-  rhs : @point.Coordinate,
+  lhs : @screen.Coordinate,
+  rhs : @screen.Coordinate,
 ) -> Bool {
   lhs.y() < rhs.y() || (lhs.y() == rhs.y() && lhs.x() < rhs.x())
 }
 
 ///|
 fn min_cell_count(
-  lhs : @size.CellCountInt,
-  rhs : @size.CellCountInt,
-) -> @size.CellCountInt {
+  lhs : @screen.CellCountInt,
+  rhs : @screen.CellCountInt,
+) -> @screen.CellCountInt {
   if lhs < rhs {
     lhs
   } else {
@@ -607,9 +607,9 @@ fn min_cell_count(
 
 ///|
 fn max_cell_count(
-  lhs : @size.CellCountInt,
-  rhs : @size.CellCountInt,
-) -> @size.CellCountInt {
+  lhs : @screen.CellCountInt,
+  rhs : @screen.CellCountInt,
+) -> @screen.CellCountInt {
   if lhs > rhs {
     lhs
   } else {

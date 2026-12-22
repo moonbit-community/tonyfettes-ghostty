@@ -68,7 +68,7 @@ fn formatter_write_palette(
 ///|
 fn FormatterOutputState::sync_html_run(
   self : FormatterOutputState,
-  next_style : @style.CellStyle,
+  next_style : @screen.CellStyle,
   next_hyperlink : String?,
   buffer : @buffer.Buffer,
 ) -> Unit {
@@ -81,7 +81,7 @@ fn FormatterOutputState::sync_html_run(
   if self.html_open {
     formatter_close_html_run(buffer, self.html_style, self.html_hyperlink)
     self.html_open = false
-    self.html_style = @style.CellStyle::new()
+    self.html_style = @screen.CellStyle::new()
     self.html_hyperlink = None
   }
 
@@ -98,7 +98,7 @@ fn FormatterOutputState::sync_html_run(
 ///|
 fn formatter_open_html_run(
   buffer : @buffer.Buffer,
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
   hyperlink : String?,
 ) -> Unit {
   match hyperlink {
@@ -120,7 +120,7 @@ fn formatter_open_html_run(
 ///|
 fn formatter_close_html_run(
   buffer : @buffer.Buffer,
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
   hyperlink : String?,
 ) -> Unit {
   if !style.is_default() {
@@ -135,7 +135,7 @@ fn formatter_close_html_run(
 ///|
 fn formatter_write_html_style(
   buffer : @buffer.Buffer,
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
 ) -> Unit {
   formatter_write_html_color(buffer, "color", style.fg_color())
   formatter_write_html_color(buffer, "background-color", style.bg_color())
@@ -196,7 +196,7 @@ fn formatter_write_html_style(
 fn formatter_write_html_color(
   buffer : @buffer.Buffer,
   property : String,
-  color : @style.StyleColor,
+  color : @screen.StyleColor,
 ) -> Unit {
   if color.palette_index() is Some(index) {
     buffer.write_string_utf8(property)

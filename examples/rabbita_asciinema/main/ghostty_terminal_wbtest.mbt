@@ -116,12 +116,12 @@ test "ghostty terminal adapter direct cell style branches" {
     fail("expected rgb background")
   }
 
-  let spacer = @page.PageCellState::new(
+  let spacer = @screen.PageCellState::new(
     codepoint=b'Z'.to_uint(),
     wide=SpacerHead,
   )
   assert_eq(terminal.cell_text(0, 0, spacer), " ")
-  let grapheme = @page.PageCellState::new(
+  let grapheme = @screen.PageCellState::new(
     codepoint=b'e'.to_uint(),
     grapheme=true,
   )
@@ -133,8 +133,8 @@ test "ghostty terminal adapter direct cell style branches" {
 
 ///|
 test "ghostty terminal adapter underline style variants" {
-  for underline in [@sgr.SgrUnderline::Double, Curly, Dotted, Dashed] {
-    let mut style = @style.CellStyle::new()
+  for underline in [@vt.SgrUnderline::Double, Curly, Dotted, Dashed] {
+    let mut style = @screen.CellStyle::new()
     style = style.apply_attribute(Underline(underline))
     guard text_decoration(style) is Some(_) else {
       fail("expected text decoration")

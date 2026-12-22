@@ -363,11 +363,11 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_delete(
 ///|
 fn StreamTerminalBridgeState::kitty_graphics_cursor_pin(
   self : StreamTerminalBridgeState,
-) -> @pagelist.PageListPin? {
+) -> @screen.PageListPin? {
   self.screen.scrollback.track_pin_at_point(
     self.screen.grid,
     Active(
-      @point.Coordinate::new(
+      @screen.Coordinate::new(
         self.screen.cursor.x(),
         self.screen.cursor.y().to_uint(),
       ),

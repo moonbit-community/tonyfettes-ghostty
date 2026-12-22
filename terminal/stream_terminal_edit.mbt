@@ -168,7 +168,7 @@ fn StreamTerminalBridgeState::reverse_index(
 
 ///|
 fn StreamTerminalBridgeState::decaln(self : StreamTerminalBridgeState) -> Unit {
-  self.current_style = @style.CellStyle::new()
+  self.current_style = @screen.CellStyle::new()
     .with_fg_color(self.current_style.fg_color())
     .with_bg_color(self.current_style.bg_color())
   self.modes = self.modes.set(Origin, false)
@@ -246,7 +246,7 @@ fn StreamTerminalBridgeState::horizontal_tab_back_once(
 ///|
 fn StreamTerminalBridgeState::cursor_up(
   self : StreamTerminalBridgeState,
-  movement : @stream.CursorMovement,
+  movement : @vt.CursorMovement,
 ) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
   let y = self.screen.cursor.y().to_int()
@@ -263,7 +263,7 @@ fn StreamTerminalBridgeState::cursor_up(
 ///|
 fn StreamTerminalBridgeState::cursor_down(
   self : StreamTerminalBridgeState,
-  movement : @stream.CursorMovement,
+  movement : @vt.CursorMovement,
 ) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
   let y = self.screen.cursor.y().to_int()
@@ -280,7 +280,7 @@ fn StreamTerminalBridgeState::cursor_down(
 ///|
 fn StreamTerminalBridgeState::cursor_right(
   self : StreamTerminalBridgeState,
-  movement : @stream.CursorMovement,
+  movement : @vt.CursorMovement,
 ) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
   let x = self.screen.cursor.x().to_int()
@@ -297,7 +297,7 @@ fn StreamTerminalBridgeState::cursor_right(
 ///|
 fn StreamTerminalBridgeState::cursor_left(
   self : StreamTerminalBridgeState,
-  movement : @stream.CursorMovement,
+  movement : @vt.CursorMovement,
 ) -> Unit {
   let wrap_mode = if !self.modes.get(Wraparound) {
     0
@@ -394,7 +394,7 @@ fn StreamTerminalBridgeState::cursor_left(
 }
 
 ///|
-fn movement_count(movement : @stream.CursorMovement) -> @size.CellCountInt {
+fn movement_count(movement : @vt.CursorMovement) -> @screen.CellCountInt {
   if movement.0 == 0 {
     1
   } else {
@@ -403,7 +403,7 @@ fn movement_count(movement : @stream.CursorMovement) -> @size.CellCountInt {
 }
 
 ///|
-fn movement_count_int(movement : @stream.CursorMovement) -> Int32 {
+fn movement_count_int(movement : @vt.CursorMovement) -> Int32 {
   movement_count(movement).to_int()
 }
 
@@ -417,7 +417,7 @@ fn bounded_count(request : Int32, max : Int32) -> Int32 {
 }
 
 ///|
-fn saturated_request(value : Int32) -> @size.CellCountInt {
+fn saturated_request(value : Int32) -> @screen.CellCountInt {
   if value > 0xFFFF {
     0xFFFF
   } else {
@@ -426,7 +426,7 @@ fn saturated_request(value : Int32) -> @size.CellCountInt {
 }
 
 ///|
-fn saturated_dimension(count : @size.CellCountInt, unit : UInt32) -> UInt32 {
+fn saturated_dimension(count : @screen.CellCountInt, unit : UInt32) -> UInt32 {
   let product = count.to_uint64() * unit.to_uint64()
   if product > 0xFFFFFFFFUL {
     0xFFFFFFFF

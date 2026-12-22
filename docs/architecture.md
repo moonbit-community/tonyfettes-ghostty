@@ -427,16 +427,17 @@ A faithful MoonBit translation should preserve these properties:
 
 ## Current MoonBit Implementation
 
-The translated parser layers now live in separate packages:
+The translated parser layers live in [`terminal/vt/`](../terminal/vt/) with
+upstream file boundaries preserved:
 
 | Upstream layer | MoonBit location |
 |---|---|
-| `Parser.zig` and `parse_table.zig` | [`terminal/parser/`](../terminal/parser/) |
-| `UTF8Decoder.zig` | [`terminal/utf8_decoder/`](../terminal/utf8_decoder/) |
-| `stream.zig` | [`terminal/stream/`](../terminal/stream/) |
-| `osc.zig` and its decoders | [`terminal/osc/`](../terminal/osc/) |
-| `sgr.zig` | [`terminal/sgr/`](../terminal/sgr/) |
-| Terminal facade and action application | [`stream_terminal.mbt`](../terminal/stream_terminal.mbt) and [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt) |
+| `Parser.zig` and `parse_table.zig` | [`terminal/vt/parser.mbt`](../terminal/vt/parser.mbt) and [`terminal/vt/parse_table.mbt`](../terminal/vt/parse_table.mbt) |
+| `UTF8Decoder.zig` | [`terminal/vt/utf8_decoder.mbt`](../terminal/vt/utf8_decoder.mbt) |
+| `stream.zig` | [`terminal/vt/stream.mbt`](../terminal/vt/stream.mbt) |
+| `osc.zig` and its decoders | [`terminal/vt/osc.mbt`](../terminal/vt/osc.mbt) and `terminal/vt/osc_*.mbt` |
+| `sgr.zig` | [`terminal/vt/sgr.mbt`](../terminal/vt/sgr.mbt) |
+| Terminal facade and action application | [`stream_terminal.mbt`](../terminal/stream_terminal.mbt) and [`stream_terminal_dispatch.mbt`](../terminal/stream_terminal_dispatch.mbt) |
 
 DCS lifecycle events pass through the parser and stream packages. APC handling
 and Kitty graphics integration remain in the `terminal` package. Host effects

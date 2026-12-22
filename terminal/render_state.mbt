@@ -9,40 +9,40 @@ pub(all) enum RenderDirty {
 ///|
 struct RenderState {
   mut initialized : Bool
-  mut rows : @size.CellCountInt
-  mut columns : @size.CellCountInt
+  mut rows : @screen.CellCountInt
+  mut columns : @screen.CellCountInt
   mut dirty : RenderDirty
-  mut screen : @pagelist.TerminalScreen
-  mut viewport_origin : @point.Coordinate?
+  mut screen : @screen.TerminalScreen
+  mut viewport_origin : @screen.Coordinate?
   mut background : @color.RGB
   mut foreground : @color.RGB
   mut cursor_color : @color.RGB?
   mut palette : Array[@color.RGB]
-  mut cursor_visual_style : @cursor.CursorVisualStyle
+  mut cursor_visual_style : @screen.CursorVisualStyle
   mut cursor_visible : Bool
   mut cursor_blinking : Bool
   mut cursor_password_input : Bool
-  mut cursor_viewport : @point.Coordinate?
+  mut cursor_viewport : @screen.Coordinate?
   mut cursor_viewport_wide_tail : Bool
-  mut row_states : Array[@page.PageRowState]
-  mut row_cells : Array[FixedArray[@page.PageCellState]]
+  mut row_states : Array[@screen.PageRowState]
+  mut row_cells : Array[FixedArray[@screen.PageCellState]]
   // Per-row hyperlink ids, parallel to `row_cells`, captured each snapshot so the
   // damage diff notices a hyperlink-only change: the packed cell carries only a
   // presence bit, so two cells under different URIs are equal and `row_cells`
   // alone would miss it. `None` for a row with no links (the common case → no
   // allocation). The full link still resolves via the terminal-level snapshot.
-  mut row_link_ids : Array[FixedArray[@hyperlink.HyperlinkId]?]
+  mut row_link_ids : Array[FixedArray[@screen.HyperlinkId]?]
   // The active screen's style table, captured each `update`. The snapshotted
   // `row_cells` carry `StyleId`s minted from it, so it resolves their styles for
   // the renderer/formatter. Grow-only and shared, so ids captured here stay valid.
-  mut style_table : @style.StyleTable
+  mut style_table : @screen.StyleTable
   // The active screen's grapheme table, captured the same way: the VT-framebuffer
   // formatter resolves each cell's combining marks through it.
-  mut grapheme_table : @page.GraphemeTable
+  mut grapheme_table : @screen.GraphemeTable
   // The active screen's hyperlink table, captured the same way so a snapshot-driven
   // renderer can resolve each cell's uri from `row_link_ids` without reaching back
   // into the live terminal (symmetric with style/grapheme resolution).
-  mut hyperlink_table : @hyperlink.HyperlinkTable
+  mut hyperlink_table : @screen.HyperlinkTable
 }
 
 ///|
@@ -67,19 +67,19 @@ pub fn RenderState::new() -> RenderState {
     row_states: [],
     row_cells: [],
     row_link_ids: [],
-    style_table: @style.StyleTable::new(),
-    grapheme_table: @page.GraphemeTable::new(),
-    hyperlink_table: @hyperlink.HyperlinkTable::new(),
+    style_table: @screen.StyleTable::new(),
+    grapheme_table: @screen.GraphemeTable::new(),
+    hyperlink_table: @screen.HyperlinkTable::new(),
   }
 }
 
 ///|
-pub fn RenderState::rows(self : RenderState) -> @size.CellCountInt {
+pub fn RenderState::rows(self : RenderState) -> @screen.CellCountInt {
   self.rows
 }
 
 ///|
-pub fn RenderState::columns(self : RenderState) -> @size.CellCountInt {
+pub fn RenderState::columns(self : RenderState) -> @screen.CellCountInt {
   self.columns
 }
 
@@ -116,7 +116,7 @@ pub fn RenderState::palette(self : RenderState) -> Array[@color.RGB] {
 ///|
 pub fn RenderState::cursor_visual_style(
   self : RenderState,
-) -> @cursor.CursorVisualStyle {
+) -> @screen.CursorVisualStyle {
   self.cursor_visual_style
 }
 
@@ -136,7 +136,7 @@ pub fn RenderState::cursor_password_input(self : RenderState) -> Bool {
 }
 
 ///|
-pub fn RenderState::cursor_viewport(self : RenderState) -> @point.Coordinate? {
+pub fn RenderState::cursor_viewport(self : RenderState) -> @screen.Coordinate? {
   self.cursor_viewport
 }
 
@@ -237,12 +237,12 @@ pub fn RenderState::update(
 fn RenderState::snapshot_all_rows(
   self : RenderState,
   terminal : StreamTerminal,
-  rows : @size.CellCountInt,
-  columns : @size.CellCountInt,
+  rows : @screen.CellCountInt,
+  columns : @screen.CellCountInt,
 ) -> Unit {
-  let row_states : Array[@page.PageRowState] = []
-  let row_cells : Array[FixedArray[@page.PageCellState]] = []
-  let row_link_ids : Array[FixedArray[@hyperlink.HyperlinkId]?] = []
+  let row_states : Array[@screen.PageRowState] = []
+  let row_cells : Array[FixedArray[@screen.PageCellState]] = []
+  let row_link_ids : Array[FixedArray[@screen.HyperlinkId]?] = []
   let mut row_idx = 0
   while row_idx < rows.to_int() {
     let snapshot = snapshot_render_row(terminal, row_idx.to_uint16()).with_dirty(
@@ -265,8 +265,8 @@ fn RenderState::snapshot_all_rows(
 fn RenderState::update_changed_rows(
   self : RenderState,
   terminal : StreamTerminal,
-  rows : @size.CellCountInt,
-  columns : @size.CellCountInt,
+  rows : @screen.CellCountInt,
+  columns : @screen.CellCountInt,
 ) -> Bool {
   let mut any_row_dirty = false
   let mut row_idx = 0
@@ -294,15 +294,15 @@ fn RenderState::update_changed_rows(
 ///|
 fn resolve_viewport_origin(
   terminal : StreamTerminal,
-  rows : @size.CellCountInt,
-  columns : @size.CellCountInt,
-) -> @point.Coordinate? {
+  rows : @screen.CellCountInt,
+  columns : @screen.CellCountInt,
+) -> @screen.Coordinate? {
   if rows == 0 || columns == 0 {
     None
   } else {
     terminal
     .bridge()
-    .point_from_point(Viewport(@point.Coordinate::new(0, 0U)), Screen)
+    .point_from_point(Viewport(@screen.Coordinate::new(0, 0U)), Screen)
   }
 }
 
@@ -337,9 +337,9 @@ fn resolved_render_foreground(
 ///|
 fn resolve_cursor_viewport(
   terminal : StreamTerminal,
-) -> (@point.Coordinate?, Bool) {
-  let cursor_point = @point.Point::Active(
-    @point.Coordinate::new(terminal.cursor_x(), terminal.cursor_y().to_uint()),
+) -> (@screen.Coordinate?, Bool) {
+  let cursor_point = @screen.Point::Active(
+    @screen.Coordinate::new(terminal.cursor_x(), terminal.cursor_y().to_uint()),
   )
   let state = terminal.bridge()
   match state.point_from_point(cursor_point, Viewport) {
@@ -357,8 +357,8 @@ fn resolve_cursor_viewport(
 ///|
 fn render_row_storage_matches(
   state : RenderState,
-  rows : @size.CellCountInt,
-  columns : @size.CellCountInt,
+  rows : @screen.CellCountInt,
+  columns : @screen.CellCountInt,
 ) -> Bool {
   if state.row_states.length() != rows.to_int() ||
     state.row_cells.length() != rows.to_int() {
@@ -378,30 +378,30 @@ fn render_row_storage_matches(
 ///|
 fn snapshot_render_row(
   terminal : StreamTerminal,
-  row : @size.CellCountInt,
-) -> @page.PageRowState {
+  row : @screen.CellCountInt,
+) -> @screen.PageRowState {
   match terminal.screen_row_snapshot(row) {
     Some(snapshot) => snapshot
-    None => @page.PageRowState::new()
+    None => @screen.PageRowState::new()
   }
 }
 
 ///|
 fn snapshot_render_cells(
   terminal : StreamTerminal,
-  row : @size.CellCountInt,
-  columns : @size.CellCountInt,
-) -> FixedArray[@page.PageCellState] {
+  row : @screen.CellCountInt,
+  columns : @screen.CellCountInt,
+) -> FixedArray[@screen.PageCellState] {
   let width = columns.to_int()
-  let result : FixedArray[@page.PageCellState] = FixedArray::make(
+  let result : FixedArray[@screen.PageCellState] = FixedArray::make(
     width,
-    @page.PageCellState::new(),
+    @screen.PageCellState::new(),
   )
   for col_idx in 0..<width {
     let col = col_idx.to_uint16()
     result[col_idx] = match terminal.screen_cell_snapshot(row, col) {
       Some(snapshot) => snapshot
-      None => @page.PageCellState::new()
+      None => @screen.PageCellState::new()
     }
   }
   result
@@ -410,20 +410,20 @@ fn snapshot_render_cells(
 ///|
 fn snapshot_render_link_ids(
   terminal : StreamTerminal,
-  row : @size.CellCountInt,
-  cells : FixedArray[@page.PageCellState],
-) -> FixedArray[@hyperlink.HyperlinkId]? {
+  row : @screen.CellCountInt,
+  cells : FixedArray[@screen.PageCellState],
+) -> FixedArray[@screen.HyperlinkId]? {
   // Only a row that actually holds a hyperlinked cell allocates an id array; the
   // common linkless row stays `None`. The id is fetched solely for cells whose
   // presence bit is set (read off the already-snapshotted `cells`), so a
   // link-free frame does no extra lookups.
-  let mut links : FixedArray[@hyperlink.HyperlinkId]? = None
+  let mut links : FixedArray[@screen.HyperlinkId]? = None
   for col_idx in 0..<cells.length() {
     if cells[col_idx].has_hyperlink() {
       let arr = match links {
         Some(arr) => arr
         None => {
-          let arr = FixedArray::make(cells.length(), @hyperlink.no_hyperlink_id)
+          let arr = FixedArray::make(cells.length(), @screen.no_hyperlink_id)
           links = Some(arr)
           arr
         }
@@ -439,8 +439,8 @@ fn snapshot_render_link_ids(
 
 ///|
 fn render_link_ids_equal(
-  left : FixedArray[@hyperlink.HyperlinkId]?,
-  right : FixedArray[@hyperlink.HyperlinkId]?,
+  left : FixedArray[@screen.HyperlinkId]?,
+  right : FixedArray[@screen.HyperlinkId]?,
 ) -> Bool {
   match (left, right) {
     (None, None) => true
@@ -465,8 +465,8 @@ fn render_link_ids_equal(
 
 ///|
 fn render_row_snapshot_equals(
-  left : @page.PageRowState,
-  right : @page.PageRowState,
+  left : @screen.PageRowState,
+  right : @screen.PageRowState,
 ) -> Bool {
   // Compare every flag *except* `dirty`, which tracks render bookkeeping rather
   // than content.
@@ -475,8 +475,8 @@ fn render_row_snapshot_equals(
 
 ///|
 fn render_row_cells_equal(
-  left : FixedArray[@page.PageCellState],
-  right : FixedArray[@page.PageCellState],
+  left : FixedArray[@screen.PageCellState],
+  right : FixedArray[@screen.PageCellState],
 ) -> Bool {
   if left.length() != right.length() {
     return false
@@ -493,7 +493,7 @@ fn render_row_cells_equal(
 }
 
 ///|
-fn render_row_at(state : RenderState, row_idx : Int32) -> @page.PageRowState? {
+fn render_row_at(state : RenderState, row_idx : Int32) -> @screen.PageRowState? {
   if row_idx < 0 || row_idx >= state.row_states.length() {
     None
   } else {
@@ -529,7 +529,7 @@ fn render_cell_at(
   state : RenderState,
   row_idx : Int32,
   col_idx : Int32,
-) -> @page.PageCellState? {
+) -> @screen.PageCellState? {
   if row_idx < 0 || row_idx >= state.row_cells.length() {
     return None
   }
@@ -548,13 +548,13 @@ fn render_cell_hyperlink_at(
   state : RenderState,
   row_idx : Int32,
   col_idx : Int32,
-) -> @hyperlink.CellHyperlink? {
+) -> @screen.CellHyperlink? {
   match render_cell_at(state, row_idx, col_idx) {
     Some(cell) =>
       if cell.has_hyperlink() {
         let id = match state.row_link_ids[row_idx] {
           Some(links) => links[col_idx]
-          None => @hyperlink.no_hyperlink_id
+          None => @screen.no_hyperlink_id
         }
         state.hyperlink_table.get(id)
       } else {
@@ -598,7 +598,7 @@ fn render_cell_foreground_color_at(
 
 ///|
 fn render_cell_background_color(
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
   palette : Array[@color.RGB],
 ) -> @color.RGB? {
   // Every cell keeps its background in the style now (no separate background
@@ -608,7 +608,7 @@ fn render_cell_background_color(
 
 ///|
 fn render_cell_foreground_color(
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
   palette : Array[@color.RGB],
 ) -> @color.RGB? {
   style.fg_rgb(palette)

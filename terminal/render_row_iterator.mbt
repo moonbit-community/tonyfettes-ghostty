@@ -28,7 +28,7 @@ pub fn RenderRowIterator::next(self : RenderRowIterator) -> Bool {
 }
 
 ///|
-pub fn RenderRowIterator::y(self : RenderRowIterator) -> @size.CellCountInt? {
+pub fn RenderRowIterator::y(self : RenderRowIterator) -> @screen.CellCountInt? {
   if self.y < 0 || self.y >= self.state.row_states.length() {
     None
   } else {
@@ -37,7 +37,9 @@ pub fn RenderRowIterator::y(self : RenderRowIterator) -> @size.CellCountInt? {
 }
 
 ///|
-pub fn RenderRowIterator::row(self : RenderRowIterator) -> @page.PageRowState? {
+pub fn RenderRowIterator::row(
+  self : RenderRowIterator,
+) -> @screen.PageRowState? {
   render_row_at(self.state, self.y)
 }
 
@@ -79,7 +81,7 @@ pub fn RenderRowCells::next(self : RenderRowCells) -> Bool {
 ///|
 pub fn RenderRowCells::select(
   self : RenderRowCells,
-  x : @size.CellCountInt,
+  x : @screen.CellCountInt,
 ) -> Bool {
   let x_idx = x.to_int()
   if self.row < 0 ||
@@ -94,7 +96,7 @@ pub fn RenderRowCells::select(
 }
 
 ///|
-pub fn RenderRowCells::x(self : RenderRowCells) -> @size.CellCountInt? {
+pub fn RenderRowCells::x(self : RenderRowCells) -> @screen.CellCountInt? {
   if self.row < 0 ||
     self.row >= self.state.row_cells.length() ||
     self.x < 0 ||
@@ -106,14 +108,14 @@ pub fn RenderRowCells::x(self : RenderRowCells) -> @size.CellCountInt? {
 }
 
 ///|
-pub fn RenderRowCells::cell(self : RenderRowCells) -> @page.PageCellState? {
+pub fn RenderRowCells::cell(self : RenderRowCells) -> @screen.PageCellState? {
   render_cell_at(self.state, self.row, self.x)
 }
 
 ///|
 // The resolved style of the current cell, via the render state's style table.
 // Cells store only a `StyleId`, so style reads go through the table here.
-pub fn RenderRowCells::cell_style(self : RenderRowCells) -> @style.CellStyle? {
+pub fn RenderRowCells::cell_style(self : RenderRowCells) -> @screen.CellStyle? {
   match render_cell_at(self.state, self.row, self.x) {
     Some(cell) => Some(self.state.style_table.get(cell.style_id()))
     None => None
@@ -139,7 +141,7 @@ pub fn RenderRowCells::cell_grapheme_codepoints(
 // resolves from the snapshot alone (no live-terminal access), like `cell_style`.
 pub fn RenderRowCells::cell_hyperlink(
   self : RenderRowCells,
-) -> @hyperlink.CellHyperlink? {
+) -> @screen.CellHyperlink? {
   render_cell_hyperlink_at(self.state, self.row, self.x)
 }
 

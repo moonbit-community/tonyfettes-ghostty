@@ -1,7 +1,7 @@
 ///|
 fn StreamTerminalBridgeState::apply(
   self : StreamTerminalBridgeState,
-  action : @stream.StreamAction,
+  action : @vt.StreamAction,
 ) -> Bool {
   match action {
     StreamPrint(codepoint) => {

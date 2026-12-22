@@ -1,10 +1,10 @@
 ///|
 fn new_terminal(
-  cols : @size.CellCountInt,
-  rows : @size.CellCountInt,
+  cols : @screen.CellCountInt,
+  rows : @screen.CellCountInt,
 ) -> StreamTerminal {
   let term = StreamTerminal::new(size=fn() {
-    Some(@size_report.Size::new(rows, cols, 0U, 0U))
+    Some(@vt.Size::new(rows, cols, 0U, 0U))
   })
   ignore(term.resize(cols, rows, 0U, 0U))
   term
@@ -18,8 +18,8 @@ fn plain_format(term : StreamTerminal) -> Bytes {
 ///|
 fn cell_codepoint(
   term : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
 ) -> UInt32 {
   term.screen_cell_snapshot(row, col).unwrap().codepoint()
 }
@@ -27,9 +27,9 @@ fn cell_codepoint(
 ///|
 fn cell_wide(
   term : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellWide {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellWide {
   term.screen_cell_snapshot(row, col).unwrap().wide()
 }
 

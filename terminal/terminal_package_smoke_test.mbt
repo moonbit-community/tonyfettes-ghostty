@@ -97,8 +97,8 @@ test "terminal package smoke/terminal render formatter and graphics surface" {
 
   let selection = terminal
     .selection(
-      Active(@point.Coordinate::new(1, 0U)),
-      Active(@point.Coordinate::new(1, 1U)),
+      Active(@screen.Coordinate::new(1, 0U)),
+      Active(@screen.Coordinate::new(1, 1U)),
       true,
     )
     .unwrap()
@@ -157,9 +157,9 @@ test "terminal package smoke/terminal render formatter and graphics surface" {
 
 ///|
 test "terminal package smoke/input helpers and encoders" {
-  guard @focus.FocusEvent::Gained.encode() == b"\x1B[I" &&
-    @paste.paste_is_safe(b"abc") &&
-    @paste.PasteOptions::new(true).encode(b"abc") == b"\x1B[200~abc\x1B[201~" else {
+  guard @input.FocusEvent::Gained.encode() == b"\x1B[I" &&
+    @input.paste_is_safe(b"abc") &&
+    @input.PasteOptions::new(true).encode(b"abc") == b"\x1B[200~abc\x1B[201~" else {
     fail("expected focus and paste helper smoke path")
   }
 
@@ -168,17 +168,17 @@ test "terminal package smoke/input helpers and encoders" {
   terminal.mode_set(MouseEventAny, true)
   terminal.mode_set(MouseFormatSgr, true)
 
-  let key_encoder = @key_encoder.KeyEncoder::new()
+  let key_encoder = @input.KeyEncoder::new()
   terminal.sync_key_encoder(key_encoder)
   guard key_encoder.cursor_key_application() &&
     key_encoder.encode(package_smoke_key_event(KeyC, utf8=b"c")) == b"c" else {
     fail("expected key encoder package smoke path")
   }
 
-  let mouse_encoder = @mouse_encoder.MouseEncoder::new()
+  let mouse_encoder = @input.MouseEncoder::new()
   terminal.sync_mouse_encoder(mouse_encoder)
   mouse_encoder.set_size(
-    @mouse_encoder.MouseEncoderSize::new(80U, 24U, 8U, 16U).unwrap(),
+    @input.MouseEncoderSize::new(80U, 24U, 8U, 16U).unwrap(),
   )
   let mouse_bytes = mouse_encoder.encode(
     package_smoke_mouse_event(Press, Some(Left), 0.0F, 0.0F),

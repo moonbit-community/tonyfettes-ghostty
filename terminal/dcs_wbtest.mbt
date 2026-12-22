@@ -62,7 +62,7 @@ fn DcsHandler::deinit(self : DcsHandler) -> Unit {
 }
 
 ///|
-fn DcsHandler::hook(self : DcsHandler, dcs : @parser.Dcs) -> DcsCommand? {
+fn DcsHandler::hook(self : DcsHandler, dcs : @vt.Dcs) -> DcsCommand? {
   guard self.state == Inactive else {
     abort("DCS hook requires inactive state")
   }
@@ -120,7 +120,7 @@ fn DcsHandler::discard(self : DcsHandler) -> Unit {
 }
 
 ///|
-fn DcsHandler::try_hook(_self : DcsHandler, dcs : @parser.Dcs) -> HookResult? {
+fn DcsHandler::try_hook(_self : DcsHandler, dcs : @vt.Dcs) -> HookResult? {
   match dcs.intermediates.length() {
     0 =>
       match dcs.final_byte {
@@ -210,7 +210,7 @@ fn to_upper_ascii(value : Byte) -> Byte {
 }
 
 ///|
-fn make_plain_dcs(final_byte : Byte) -> @parser.Dcs {
+fn make_plain_dcs(final_byte : Byte) -> @vt.Dcs {
   let intermediates : Array[Byte] = []
   let params : Array[UInt16] = []
   { intermediates, params, final_byte, }
@@ -220,7 +220,7 @@ fn make_plain_dcs(final_byte : Byte) -> @parser.Dcs {
 fn make_intermediate_dcs(
   intermediates : ArrayView[Byte],
   final_byte : Byte,
-) -> @parser.Dcs {
+) -> @vt.Dcs {
   let params : Array[UInt16] = []
   { intermediates, params, final_byte, }
 }

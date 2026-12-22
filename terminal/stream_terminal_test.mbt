@@ -46,16 +46,16 @@ fn expect_stream_write(
 ///|
 fn expect_terminal_cell(
   terminal : @terminal.StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellState {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellState {
   terminal.screen_cell_snapshot(row, col).unwrap()
 }
 
 ///|
 fn expect_row_text(
   terminal : @terminal.StreamTerminal,
-  row : @size.CellCountInt,
+  row : @screen.CellCountInt,
   expected : Bytes,
 ) -> Unit raise {
   for index in 0..<expected.length() {
@@ -100,10 +100,10 @@ test "stream terminal/applies bytes across split escape writes" {
 ///|
 test "stream terminal/routes query replies and callbacks" {
   let recorder = StreamTerminalEffectsRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
-    @device.SecondaryDeviceAttributes::new(Vt420, 100, 7),
-    @device.TertiaryDeviceAttributes::new(9U),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
+    @vt.SecondaryDeviceAttributes::new(Vt420, 100, 7),
+    @vt.TertiaryDeviceAttributes::new(9U),
   )
   let terminal = @terminal.StreamTerminal::new(
     write_pty=fn(data) { recorder.write_pty(data) },
@@ -111,7 +111,7 @@ test "stream terminal/routes query replies and callbacks" {
     color_scheme=fn() { Some(Light) },
     device_attributes=fn() { Some(attributes) },
     enquiry=fn() { b"ghostty" },
-    size=fn() { Some(@size_report.Size::new(24, 80, 9, 18)) },
+    size=fn() { Some(@vt.Size::new(24, 80, 9, 18)) },
     title_changed=fn() { recorder.title_changed() },
     xtversion=fn() { "ghostty 1.2.3" },
   )

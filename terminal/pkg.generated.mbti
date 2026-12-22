@@ -3,22 +3,10 @@ package "tonyfettes/ghostty/terminal"
 
 import {
   "moonbitlang/core/debug",
-  "tonyfettes/ghostty/terminal/ansi",
   "tonyfettes/ghostty/terminal/color",
-  "tonyfettes/ghostty/terminal/cursor",
-  "tonyfettes/ghostty/terminal/device",
-  "tonyfettes/ghostty/terminal/hyperlink",
-  "tonyfettes/ghostty/terminal/key_encoder",
-  "tonyfettes/ghostty/terminal/mode",
-  "tonyfettes/ghostty/terminal/mouse_encoder",
-  "tonyfettes/ghostty/terminal/page",
-  "tonyfettes/ghostty/terminal/pagelist",
-  "tonyfettes/ghostty/terminal/point",
-  "tonyfettes/ghostty/terminal/result_code",
-  "tonyfettes/ghostty/terminal/selection",
-  "tonyfettes/ghostty/terminal/size_report",
-  "tonyfettes/ghostty/terminal/stream",
-  "tonyfettes/ghostty/terminal/style",
+  "tonyfettes/ghostty/terminal/input",
+  "tonyfettes/ghostty/terminal/screen",
+  "tonyfettes/ghostty/terminal/vt",
 }
 
 // Values
@@ -71,7 +59,7 @@ pub fn Formatter::format(Self) -> Bytes
 pub fn Formatter::new_terminal(StreamTerminal, FormatterOptions) -> Self
 
 type FormatterOptions
-pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : @selection.Selection?, extra? : FormatterTerminalExtra) -> Self
+pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : @screen.Selection?, extra? : FormatterTerminalExtra) -> Self
 
 #derive(Eq, @debug.Debug)
 type FormatterScreenExtra
@@ -120,14 +108,14 @@ pub fn KittyImage::width(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 type KittyKeyboardState
-pub fn KittyKeyboardState::current(Self) -> @stream.KittyKeyboardFlags
+pub fn KittyKeyboardState::current(Self) -> @vt.KittyKeyboardFlags
 pub fn KittyKeyboardState::new() -> Self
 pub fn KittyKeyboardState::pop(Self, UInt16) -> Unit
-pub fn KittyKeyboardState::push(Self, @stream.KittyKeyboardFlags) -> Unit
+pub fn KittyKeyboardState::push(Self, @vt.KittyKeyboardFlags) -> Unit
 pub fn KittyKeyboardState::reset(Self) -> Unit
-pub fn KittyKeyboardState::set(Self, @stream.KittyKeyboardFlags) -> Unit
-pub fn KittyKeyboardState::set_not(Self, @stream.KittyKeyboardFlags) -> Unit
-pub fn KittyKeyboardState::set_or(Self, @stream.KittyKeyboardFlags) -> Unit
+pub fn KittyKeyboardState::set(Self, @vt.KittyKeyboardFlags) -> Unit
+pub fn KittyKeyboardState::set_not(Self, @vt.KittyKeyboardFlags) -> Unit
+pub fn KittyKeyboardState::set_or(Self, @vt.KittyKeyboardFlags) -> Unit
 
 type KittyPlacement
 pub fn KittyPlacement::columns(Self) -> UInt32
@@ -137,7 +125,7 @@ pub fn KittyPlacement::image_id(Self) -> UInt32
 pub fn KittyPlacement::is_virtual(Self) -> Bool
 pub fn KittyPlacement::pixel_size(Self) -> KittyPlacementPixelSize
 pub fn KittyPlacement::placement_id(Self) -> UInt32
-pub fn KittyPlacement::rect(Self) -> @selection.Selection?
+pub fn KittyPlacement::rect(Self) -> @screen.Selection?
 pub fn KittyPlacement::render_info(Self) -> KittyPlacementRenderInfo
 pub fn KittyPlacement::rows(Self) -> UInt32
 pub fn KittyPlacement::source_height(Self) -> UInt32
@@ -207,10 +195,10 @@ pub(all) enum RenderDirty {
 
 type RenderRowCells
 pub fn RenderRowCells::background_color(Self) -> @color.RGB?
-pub fn RenderRowCells::cell(Self) -> @page.PageCellState?
+pub fn RenderRowCells::cell(Self) -> @screen.PageCellState?
 pub fn RenderRowCells::cell_grapheme_codepoints(Self) -> ReadOnlyArray[UInt32]
-pub fn RenderRowCells::cell_hyperlink(Self) -> @hyperlink.CellHyperlink?
-pub fn RenderRowCells::cell_style(Self) -> @style.CellStyle?
+pub fn RenderRowCells::cell_hyperlink(Self) -> @screen.CellHyperlink?
+pub fn RenderRowCells::cell_style(Self) -> @screen.CellStyle?
 pub fn RenderRowCells::foreground_color(Self) -> @color.RGB?
 pub fn RenderRowCells::next(Self) -> Bool
 pub fn RenderRowCells::select(Self, UInt16) -> Bool
@@ -220,7 +208,7 @@ type RenderRowIterator
 pub fn RenderRowIterator::cells(Self) -> RenderRowCells?
 pub fn RenderRowIterator::dirty(Self) -> Bool?
 pub fn RenderRowIterator::next(Self) -> Bool
-pub fn RenderRowIterator::row(Self) -> @page.PageRowState?
+pub fn RenderRowIterator::row(Self) -> @screen.PageRowState?
 pub fn RenderRowIterator::set_dirty(Self, Bool) -> Bool
 pub fn RenderRowIterator::y(Self) -> UInt16?
 
@@ -230,10 +218,10 @@ pub fn RenderState::columns(Self) -> UInt16
 pub fn RenderState::cursor_blinking(Self) -> Bool
 pub fn RenderState::cursor_color(Self) -> @color.RGB?
 pub fn RenderState::cursor_password_input(Self) -> Bool
-pub fn RenderState::cursor_viewport(Self) -> @point.Coordinate?
+pub fn RenderState::cursor_viewport(Self) -> @screen.Coordinate?
 pub fn RenderState::cursor_viewport_wide_tail(Self) -> Bool
 pub fn RenderState::cursor_visible(Self) -> Bool
-pub fn RenderState::cursor_visual_style(Self) -> @cursor.CursorVisualStyle
+pub fn RenderState::cursor_visual_style(Self) -> @screen.CursorVisualStyle
 pub fn RenderState::dirty(Self) -> RenderDirty
 pub fn RenderState::foreground_color(Self) -> @color.RGB
 pub fn RenderState::format_vt_framebuffer(Self) -> Bytes
@@ -245,7 +233,7 @@ pub fn RenderState::set_dirty(Self, RenderDirty) -> Unit
 pub fn RenderState::update(Self, StreamTerminal) -> Unit
 
 type StreamTerminal
-pub fn StreamTerminal::active_screen(Self) -> @pagelist.TerminalScreen
+pub fn StreamTerminal::active_screen(Self) -> @screen.TerminalScreen
 pub fn StreamTerminal::background_color(Self) -> @color.RGB?
 pub fn StreamTerminal::clear_bell(Self) -> Unit
 pub fn StreamTerminal::clear_color_scheme(Self) -> Unit
@@ -264,7 +252,7 @@ pub fn StreamTerminal::cursor_pending_wrap(Self) -> Bool
 pub fn StreamTerminal::cursor_right_margin(Self) -> UInt16
 pub fn StreamTerminal::cursor_top_margin(Self) -> UInt16
 pub fn StreamTerminal::cursor_visible(Self) -> Bool
-pub fn StreamTerminal::cursor_visual_style(Self) -> @cursor.CursorVisualStyle
+pub fn StreamTerminal::cursor_visual_style(Self) -> @screen.CursorVisualStyle
 pub fn StreamTerminal::cursor_x(Self) -> UInt16
 pub fn StreamTerminal::cursor_y(Self) -> UInt16
 pub fn StreamTerminal::default_background_color(Self) -> @color.RGB?
@@ -275,54 +263,54 @@ pub fn StreamTerminal::deinit(Self) -> Unit
 pub fn StreamTerminal::foreground_color(Self) -> @color.RGB?
 pub fn StreamTerminal::height_px(Self) -> UInt32
 pub fn StreamTerminal::kitty_graphics(Self) -> KittyGraphics
-pub fn StreamTerminal::kitty_keyboard_flags(Self) -> @stream.KittyKeyboardFlags
-pub fn StreamTerminal::mode_get(Self, @mode.Mode) -> Bool
-pub fn StreamTerminal::mode_set(Self, @mode.Mode, Bool) -> Unit
+pub fn StreamTerminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
+pub fn StreamTerminal::mode_get(Self, @vt.Mode) -> Bool
+pub fn StreamTerminal::mode_set(Self, @vt.Mode, Bool) -> Unit
 pub fn StreamTerminal::mouse_tracking(Self) -> Bool
-pub fn StreamTerminal::new(write_pty? : (Bytes) -> Unit, bell? : () -> Unit, color_scheme? : () -> @device.ColorScheme?, device_attributes? : () -> @device.DeviceAttributes?, enquiry? : () -> Bytes, size? : () -> @size_report.Size?, title_changed? : () -> Unit, xtversion? : () -> String) -> Self
+pub fn StreamTerminal::new(write_pty? : (Bytes) -> Unit, bell? : () -> Unit, color_scheme? : () -> @vt.ColorScheme?, device_attributes? : () -> @vt.DeviceAttributes?, enquiry? : () -> Bytes, size? : () -> @vt.Size?, title_changed? : () -> Unit, xtversion? : () -> String) -> Self
 pub fn StreamTerminal::next(Self, Byte) -> Unit
 pub fn StreamTerminal::next_slice(Self, Bytes) -> Unit
 pub fn StreamTerminal::palette(Self) -> Array[@color.RGB]
 pub fn StreamTerminal::palette_dirty(Self) -> Bool
-pub fn StreamTerminal::pin(Self, @point.Point) -> @pagelist.Pin?
-pub fn StreamTerminal::point_from_pin(Self, @pagelist.Pin, @point.Tag) -> @point.Coordinate?
+pub fn StreamTerminal::pin(Self, @screen.Point) -> @screen.Pin?
+pub fn StreamTerminal::point_from_pin(Self, @screen.Pin, @screen.Tag) -> @screen.Coordinate?
 pub fn StreamTerminal::pwd(Self) -> String?
 pub fn StreamTerminal::reset(Self) -> Unit
-pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> @result_code.TerminalResultCode
+pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> @vt.TerminalResultCode
 pub fn StreamTerminal::rows(Self) -> UInt16
 pub fn StreamTerminal::screen_cell_grapheme_codepoints_snapshot(Self, UInt16, UInt16) -> ReadOnlyArray[UInt32]
-pub fn StreamTerminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @hyperlink.CellHyperlink?
-pub fn StreamTerminal::screen_cell_snapshot(Self, UInt16, UInt16) -> @page.PageCellState?
-pub fn StreamTerminal::screen_cell_style_snapshot(Self, UInt16, UInt16) -> @style.CellStyle?
-pub fn StreamTerminal::screen_row_snapshot(Self, UInt16) -> @page.PageRowState?
+pub fn StreamTerminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @screen.CellHyperlink?
+pub fn StreamTerminal::screen_cell_snapshot(Self, UInt16, UInt16) -> @screen.PageCellState?
+pub fn StreamTerminal::screen_cell_style_snapshot(Self, UInt16, UInt16) -> @screen.CellStyle?
+pub fn StreamTerminal::screen_row_snapshot(Self, UInt16) -> @screen.PageRowState?
 pub fn StreamTerminal::scroll_viewport_bottom(Self) -> Unit
 pub fn StreamTerminal::scroll_viewport_delta(Self, Int32) -> Unit
 pub fn StreamTerminal::scroll_viewport_top(Self) -> Unit
 pub fn StreamTerminal::scrollback_rows(Self) -> UInt32
-pub fn StreamTerminal::scrollbar(Self) -> @pagelist.TerminalScrollbar
-pub fn StreamTerminal::selection(Self, @point.Point, @point.Point, Bool) -> @selection.Selection?
+pub fn StreamTerminal::scrollbar(Self) -> @screen.TerminalScrollbar
+pub fn StreamTerminal::selection(Self, @screen.Point, @screen.Point, Bool) -> @screen.Selection?
 pub fn StreamTerminal::semantic_prompt_row_range(Self, UInt16) -> (UInt16, UInt16)?
 pub fn StreamTerminal::set_bell(Self, () -> Unit) -> Unit
-pub fn StreamTerminal::set_color_scheme(Self, () -> @device.ColorScheme?) -> Unit
+pub fn StreamTerminal::set_color_scheme(Self, () -> @vt.ColorScheme?) -> Unit
 pub fn StreamTerminal::set_default_background_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_cursor_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_foreground_color(Self, @color.RGB?) -> Unit
-pub fn StreamTerminal::set_default_palette(Self, Array[@color.RGB]?) -> @result_code.TerminalResultCode
-pub fn StreamTerminal::set_device_attributes(Self, () -> @device.DeviceAttributes?) -> Unit
+pub fn StreamTerminal::set_default_palette(Self, Array[@color.RGB]?) -> @vt.TerminalResultCode
+pub fn StreamTerminal::set_device_attributes(Self, () -> @vt.DeviceAttributes?) -> Unit
 pub fn StreamTerminal::set_enquiry(Self, () -> Bytes) -> Unit
 pub fn StreamTerminal::set_pwd(Self, String) -> Unit
-pub fn StreamTerminal::set_size(Self, () -> @size_report.Size?) -> Unit
+pub fn StreamTerminal::set_size(Self, () -> @vt.Size?) -> Unit
 pub fn StreamTerminal::set_title(Self, String) -> Unit
 pub fn StreamTerminal::set_title_changed(Self, () -> Unit) -> Unit
 pub fn StreamTerminal::set_write_pty(Self, (Bytes) -> Unit) -> Unit
 pub fn StreamTerminal::set_xtversion(Self, () -> String) -> Unit
-pub fn StreamTerminal::sync_key_encoder(Self, @key_encoder.KeyEncoder) -> Unit
-pub fn StreamTerminal::sync_mouse_encoder(Self, @mouse_encoder.MouseEncoder) -> Unit
+pub fn StreamTerminal::sync_key_encoder(Self, @input.KeyEncoder) -> Unit
+pub fn StreamTerminal::sync_mouse_encoder(Self, @input.MouseEncoder) -> Unit
 pub fn StreamTerminal::take_scrollback_cleared(Self) -> Bool
 pub fn StreamTerminal::title(Self) -> String?
 pub fn StreamTerminal::total_rows(Self) -> UInt32
-pub fn StreamTerminal::untrack_pin(Self, @pagelist.Pin) -> Unit
-pub fn StreamTerminal::untrack_selection(Self, @selection.Selection) -> Unit
+pub fn StreamTerminal::untrack_pin(Self, @screen.Pin) -> Unit
+pub fn StreamTerminal::untrack_selection(Self, @screen.Selection) -> Unit
 pub fn StreamTerminal::width_px(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
@@ -342,7 +330,7 @@ pub(all) enum SystemLogLevel {
 
 #derive(Eq, @debug.Debug)
 type TerminalInputFlags
-pub fn TerminalInputFlags::apply_modify_key_format(Self, @ansi.ModifyKeyFormat) -> Unit
+pub fn TerminalInputFlags::apply_modify_key_format(Self, @vt.ModifyKeyFormat) -> Unit
 pub fn TerminalInputFlags::full_reset(Self) -> Unit
 pub fn TerminalInputFlags::modify_other_keys_2(Self) -> Bool
 pub fn TerminalInputFlags::mouse_shift_capture(Self) -> Bool?
@@ -364,6 +352,6 @@ pub(all) enum TerminalSurfaceTypeMapping {
 }
 
 // Type aliases
-pub using @selection {type Selection}
+pub using @screen {type Selection}
 
 // Traits

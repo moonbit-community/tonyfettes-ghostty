@@ -82,13 +82,13 @@ struct KittyPlacementRenderInfo {
 ///|
 struct KittyGraphics {
   bridge : StreamTerminalBridgeState
-  screen : @pagelist.TerminalScreen
+  screen : @screen.TerminalScreen
 }
 
 ///|
 struct KittyPlacement {
   bridge : StreamTerminalBridgeState
-  screen : @pagelist.TerminalScreen
+  screen : @screen.TerminalScreen
   image_snapshot : KittyImage
   placement : KittyGraphicsPlacement
 }
@@ -302,7 +302,7 @@ pub fn KittyPlacement::rect(self : KittyPlacement) -> Selection? {
     scrollback.pin(
       grid,
       Screen(
-        @point.Coordinate::new(end_x.to_uint16(), end_y.reinterpret_as_uint()),
+        @screen.Coordinate::new(end_x.to_uint16(), end_y.reinterpret_as_uint()),
       ),
     ) {
     Some(value) => value
@@ -589,12 +589,12 @@ fn kitty_graphics_owner_state(owner : KittyGraphics) -> KittyGraphicsState {
 }
 
 ///|
-fn kitty_placement_grid(placement : KittyPlacement) -> @grid.ScreenGridState {
+fn kitty_placement_grid(placement : KittyPlacement) -> @screen.ScreenGridState {
   placement.bridge.screen_storage(placement.screen).grid
 }
 
 ///|
-fn kitty_placement_scrollback(placement : KittyPlacement) -> @pagelist.PageList {
+fn kitty_placement_scrollback(placement : KittyPlacement) -> @screen.PageList {
   placement.bridge.screen_storage(placement.screen).scrollback
 }
 
