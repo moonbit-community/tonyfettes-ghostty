@@ -262,8 +262,12 @@ pub fn Terminal::set_default_palette(
   self : Terminal,
   palette : Array[@color.RGB]?,
 ) -> Bool {
-  if !self.colors.set_default_palette(palette) {
-    return false
+  match palette {
+    Some(value) =>
+      self.colors.set_default_palette(value) catch {
+        _ => return false
+      }
+    None => self.colors.reset_default_palette()
   }
   self.palette_dirty = true
   true

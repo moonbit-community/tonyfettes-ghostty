@@ -5,6 +5,29 @@ pub suberror ColorParseError {
 }
 
 ///|
+pub impl Show for ColorParseError with fn output(self, logger) {
+  match self {
+    InvalidFormat => logger.write_string("invalid color format")
+  }
+}
+
+///|
+#derive(Eq, Debug)
+pub suberror PaletteError {
+  InvalidLength(expected~ : Int32, actual~ : Int32)
+}
+
+///|
+pub impl Show for PaletteError with fn output(self, logger) {
+  match self {
+    InvalidLength(expected~, actual~) =>
+      logger.write_string(
+        "invalid palette length: expected \{expected}, got \{actual}",
+      )
+  }
+}
+
+///|
 /// A 24-bit RGB color packed into a single `UInt`: bits 16-23 = r, 8-15 = g,
 /// 0-7 = b. Abstract (constructor-only): build with `RGB::new`, read via
 /// `r`/`g`/`b`. The newtype is a transparent scalar, so it stays unboxed and
@@ -440,23 +463,18 @@ pub fn default_palette() -> Array[RGB] {
 
 ///|
 #derive(Eq, Debug)
-struct DynamicRGB {
+priv struct DynamicRGB {
   mut override_ : RGB?
   mut default_ : RGB?
 }
 
 ///|
-pub fn DynamicRGB::unset() -> DynamicRGB {
+fn DynamicRGB::unset() -> DynamicRGB {
   { override_: None, default_: None, }
 }
 
 ///|
-pub fn DynamicRGB::init(default_color : RGB) -> DynamicRGB {
-  { override_: None, default_: Some(default_color), }
-}
-
-///|
-pub fn DynamicRGB::get(self : DynamicRGB) -> RGB? {
+fn DynamicRGB::get(self : DynamicRGB) -> RGB? {
   match self.override_ {
     Some(color) => Some(color)
     None => self.default_
@@ -469,12 +487,12 @@ fn DynamicRGB::default_color(self : DynamicRGB) -> RGB? {
 }
 
 ///|
-pub fn DynamicRGB::set(self : DynamicRGB, color : RGB) -> Unit {
+fn DynamicRGB::set(self : DynamicRGB, color : RGB) -> Unit {
   self.override_ = Some(color)
 }
 
 ///|
-pub fn DynamicRGB::reset(self : DynamicRGB) -> Unit {
+fn DynamicRGB::reset(self : DynamicRGB) -> Unit {
   self.override_ = self.default_
 }
 
@@ -484,56 +502,47 @@ fn DynamicRGB::set_default(self : DynamicRGB, color : RGB?) -> Unit {
 }
 
 ///|
-/// Abstract (no `pub`): the three arrays carry a 256-entry palette invariant
-/// that `color`/`set`/`change_default` rely on when indexing. Callers go
-/// through the constructor + accessor/mutator methods, so keep the storage
-/// sealed rather than letting another package replace an array with the wrong
-/// length.
 #derive(Eq, Debug)
-struct DynamicPalette {
+priv struct DynamicPalette {
   mut current : Array[RGB]
   mut original : Array[RGB]
   mut mask : Array[Bool]
 }
 
 ///|
-pub fn DynamicPalette::new() -> DynamicPalette {
+fn DynamicPalette::new() -> DynamicPalette {
   dynamic_palette_init(default_palette_value())
 }
 
 ///|
-pub fn DynamicPalette::color(self : DynamicPalette, idx : Byte) -> RGB {
+fn DynamicPalette::color(self : DynamicPalette, idx : Byte) -> RGB {
   self.current[idx.to_int()]
 }
 
 ///|
-pub fn DynamicPalette::set(
-  self : DynamicPalette,
-  idx : Byte,
-  color : RGB,
-) -> Unit {
+fn DynamicPalette::set(self : DynamicPalette, idx : Byte, color : RGB) -> Unit {
   let index = idx.to_int()
   self.current[index] = color
   self.mask[index] = true
 }
 
 ///|
-pub fn DynamicPalette::reset(self : DynamicPalette, idx : Byte) -> Unit {
+fn DynamicPalette::reset(self : DynamicPalette, idx : Byte) -> Unit {
   let index = idx.to_int()
   self.current[index] = self.original[index]
   self.mask[index] = false
 }
 
 ///|
-pub fn DynamicPalette::reset_all(self : DynamicPalette) -> Unit {
-  self.current = self.original
+fn DynamicPalette::reset_all(self : DynamicPalette) -> Unit {
+  self.current = clone_palette(self.original)
   self.mask = empty_palette_mask()
 }
 
 ///|
-pub fn DynamicPalette::change_default(
+fn DynamicPalette::change_default(
   self : DynamicPalette,
-  defaults : Array[RGB],
+  defaults : ArrayView[RGB],
 ) -> Unit {
   let defaults_copy = clone_palette(defaults)
   self.original = defaults_copy
@@ -706,31 +715,19 @@ pub fn TerminalColors::reset_palette(self : TerminalColors) -> Unit {
 }
 
 ///|
-pub fn TerminalColors::change_default_palette(
+pub fn TerminalColors::set_default_palette(
   self : TerminalColors,
-  defaults : Array[RGB],
-) -> Unit {
+  defaults : ArrayView[RGB],
+) -> Unit raise PaletteError {
+  guard defaults.length() == PaletteLengthInt else {
+    raise InvalidLength(expected=PaletteLengthInt, actual=defaults.length())
+  }
   self.palette.change_default(defaults)
 }
 
 ///|
-pub fn TerminalColors::set_default_palette(
-  self : TerminalColors,
-  defaults : Array[RGB]?,
-) -> Bool {
-  match defaults {
-    Some(value) => {
-      if value.length() != PaletteLengthInt {
-        return false
-      }
-      self.palette.change_default(value)
-      true
-    }
-    None => {
-      self.palette.change_default(default_palette_value())
-      true
-    }
-  }
+pub fn TerminalColors::reset_default_palette(self : TerminalColors) -> Unit {
+  self.palette.change_default(default_palette_value())
 }
 
 ///|
@@ -774,7 +771,7 @@ fn palette_mask_is_empty(mask : Array[Bool]) -> Bool {
 }
 
 ///|
-fn clone_palette(source : Array[RGB]) -> Array[RGB] {
+fn clone_palette(source : ArrayView[RGB]) -> Array[RGB] {
   let result : Array[RGB] = []
   for color in source {
     result.push(color)
