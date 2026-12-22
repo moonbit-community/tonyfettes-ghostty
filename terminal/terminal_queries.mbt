@@ -217,24 +217,60 @@ let default_xtversion_response : Bytes = encode_xtversion_response(
 )
 
 ///|
-fn Terminal::report_xtversion(self : Terminal) -> Unit {
-  let version_bytes = @utf8.encode(self.host.xtversion)
-  if version_bytes.length() == 0 {
-    self.write_pty(default_xtversion_response)
-    return
+fn build_xtversion_response(xtversion : String) -> Bytes? {
+  if xtversion.is_empty() {
+    return Some(default_xtversion_response)
   }
+  let version_bytes = @utf8.encode(xtversion)
   if version_bytes.length() > MaxXtversionBytes {
-    return
+    return None
   }
-  self.write_pty(encode_xtversion_response(version_bytes))
+  Some(encode_xtversion_response(version_bytes))
+}
+
+///|
+fn Terminal::report_xtversion(self : Terminal) -> Unit {
+  if self.host.xtversion_response is Some(response) {
+    self.write_pty(response)
+  }
 }
 
 ///|
 fn Terminal::report_size(self : Terminal, style : @vt.SizeReportStyle) -> Unit {
   match style {
-    Csi14t => self.write_pty(@vt.encode(Csi14t, self.size()))
-    Csi16t => self.write_pty(@vt.encode(Csi16t, self.size()))
-    Csi18t => self.write_pty(@vt.encode(Csi18t, self.size()))
+    Csi14t => {
+      let response = match self.cached_csi14t {
+        Some(cached) => cached
+        None => {
+          let encoded = @vt.encode(Csi14t, self.size())
+          self.cached_csi14t = Some(encoded)
+          encoded
+        }
+      }
+      self.write_pty(response)
+    }
+    Csi16t => {
+      let response = match self.cached_csi16t {
+        Some(cached) => cached
+        None => {
+          let encoded = @vt.encode(Csi16t, self.size())
+          self.cached_csi16t = Some(encoded)
+          encoded
+        }
+      }
+      self.write_pty(response)
+    }
+    Csi18t => {
+      let response = match self.cached_csi18t {
+        Some(cached) => cached
+        None => {
+          let encoded = @vt.encode(Csi18t, self.size())
+          self.cached_csi18t = Some(encoded)
+          encoded
+        }
+      }
+      self.write_pty(response)
+    }
     Csi21t => {
       let buffer = Buffer()
       buffer.write_bytesview(b"\x1B]l")
@@ -256,8 +292,117 @@ fn Terminal::window_title(self : Terminal, raw_title : String) -> Unit {
 }
 
 ///|
+fn mode_report_index(mode : @vt.Mode) -> Int32 {
+  match mode {
+    DisableKeyboard => 0
+    Insert => 1
+    SendReceiveMode => 2
+    Linefeed => 3
+    CursorKeys => 4
+    Mode132Column => 5
+    SlowScroll => 6
+    ReverseColors => 7
+    Origin => 8
+    Wraparound => 9
+    Autorepeat => 10
+    MouseEventX10 => 11
+    CursorBlinking => 12
+    CursorVisible => 13
+    EnableMode3 => 14
+    ReverseWrap => 15
+    AltScreenLegacy => 16
+    KeypadKeys => 17
+    BackarrowKeyMode => 18
+    EnableLeftAndRightMargin => 19
+    MouseEventNormal => 20
+    MouseEventButton => 21
+    MouseEventAny => 22
+    FocusEvent => 23
+    MouseFormatUtf8 => 24
+    MouseFormatSgr => 25
+    MouseAlternateScroll => 26
+    MouseFormatUrxvt => 27
+    MouseFormatSgrPixels => 28
+    IgnoreKeypadWithNumlock => 29
+    AltEscPrefix => 30
+    AltSendsEscape => 31
+    ReverseWrapExtended => 32
+    AltScreen => 33
+    SaveCursor => 34
+    AltScreenSaveCursorClearEnter => 35
+    BracketedPaste => 36
+    SynchronizedOutput => 37
+    GraphemeCluster => 38
+    ReportColorScheme => 39
+    InBandSizeReports => 40
+  }
+}
+
+///|
+/// Precomputed DECRPM replies for every known `@vt.Mode` in both Reset (even
+/// index) and Set (odd index) states. Built via `@vt.ModeState::get_report` so
+/// the encodings stay guaranteed identical to `Report::encode`, while avoiding
+/// per-query `mode_from_int` re-lookup and `Buffer` allocation.
+let known_mode_reports : FixedArray[Bytes] = {
+  let all_modes : FixedArray[@vt.Mode] = [
+    DisableKeyboard,
+    Insert,
+    SendReceiveMode,
+    Linefeed,
+    CursorKeys,
+    Mode132Column,
+    SlowScroll,
+    ReverseColors,
+    Origin,
+    Wraparound,
+    Autorepeat,
+    MouseEventX10,
+    CursorBlinking,
+    CursorVisible,
+    EnableMode3,
+    ReverseWrap,
+    AltScreenLegacy,
+    KeypadKeys,
+    BackarrowKeyMode,
+    EnableLeftAndRightMargin,
+    MouseEventNormal,
+    MouseEventButton,
+    MouseEventAny,
+    FocusEvent,
+    MouseFormatUtf8,
+    MouseFormatSgr,
+    MouseAlternateScroll,
+    MouseFormatUrxvt,
+    MouseFormatSgrPixels,
+    IgnoreKeypadWithNumlock,
+    AltEscPrefix,
+    AltSendsEscape,
+    ReverseWrapExtended,
+    AltScreen,
+    SaveCursor,
+    AltScreenSaveCursorClearEnter,
+    BracketedPaste,
+    SynchronizedOutput,
+    GraphemeCluster,
+    ReportColorScheme,
+    InBandSizeReports,
+  ]
+  let table = FixedArray::make(all_modes.length() * 2, b"")
+  let base = @vt.ModeState::new()
+  for mode in all_modes {
+    let idx = mode_report_index(mode) * 2
+    let tag = mode.tag()
+    table[idx] = base.set(mode, false).get_report(tag).encode()
+    table[idx + 1] = base.set(mode, true).get_report(tag).encode()
+  }
+  table
+}
+
+///|
 fn Terminal::request_mode(self : Terminal, mode : @vt.Mode) -> Unit {
-  self.send_mode_report(self.modes.get_report(mode.tag()))
+  let idx = mode_report_index(mode) * 2 +
+    (if self.modes.get(mode) { 1 } else { 0 })
+  self.write_pty(known_mode_reports[idx])
 }
 
 ///|
@@ -281,13 +426,14 @@ fn Terminal::query_kitty_keyboard(self : Terminal) -> Unit {
 
 ///|
 fn truncate_utf8(value : String, max_bytes : Int32) -> String {
-  let original = @utf8.encode(value)
-  if original.length() <= max_bytes {
+  // Each UTF-16 code unit encodes to at most 3 UTF-8 bytes (surrogate pairs are
+  // 2 code units -> 4 UTF-8 bytes), so short titles never need scanning or
+  // temporary UTF-8 encoding.
+  if value.length() * 3 <= max_bytes {
     return value
   }
 
-  let out = StringBuilder(capacity=max_bytes)
-  let mut used = 0
+  let mut total = 0
   for char in value {
     let cp = char.to_int()
     let char_bytes = if cp <= 0x7F {
@@ -299,11 +445,29 @@ fn truncate_utf8(value : String, max_bytes : Int32) -> String {
     } else {
       4
     }
-    if used + char_bytes > max_bytes {
-      break
+    if total + char_bytes > max_bytes {
+      let out = StringBuilder(capacity=max_bytes)
+      let mut used = 0
+      for ch in value {
+        let c = ch.to_int()
+        let n = if c <= 0x7F {
+          1
+        } else if c <= 0x7FF {
+          2
+        } else if c <= 0xFFFF {
+          3
+        } else {
+          4
+        }
+        if used + n > max_bytes {
+          break
+        }
+        out.write_char(ch)
+        used += n
+      }
+      return out.to_string()
     }
-    out.write_char(char)
-    used += char_bytes
+    total += char_bytes
   }
-  out.to_string()
+  value
 }

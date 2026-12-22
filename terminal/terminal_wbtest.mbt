@@ -1944,3 +1944,149 @@ test "stream terminal bridge/typed SGR matches explicit apply on both screens" {
     }
   }
 }
+
+///|
+test "terminal queries/cached size, xtversion, and mode reports stay in sync" {
+  let state = Terminal::new()
+  let stream = state.vt_stream()
+
+  // Lazy size report cache populates on demand and invalidates on resize.
+  guard state.cached_csi14t is None &&
+    state.cached_csi16t is None &&
+    state.cached_csi18t is None else {
+    fail("expected size report caches to start empty")
+  }
+  stream.next_slice(b"\x1B[14t\x1B[16t\x1B[18t")
+  let initial = state.take_effects()
+  guard initial ==
+    [
+      WritePty(b"\x1B[4;0;0t"),
+      WritePty(b"\x1B[6;0;0t"),
+      WritePty(b"\x1B[8;24;80t"),
+    ] &&
+    state.cached_csi14t is Some(_) &&
+    state.cached_csi16t is Some(_) &&
+    state.cached_csi18t is Some(_) else {
+    fail("expected initial size reports to populate caches")
+  }
+
+  // Pixel-only resize must invalidate cached pixel/cell reports.
+  state.resize(80, 24, 8U, 16U)
+  guard state.cached_csi14t is None &&
+    state.cached_csi16t is None &&
+    state.cached_csi18t is None else {
+    fail("expected pixel resize to invalidate size report caches")
+  }
+  stream.next_slice(b"\x1B[14t\x1B[16t\x1B[18t\x1B[18t")
+  guard state.take_effects() ==
+    [
+      WritePty(b"\x1B[4;384;640t"),
+      WritePty(b"\x1B[6;16;8t"),
+      WritePty(b"\x1B[8;24;80t"),
+      WritePty(b"\x1B[8;24;80t"),
+    ] else {
+    fail("expected updated size reports after pixel resize")
+  }
+
+  // Grid resize must invalidate cached row/col reports.
+  state.resize(100, 30, 8U, 16U)
+  stream.next_slice(b"\x1B[14t\x1B[18t")
+  guard state.take_effects() ==
+    [WritePty(b"\x1B[4;480;800t"), WritePty(b"\x1B[8;30;100t")] else {
+    fail("expected updated size reports after grid resize")
+  }
+
+  // XTVERSION precomputed response tracks set_xtversion updates and length cap.
+  stream.next_slice(b"\x1B[>q")
+  guard state.take_effects() == [WritePty(b"\x1BP>|libghostty\x1B\\")] else {
+    fail("expected default XTVERSION reply")
+  }
+  state.set_xtversion("custom-term 1.0")
+  stream.next_slice(b"\x1B[>q")
+  guard state.take_effects() == [WritePty(b"\x1BP>|custom-term 1.0\x1B\\")] else {
+    fail("expected custom XTVERSION reply")
+  }
+  state.set_xtversion(ascii_string(b'x', 257))
+  stream.next_slice(b"\x1B[>q")
+  guard state.take_effects().is_empty() else {
+    fail("expected oversized XTVERSION to suppress reply")
+  }
+  state.set_xtversion("")
+  stream.next_slice(b"\x1B[>q")
+  guard state.take_effects() == [WritePty(b"\x1BP>|libghostty\x1B\\")] else {
+    fail("expected empty XTVERSION to restore default reply")
+  }
+
+  // Every known mode report matches Report::encode in both Set and Reset states.
+  let modes : Array[@vt.Mode] = [
+    DisableKeyboard,
+    Insert,
+    SendReceiveMode,
+    Linefeed,
+    CursorKeys,
+    Mode132Column,
+    SlowScroll,
+    ReverseColors,
+    Origin,
+    Wraparound,
+    Autorepeat,
+    MouseEventX10,
+    CursorBlinking,
+    CursorVisible,
+    EnableMode3,
+    ReverseWrap,
+    AltScreenLegacy,
+    KeypadKeys,
+    BackarrowKeyMode,
+    EnableLeftAndRightMargin,
+    MouseEventNormal,
+    MouseEventButton,
+    MouseEventAny,
+    FocusEvent,
+    MouseFormatUtf8,
+    MouseFormatSgr,
+    MouseAlternateScroll,
+    MouseFormatUrxvt,
+    MouseFormatSgrPixels,
+    IgnoreKeypadWithNumlock,
+    AltEscPrefix,
+    AltSendsEscape,
+    ReverseWrapExtended,
+    AltScreen,
+    SaveCursor,
+    AltScreenSaveCursorClearEnter,
+    BracketedPaste,
+    SynchronizedOutput,
+    GraphemeCluster,
+    ReportColorScheme,
+    InBandSizeReports,
+  ]
+  for mode in modes {
+    for enabled in [false, true] {
+      state.modes = state.modes.set(mode, enabled)
+      state.request_mode(mode)
+      let expected = state.modes.get_report(mode.tag()).encode()
+      guard state.take_effects() == [WritePty(expected)] else {
+        fail("expected known_mode_reports to match Report::encode")
+      }
+    }
+  }
+
+  // truncate_utf8 handles short fast path, medium ASCII, and UTF-8 boundary cut.
+  let short_title = "build step 42"
+  guard truncate_utf8(short_title, MaxTitleBytes) == short_title else {
+    fail("expected short title unchanged")
+  }
+  let medium_ascii = ascii_string(b'a', 500)
+  guard truncate_utf8(medium_ascii, MaxTitleBytes) == medium_ascii else {
+    fail("expected 500-byte ASCII title unchanged")
+  }
+  let long_cjk = StringBuilder(capacity=400)
+  for _ in 0..<400 {
+    long_cjk.write_char('中')
+  }
+  let truncated = truncate_utf8(long_cjk.to_string(), MaxTitleBytes)
+  guard @utf8.encode(truncated).length() == 1023 else {
+    fail("expected CJK title truncated cleanly to 341 chars (1023 UTF-8 bytes)")
+  }
+}

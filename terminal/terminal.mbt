@@ -34,6 +34,9 @@ struct Terminal {
   mut cell_height_px : UInt32
   mut width_px : UInt32
   mut height_px : UInt32
+  mut cached_csi14t : Bytes?
+  mut cached_csi16t : Bytes?
+  mut cached_csi18t : Bytes?
   mut scrollback_cleared : Bool
 }
 
@@ -88,6 +91,9 @@ pub fn Terminal::new(
     cell_height_px: 0U,
     width_px: 0U,
     height_px: 0U,
+    cached_csi14t: None,
+    cached_csi16t: None,
+    cached_csi18t: None,
     scrollback_cleared: false,
   }
 }
@@ -563,7 +569,7 @@ pub fn Terminal::set_enquiry(self : Terminal, enquiry : Bytes) -> Unit {
 
 ///|
 pub fn Terminal::set_xtversion(self : Terminal, xtversion : String) -> Unit {
-  self.host.xtversion = xtversion
+  self.host.xtversion_response = build_xtversion_response(xtversion)
 }
 
 ///|
@@ -578,10 +584,19 @@ pub fn Terminal::resize(
     raise InvalidDimensions(columns~, rows~)
   }
 
-  if columns != self.screen.grid.cols || rows != self.screen.grid.rows {
+  let grid_changed = columns != self.screen.grid.cols ||
+    rows != self.screen.grid.rows
+  if grid_changed {
     ignore(self.primary_storage.resize(rows, columns))
     ignore(self.alternate_storage.resize(rows, columns))
     self.tabstops = @screen.TerminalTabstopsState::new(columns)
+  }
+  if grid_changed ||
+    cell_width_px != self.cell_width_px ||
+    cell_height_px != self.cell_height_px {
+    self.cached_csi14t = None
+    self.cached_csi16t = None
+    self.cached_csi18t = None
   }
   self.cell_width_px = cell_width_px
   self.cell_height_px = cell_height_px
