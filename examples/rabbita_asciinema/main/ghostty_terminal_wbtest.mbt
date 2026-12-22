@@ -46,11 +46,10 @@ test "ghostty terminal adapter captures title bell and pty replies" {
 }
 
 ///|
-#warnings("-alert_unstable")
 test "ghostty terminal adapter renders styled html" {
   let terminal = GhosttyTerminal::new(cols=12, rows=3)
   terminal.write_text("\u{1B}[31;4mR\u{1B}[0m")
-  let html = @rabbita.render_to_string(@rabbita.static_cell(terminal.view()))
+  let html = terminal.view().render_to_string()
   guard html.contains("terminal-cell") else { fail("expected terminal cells") }
   guard html.contains("text-decoration-line") else {
     fail("expected underline style")
@@ -59,19 +58,18 @@ test "ghostty terminal adapter renders styled html" {
 }
 
 ///|
-#warnings("-alert_unstable")
 test "ghostty terminal adapter renders hyperlinks and fallback cells" {
   let terminal = GhosttyTerminal::new(cols=20, rows=3)
   terminal.write_text(
     "\u{1B}]8;;https://example.com\u{1B}\\link\u{1B}]8;;\u{1B}\\",
   )
-  let html = @rabbita.render_to_string(@rabbita.static_cell(terminal.view()))
+  let html = terminal.view().render_to_string()
   guard html.contains("https://example.com") else {
     fail("expected hyperlink href")
   }
-  let fallback = @rabbita.render_to_string(
-    @rabbita.static_cell(terminal.cell_view(999, 999, @color.default_palette())),
-  )
+  let fallback = terminal
+    .cell_view(999, 999, @color.default_palette())
+    .render_to_string()
   guard fallback.contains("terminal-cell") else {
     fail("expected fallback cell")
   }
