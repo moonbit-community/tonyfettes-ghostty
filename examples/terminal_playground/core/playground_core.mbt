@@ -56,23 +56,26 @@ fn PlaygroundLog::pty_text(self : PlaygroundLog) -> String {
 
 ///|
 priv struct PlaygroundSession {
-  terminal : @terminal.StreamTerminal
+  terminal : @terminal.Terminal
+  mut stream : @terminal.Stream
   log : PlaygroundLog
 }
 
 ///|
 fn PlaygroundSession::new() -> PlaygroundSession {
   let log = PlaygroundLog::new()
-  let terminal = @terminal.StreamTerminal::new(
+  let terminal = @terminal.Terminal::new(
     enquiry=bytes_from_string("ghostty-playground"),
     xtversion="ghostty-moonbit-playground",
   )
-  { terminal, log, }
+  let stream = terminal.vt_stream()
+  { terminal, stream, log, }
 }
 
 ///|
 fn PlaygroundSession::full_reset(self : PlaygroundSession) -> Unit {
   self.terminal.reset()
+  self.stream = self.terminal.vt_stream()
   self.log.clear()
 }
 
@@ -147,7 +150,7 @@ pub fn playground_resize(
 pub fn playground_apply_text(handle : Int32, input : String) -> Unit {
   match session(handle) {
     Some(session) => {
-      session.terminal.next_slice(bytes_from_string(input))
+      session.stream.next_slice(bytes_from_string(input))
       session.log.apply(session.terminal.take_effects())
     }
     None => ()
@@ -367,10 +370,10 @@ fn invalid_handle_json(handle : Int32) -> String {
 
 ///|
 fn formatted_terminal(
-  terminal : @terminal.StreamTerminal,
+  terminal : @terminal.Terminal,
   format : @terminal.Format,
 ) -> String {
-  let formatter = @terminal.Formatter::new_terminal(
+  let formatter = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       format,
@@ -620,7 +623,7 @@ fn json_coordinate(value : @screen.Coordinate?) -> Json {
 
 ///|
 fn json_selection_rect(
-  terminal : @terminal.StreamTerminal,
+  terminal : @terminal.Terminal,
   value : @terminal.Selection?,
 ) -> Json {
   match value {
@@ -639,7 +642,7 @@ fn json_selection_rect(
 
 ///|
 fn json_kitty_placement(
-  terminal : @terminal.StreamTerminal,
+  terminal : @terminal.Terminal,
   placement : @kitty.Placement,
 ) -> Json {
   let pixel_size = placement.pixel_size()

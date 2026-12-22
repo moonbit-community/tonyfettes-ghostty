@@ -19,7 +19,8 @@ test "render row iterator/empty state is inert" {
 
 ///|
 test "render row iterator/update tracks partial dirty rows" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let terminal_stream = terminal.vt_stream()
   terminal.resize(5, 2, 0U, 0U)
 
   let state = @terminal.RenderState::new()
@@ -33,7 +34,7 @@ test "render row iterator/update tracks partial dirty rows" {
   }
   state.set_dirty(False)
 
-  terminal.next_slice(b"A")
+  terminal_stream.next_slice(b"A")
   state.update(terminal)
 
   guard state.dirty() == Partial else {
@@ -65,10 +66,11 @@ test "render row iterator/update tracks partial dirty rows" {
 
 ///|
 test "render row cells/select and next resolve style and content colors" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   terminal.resize(3, 1, 0U, 0U)
 
-  terminal.next_slice(b"\x1B[31mR\x1B[44mB\x1B[48;5;4m\x1B[K")
+  stream.next_slice(b"\x1B[31mR\x1B[44mB\x1B[48;5;4m\x1B[K")
 
   let state = @terminal.RenderState::new()
   state.update(terminal)
@@ -123,10 +125,11 @@ test "render row cells/select and next resolve style and content colors" {
 
 ///|
 test "render row cells/resolve direct rgb colors" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   terminal.resize(5, 1, 0U, 0U)
 
-  terminal.next_slice(b"\x1B[38;2;1;2;3mX\x1B[48;2;4;5;6m\x1B[K")
+  stream.next_slice(b"\x1B[38;2;1;2;3mX\x1B[48;2;4;5;6m\x1B[K")
 
   let state = @terminal.RenderState::new()
   state.update(terminal)
@@ -153,10 +156,11 @@ test "render row cells/resolve direct rgb colors" {
 
 ///|
 test "render state/viewport movement without cursor change still forces full" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let terminal_stream = terminal.vt_stream()
   terminal.resize(5, 2, 0U, 0U)
 
-  terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
+  terminal_stream.next_slice(b"hello\x1BD\x1BD\x1BD")
   terminal.scroll_viewport_top()
 
   let state = @terminal.RenderState::new()
@@ -178,9 +182,10 @@ test "render state/viewport movement without cursor change still forces full" {
 
 ///|
 test "render row iterator/resolves a cell hyperlink from the snapshot alone" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   // 'A' carries an OSC 8 link; 'B' (printed after the close) does not.
-  terminal.next_slice(b"\x1B]8;;https://example.com\x07A\x1B]8;;\x07B")
+  stream.next_slice(b"\x1B]8;;https://example.com\x07A\x1B]8;;\x07B")
 
   let state = @terminal.RenderState::new()
   state.update(terminal)

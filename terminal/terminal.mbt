@@ -8,10 +8,9 @@ const DefaultColumns : @screen.CellCountInt = 80
 const DefaultMaxScrollback : Int32 = 10_000
 
 ///|
-priv struct StreamTerminalBridgeState {
+struct Terminal {
   host : TerminalHostConfig
   mut pending_effects : Array[Effect]?
-  apc_handler : @kitty.ApcHandler
   protected_state : @screen.ScreenProtectedState
   display_state : @screen.TerminalDisplayState
   colors : @color.TerminalColors
@@ -39,9 +38,20 @@ priv struct StreamTerminalBridgeState {
 }
 
 ///|
-fn StreamTerminalBridgeState::with_host(
-  host : TerminalHostConfig,
-) -> StreamTerminalBridgeState {
+pub fn Terminal::new(
+  color_scheme? : @vt.ColorScheme,
+  device_attributes? : @vt.DeviceAttributes,
+  enquiry~ : Bytes = b"",
+  xtversion~ : String = "",
+  decode_png? : (Bytes) -> @kitty.DecodedImage?,
+) -> Terminal {
+  let host = TerminalHostConfig::new(
+    color_scheme?,
+    device_attributes?,
+    enquiry~,
+    xtversion~,
+    decode_png?,
+  )
   let primary_storage = TerminalScreenStorage::new(
     DefaultRows,
     DefaultColumns,
@@ -55,7 +65,6 @@ fn StreamTerminalBridgeState::with_host(
   {
     host,
     pending_effects: None,
-    apc_handler: @kitty.ApcHandler::new(),
     protected_state: @screen.ScreenProtectedState::new(),
     display_state: @screen.TerminalDisplayState::new(),
     colors: @color.TerminalColors::new(),
@@ -84,8 +93,8 @@ fn StreamTerminalBridgeState::with_host(
 }
 
 ///|
-fn StreamTerminalBridgeState::screen_storage(
-  self : StreamTerminalBridgeState,
+fn Terminal::screen_storage(
+  self : Terminal,
   screen : @screen.TerminalScreen,
 ) -> TerminalScreenStorage {
   match screen {
@@ -95,172 +104,129 @@ fn StreamTerminalBridgeState::screen_storage(
 }
 
 ///|
-fn StreamTerminalBridgeState::palette_dirty(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+pub fn Terminal::palette_dirty(self : Terminal) -> Bool {
   self.palette_dirty
 }
 
 ///|
-fn StreamTerminalBridgeState::clear_palette_dirty(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+pub fn Terminal::clear_palette_dirty(self : Terminal) -> Unit {
   self.palette_dirty = false
 }
 
 ///|
-fn StreamTerminalBridgeState::take_scrollback_cleared(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+pub fn Terminal::take_scrollback_cleared(self : Terminal) -> Bool {
   let value = self.scrollback_cleared
   self.scrollback_cleared = false
   value
 }
 
 ///|
-fn StreamTerminalBridgeState::mode_enabled(
-  self : StreamTerminalBridgeState,
-  mode : @vt.Mode,
-) -> Bool {
+fn Terminal::mode_enabled(self : Terminal, mode : @vt.Mode) -> Bool {
   self.modes.get(mode)
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_x(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_x(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.x()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_y(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_y(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.y()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_visual_style(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::cursor_visual_style(
+  self : Terminal,
 ) -> @screen.CursorVisualStyle {
   self.screen.cursor.visual_style()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_visible(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+pub fn Terminal::cursor_visible(self : Terminal) -> Bool {
   self.modes.get(CursorVisible)
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_pending_wrap(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+pub fn Terminal::cursor_pending_wrap(self : Terminal) -> Bool {
   self.screen.cursor.pending_wrap()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_top_margin(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_top_margin(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.top_margin()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_bottom_margin(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_bottom_margin(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.bottom_margin()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_left_margin(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_left_margin(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.left_margin()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_right_margin(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::cursor_right_margin(self : Terminal) -> @screen.CellCountInt {
   self.screen.cursor.right_margin()
 }
 
 ///|
-fn StreamTerminalBridgeState::modify_other_keys_2(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+fn Terminal::modify_other_keys_2(self : Terminal) -> Bool {
   self.input_flags.modify_other_keys_2()
 }
 
 ///|
-fn StreamTerminalBridgeState::kitty_keyboard_flags(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::kitty_keyboard_flags(
+  self : Terminal,
 ) -> @vt.KittyKeyboardFlags {
   self.kitty_keyboard.current()
 }
 
 ///|
-fn StreamTerminalBridgeState::mouse_event(
-  self : StreamTerminalBridgeState,
-) -> @input.MouseEvent {
+fn Terminal::mouse_event(self : Terminal) -> @input.MouseEvent {
   self.mouse_event
 }
 
 ///|
-fn StreamTerminalBridgeState::mouse_format(
-  self : StreamTerminalBridgeState,
-) -> @input.MouseFormat {
+fn Terminal::mouse_format(self : Terminal) -> @input.MouseFormat {
   self.mouse_format
 }
 
 ///|
-fn StreamTerminalBridgeState::mouse_tracking(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+pub fn Terminal::mouse_tracking(self : Terminal) -> Bool {
   self.mouse_event != None
 }
 
 ///|
-fn StreamTerminalBridgeState::current_style_snapshot(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellStyle {
+fn Terminal::current_style_snapshot(self : Terminal) -> @screen.CellStyle {
   self.current_style
 }
 
 ///|
-fn StreamTerminalBridgeState::title(
-  self : StreamTerminalBridgeState,
-) -> String? {
+pub fn Terminal::title(self : Terminal) -> String? {
   self.metadata.title()
 }
 
 ///|
-fn StreamTerminalBridgeState::set_title(
-  self : StreamTerminalBridgeState,
-  title : String,
-) -> Unit {
+pub fn Terminal::set_title(self : Terminal, title : String) -> Unit {
   self.metadata.set_title(title)
 }
 
 ///|
-fn StreamTerminalBridgeState::pwd(self : StreamTerminalBridgeState) -> String? {
+pub fn Terminal::pwd(self : Terminal) -> String? {
   self.metadata.pwd()
 }
 
 ///|
-fn StreamTerminalBridgeState::set_pwd(
-  self : StreamTerminalBridgeState,
-  pwd : String,
-) -> Unit {
+pub fn Terminal::set_pwd(self : Terminal, pwd : String) -> Unit {
   self.metadata.set_pwd(pwd)
 }
 
 ///|
-fn StreamTerminalBridgeState::set_default_foreground_color(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_default_foreground_color(
+  self : Terminal,
   color : @color.RGB?,
 ) -> Unit {
   self.colors.set_default_foreground(color)
@@ -268,8 +234,8 @@ fn StreamTerminalBridgeState::set_default_foreground_color(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_default_background_color(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_default_background_color(
+  self : Terminal,
   color : @color.RGB?,
 ) -> Unit {
   self.colors.set_default_background(color)
@@ -277,8 +243,8 @@ fn StreamTerminalBridgeState::set_default_background_color(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_default_cursor_color(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_default_cursor_color(
+  self : Terminal,
   color : @color.RGB?,
 ) -> Unit {
   self.colors.set_default_cursor(color)
@@ -286,8 +252,8 @@ fn StreamTerminalBridgeState::set_default_cursor_color(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_default_palette(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_default_palette(
+  self : Terminal,
   palette : Array[@color.RGB]?,
 ) -> Bool {
   if !self.colors.set_default_palette(palette) {
@@ -298,16 +264,16 @@ fn StreamTerminalBridgeState::set_default_palette(
 }
 
 ///|
-fn StreamTerminalBridgeState::screen_row_snapshot(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::screen_row_snapshot(
+  self : Terminal,
   row : @screen.CellCountInt,
 ) -> @screen.PageRowState? {
   self.screen.scrollback.row(self.screen.grid, row)
 }
 
 ///|
-fn StreamTerminalBridgeState::screen_cell_snapshot(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::screen_cell_snapshot(
+  self : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.PageCellState? {
@@ -315,8 +281,8 @@ fn StreamTerminalBridgeState::screen_cell_snapshot(
 }
 
 ///|
-fn StreamTerminalBridgeState::screen_cell_hyperlink_snapshot(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::screen_cell_hyperlink_snapshot(
+  self : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.CellHyperlink? {
@@ -324,8 +290,8 @@ fn StreamTerminalBridgeState::screen_cell_hyperlink_snapshot(
 }
 
 ///|
-fn StreamTerminalBridgeState::screen_cell_hyperlink_id_snapshot(
-  self : StreamTerminalBridgeState,
+fn Terminal::screen_cell_hyperlink_id_snapshot(
+  self : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.HyperlinkId {
@@ -339,8 +305,8 @@ fn StreamTerminalBridgeState::screen_cell_hyperlink_id_snapshot(
 //   - A Prompt row followed by zero or more PromptContinuation rows form a
 //     prompt zone
 // Returns None when no OSC 133 sequences have been seen yet.
-fn StreamTerminalBridgeState::semantic_prompt_row_range(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::semantic_prompt_row_range(
+  self : Terminal,
   row : @screen.CellCountInt,
 ) -> (@screen.CellCountInt, @screen.CellCountInt)? {
   guard self.screen.semantic.seen() else { return None }
@@ -391,8 +357,8 @@ fn StreamTerminalBridgeState::semantic_prompt_row_range(
 }
 
 ///|
-fn StreamTerminalBridgeState::point_from_point(
-  self : StreamTerminalBridgeState,
+fn Terminal::point_from_point(
+  self : Terminal,
   point : @screen.Point,
   tag : @screen.Tag,
 ) -> @screen.Coordinate? {
@@ -400,10 +366,7 @@ fn StreamTerminalBridgeState::point_from_point(
 }
 
 ///|
-fn StreamTerminalBridgeState::pin(
-  self : StreamTerminalBridgeState,
-  point : @screen.Point,
-) -> @screen.Pin? {
+pub fn Terminal::pin(self : Terminal, point : @screen.Point) -> @screen.Pin? {
   match self.screen.scrollback.pin(self.screen.grid, point) {
     Some(pin) => Some({ screen: self.active_screen, pin, })
     None => None
@@ -411,10 +374,7 @@ fn StreamTerminalBridgeState::pin(
 }
 
 ///|
-fn StreamTerminalBridgeState::untrack_pin(
-  self : StreamTerminalBridgeState,
-  pin : @screen.Pin,
-) -> Unit {
+pub fn Terminal::untrack_pin(self : Terminal, pin : @screen.Pin) -> Unit {
   match pin.screen {
     Primary =>
       if self.active_screen == Primary {
@@ -432,8 +392,8 @@ fn StreamTerminalBridgeState::untrack_pin(
 }
 
 ///|
-fn StreamTerminalBridgeState::point_from_pin(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::point_from_pin(
+  self : Terminal,
   pin : @screen.Pin,
   tag : @screen.Tag,
 ) -> @screen.Coordinate? {
@@ -444,142 +404,107 @@ fn StreamTerminalBridgeState::point_from_pin(
 }
 
 ///|
-fn StreamTerminalBridgeState::cell_at_point(
-  self : StreamTerminalBridgeState,
+fn Terminal::cell_at_point(
+  self : Terminal,
   point : @screen.Point,
 ) -> @screen.PageCellState? {
   self.screen.scrollback.cell_at_point(self.screen.grid, point)
 }
 
 ///|
-fn StreamTerminalBridgeState::rows(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::rows(self : Terminal) -> @screen.CellCountInt {
   self.screen.grid.rows
 }
 
 ///|
-fn StreamTerminalBridgeState::columns(
-  self : StreamTerminalBridgeState,
-) -> @screen.CellCountInt {
+pub fn Terminal::columns(self : Terminal) -> @screen.CellCountInt {
   self.screen.grid.cols
 }
 
 ///|
-fn StreamTerminalBridgeState::active_screen(
-  self : StreamTerminalBridgeState,
-) -> @screen.TerminalScreen {
+pub fn Terminal::active_screen(self : Terminal) -> @screen.TerminalScreen {
   self.active_screen
 }
 
 ///|
-fn StreamTerminalBridgeState::total_rows(
-  self : StreamTerminalBridgeState,
-) -> UInt32 {
+pub fn Terminal::total_rows(self : Terminal) -> UInt32 {
   self.screen.scrollback.total_rows(self.screen.grid.rows)
 }
 
 ///|
-fn StreamTerminalBridgeState::scrollback_rows(
-  self : StreamTerminalBridgeState,
-) -> UInt32 {
+pub fn Terminal::scrollback_rows(self : Terminal) -> UInt32 {
   self.screen.scrollback.scrollback_rows()
 }
 
 ///|
-fn StreamTerminalBridgeState::scrollbar(
-  self : StreamTerminalBridgeState,
-) -> @screen.TerminalScrollbar {
+pub fn Terminal::scrollbar(self : Terminal) -> @screen.TerminalScrollbar {
   self.screen.scrollback.scrollbar(self.screen.grid.rows)
 }
 
 ///|
-fn StreamTerminalBridgeState::width_px(
-  self : StreamTerminalBridgeState,
-) -> UInt32 {
+pub fn Terminal::width_px(self : Terminal) -> UInt32 {
   self.width_px
 }
 
 ///|
-fn StreamTerminalBridgeState::height_px(
-  self : StreamTerminalBridgeState,
-) -> UInt32 {
+pub fn Terminal::height_px(self : Terminal) -> UInt32 {
   self.height_px
 }
 
 ///|
-fn StreamTerminalBridgeState::foreground_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::foreground_color(self : Terminal) -> @color.RGB? {
   self.colors.foreground()
 }
 
 ///|
-fn StreamTerminalBridgeState::background_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::background_color(self : Terminal) -> @color.RGB? {
   self.colors.background()
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::cursor_color(self : Terminal) -> @color.RGB? {
   self.colors.cursor()
 }
 
 ///|
-fn StreamTerminalBridgeState::default_foreground_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::default_foreground_color(self : Terminal) -> @color.RGB? {
   self.colors.default_foreground()
 }
 
 ///|
-fn StreamTerminalBridgeState::default_background_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::default_background_color(self : Terminal) -> @color.RGB? {
   self.colors.default_background()
 }
 
 ///|
-fn StreamTerminalBridgeState::default_cursor_color(
-  self : StreamTerminalBridgeState,
-) -> @color.RGB? {
+pub fn Terminal::default_cursor_color(self : Terminal) -> @color.RGB? {
   self.colors.default_cursor()
 }
 
 ///|
-fn StreamTerminalBridgeState::palette(
-  self : StreamTerminalBridgeState,
-) -> Array[@color.RGB] {
+pub fn Terminal::palette(self : Terminal) -> Array[@color.RGB] {
   self.colors.palette_snapshot()
 }
 
 ///|
-fn StreamTerminalBridgeState::default_palette(
-  self : StreamTerminalBridgeState,
-) -> Array[@color.RGB] {
+pub fn Terminal::default_palette(self : Terminal) -> Array[@color.RGB] {
   self.colors.default_palette_snapshot()
 }
 
 ///|
-fn StreamTerminalBridgeState::reset(self : StreamTerminalBridgeState) -> Unit {
+pub fn Terminal::reset(self : Terminal) -> Unit {
   self.full_reset()
   self.pending_effects = None
 }
 
 ///|
-fn StreamTerminalBridgeState::mode_get(
-  self : StreamTerminalBridgeState,
-  mode : @vt.Mode,
-) -> Bool {
+pub fn Terminal::mode_get(self : Terminal, mode : @vt.Mode) -> Bool {
   self.mode_enabled(mode)
 }
 
 ///|
-fn StreamTerminalBridgeState::mode_set(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::mode_set(
+  self : Terminal,
   mode : @vt.Mode,
   enabled : Bool,
 ) -> Unit {
@@ -587,10 +512,7 @@ fn StreamTerminalBridgeState::mode_set(
 }
 
 ///|
-fn StreamTerminalBridgeState::emit_effect(
-  self : StreamTerminalBridgeState,
-  effect : Effect,
-) -> Unit {
+fn Terminal::emit_effect(self : Terminal, effect : Effect) -> Unit {
   match self.pending_effects {
     Some(effects) => effects.push(effect)
     None => self.pending_effects = Some([effect])
@@ -598,9 +520,7 @@ fn StreamTerminalBridgeState::emit_effect(
 }
 
 ///|
-fn StreamTerminalBridgeState::take_effects(
-  self : StreamTerminalBridgeState,
-) -> Array[Effect] {
+pub fn Terminal::take_effects(self : Terminal) -> Array[Effect] {
   match self.pending_effects {
     Some(effects) => {
       self.pending_effects = None
@@ -611,9 +531,7 @@ fn StreamTerminalBridgeState::take_effects(
 }
 
 ///|
-fn StreamTerminalBridgeState::size(
-  self : StreamTerminalBridgeState,
-) -> @vt.Size {
+pub fn Terminal::size(self : Terminal) -> @vt.Size {
   @vt.Size::new(
     self.screen.grid.rows,
     self.screen.grid.cols,
@@ -623,40 +541,34 @@ fn StreamTerminalBridgeState::size(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_color_scheme(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_color_scheme(
+  self : Terminal,
   color_scheme : @vt.ColorScheme?,
 ) -> Unit {
   self.host.color_scheme = color_scheme
 }
 
 ///|
-fn StreamTerminalBridgeState::set_device_attributes(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::set_device_attributes(
+  self : Terminal,
   device_attributes : @vt.DeviceAttributes?,
 ) -> Unit {
   self.host.device_attributes = device_attributes
 }
 
 ///|
-fn StreamTerminalBridgeState::set_enquiry(
-  self : StreamTerminalBridgeState,
-  enquiry : Bytes,
-) -> Unit {
+pub fn Terminal::set_enquiry(self : Terminal, enquiry : Bytes) -> Unit {
   self.host.enquiry = enquiry
 }
 
 ///|
-fn StreamTerminalBridgeState::set_xtversion(
-  self : StreamTerminalBridgeState,
-  xtversion : String,
-) -> Unit {
+pub fn Terminal::set_xtversion(self : Terminal, xtversion : String) -> Unit {
   self.host.xtversion = xtversion
 }
 
 ///|
-fn StreamTerminalBridgeState::resize(
-  self : StreamTerminalBridgeState,
+pub fn Terminal::resize(
+  self : Terminal,
   columns : @screen.CellCountInt,
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
@@ -685,39 +597,30 @@ fn StreamTerminalBridgeState::resize(
 }
 
 ///|
-fn StreamTerminalBridgeState::scroll_viewport_top(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+pub fn Terminal::scroll_viewport_top(self : Terminal) -> Unit {
   self.screen.scrollback.scroll_top()
 }
 
 ///|
-fn StreamTerminalBridgeState::scroll_viewport_bottom(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+pub fn Terminal::scroll_viewport_bottom(self : Terminal) -> Unit {
   self.screen.scrollback.scroll_bottom()
 }
 
 ///|
-fn StreamTerminalBridgeState::scroll_viewport_delta(
-  self : StreamTerminalBridgeState,
-  delta : Int32,
-) -> Unit {
+pub fn Terminal::scroll_viewport_delta(self : Terminal, delta : Int32) -> Unit {
   self.screen.scrollback.scroll_delta(delta)
 }
 
 ///|
-fn StreamTerminalBridgeState::set_attribute(
-  self : StreamTerminalBridgeState,
+fn Terminal::set_attribute(
+  self : Terminal,
   attribute : @vt.SgrAttribute,
 ) -> Unit {
   self.current_style = self.current_style.apply_attribute(attribute)
 }
 
 ///|
-fn StreamTerminalBridgeState::save_cursor(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::save_cursor(self : Terminal) -> Unit {
   self.screen.saved_cursor.save(
     self.screen.cursor,
     self.current_style,
@@ -728,9 +631,7 @@ fn StreamTerminalBridgeState::save_cursor(
 }
 
 ///|
-fn StreamTerminalBridgeState::restore_cursor(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::restore_cursor(self : Terminal) -> Unit {
   let saved = self.screen.saved_cursor.restore()
   self.current_style = saved.style()
   self.charset = saved.charset()
@@ -742,9 +643,7 @@ fn StreamTerminalBridgeState::restore_cursor(
 }
 
 ///|
-fn StreamTerminalBridgeState::full_reset(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::full_reset(self : Terminal) -> Unit {
   let rows = self.screen.grid.rows
   let cols = self.screen.grid.cols
   self.primary_storage = TerminalScreenStorage::new(
@@ -771,4 +670,110 @@ fn StreamTerminalBridgeState::full_reset(
   self.mouse_format = X10
   self.palette_dirty = false
   self.scrollback_cleared = true
+}
+
+///|
+/// Sync a mouse encoder to this terminal's active reporting mode and format.
+pub fn Terminal::sync_mouse_encoder(
+  self : Terminal,
+  encoder : @input.MouseEncoder,
+) -> Unit {
+  encoder.sync(self.mouse_event(), self.mouse_format())
+}
+
+///|
+/// Sync a key encoder to this terminal's active key-encoding modes and flags.
+pub fn Terminal::sync_key_encoder(
+  self : Terminal,
+  encoder : @input.KeyEncoder,
+) -> Unit {
+  encoder.sync(
+    cursor_key_application=self.mode_get(CursorKeys),
+    keypad_key_application=self.mode_get(KeypadKeys),
+    ignore_keypad_with_numlock=self.mode_get(IgnoreKeypadWithNumlock),
+    alt_esc_prefix=self.mode_get(AltEscPrefix),
+    modify_other_keys_state_2=self.modify_other_keys_2(),
+    kitty_flags=self.kitty_keyboard_flags(),
+    backarrow_key_mode=self.mode_get(BackarrowKeyMode),
+  )
+}
+
+///|
+pub fn Terminal::selection(
+  self : Terminal,
+  start : @screen.Point,
+  end_ : @screen.Point,
+  rectangle : Bool,
+) -> Selection? {
+  match self.pin(start) {
+    None => None
+    Some(start_pin) =>
+      match self.pin(end_) {
+        Some(end_pin) => Some(Selection::new(start_pin, end_pin, rectangle))
+        None => {
+          self.untrack_pin(start_pin)
+          None
+        }
+      }
+  }
+}
+
+///|
+pub fn Terminal::untrack_selection(
+  self : Terminal,
+  selection : Selection,
+) -> Unit {
+  self.untrack_pin(selection.start())
+  self.untrack_pin(selection.end())
+}
+
+///|
+// Resolve the style of the snapshot cell at (row, col) through the active screen's
+// table. Cells store only a `StyleId`, so callers that want the full `CellStyle`
+// (color, attributes) go through here rather than the cell directly.
+pub fn Terminal::screen_cell_style_snapshot(
+  self : Terminal,
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellStyle? {
+  match self.screen_cell_snapshot(row, col) {
+    Some(cell) => Some(self.active_style_table().get(cell.style_id()))
+    None => None
+  }
+}
+
+///|
+// Resolve the combining codepoints of the snapshot cell at (row, col), empty if
+// the cell is absent or not a grapheme cluster. Cells store only a `@screen.GraphemeId`.
+pub fn Terminal::screen_cell_grapheme_codepoints_snapshot(
+  self : Terminal,
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> ReadOnlyArray[UInt32] {
+  match self.screen_cell_snapshot(row, col) {
+    Some(cell) => self.active_grapheme_table().get(cell.grapheme_id())
+    None => []
+  }
+}
+
+///|
+// The active screen's style intern table. Snapshotted cells carry `StyleId`s
+// minted from it, so renderers/formatters resolve their styles through it. The
+// active grid shares its `PageList`'s table, which also covers scrollback rows.
+fn Terminal::active_style_table(self : Terminal) -> @screen.StyleTable {
+  self.screen.grid.style_table
+}
+
+///|
+// The active screen's grapheme intern table (see `active_style_table`).
+fn Terminal::active_grapheme_table(self : Terminal) -> @screen.GraphemeTable {
+  self.screen.grid.grapheme_table
+}
+
+///|
+// The active screen's hyperlink intern table (see `active_style_table`). Captured
+// by `RenderState` so a render-snapshot-driven renderer can resolve a cell's OSC 8
+// uri from the snapshot alone, the same way it resolves styles and graphemes.
+fn Terminal::active_hyperlink_table(self : Terminal) -> @screen.HyperlinkTable {
+  self.screen.grid.hyperlink_table
 }

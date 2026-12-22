@@ -1,9 +1,10 @@
 ///|
 test "terminal package smoke/terminal render formatter and graphics surface" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   terminal.resize(4, 2, 8U, 16U)
 
-  terminal.next_slice(b"AB\r\nCD")
+  stream.next_slice(b"AB\r\nCD")
 
   let selection = terminal
     .selection(
@@ -19,7 +20,7 @@ test "terminal package smoke/terminal render formatter and graphics surface" {
     fail("expected terminal cell query surface")
   }
 
-  let formatter = @terminal.Formatter::new_terminal(
+  let formatter = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
@@ -71,7 +72,7 @@ test "terminal package smoke/input helpers and encoders" {
     fail("expected focus and paste helper smoke path")
   }
 
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
   terminal.mode_set(CursorKeys, true)
   terminal.mode_set(MouseEventAny, true)
   terminal.mode_set(MouseFormatSgr, true)

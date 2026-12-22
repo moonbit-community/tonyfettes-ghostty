@@ -1,6 +1,6 @@
 # bench
 
-StreamTerminal benchmarks, as a separate workspace module
+Terminal benchmarks, as a separate workspace module
 (`tonyfettes/ghostty-bench`). Each workload is defined once in the shared
 `workloads/` package and exposed two ways:
 

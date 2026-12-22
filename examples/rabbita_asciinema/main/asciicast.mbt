@@ -61,8 +61,8 @@ fn sample_cast() -> String {
   "[0.30,\"r\",\"100x28\"]\n" +
   "[0.15,\"m\",\"replay\"]\n" +
   "[0.16,\"o\",\"\\u001b[38;5;214m$ asciinema play ghostty.cast\\u001b[0m\\r\\n\"]\n" +
-  "[0.25,\"o\",\"Output events feed StreamTerminal::next_slice.\\r\\n\"]\n" +
-  "[0.24,\"o\",\"Resize events call StreamTerminal::resize.\\r\\n\"]\n" +
+  "[0.25,\"o\",\"Output events feed Stream::next_slice.\\r\\n\"]\n" +
+  "[0.24,\"o\",\"Resize events call Terminal::resize.\\r\\n\"]\n" +
   "[0.30,\"o\",\"\\r\\n\\u001b]0;Ghostty Rabbita replay\\u0007\\u001b[38;5;118mready\\u001b[0m\\r\\n\"]\n" +
   "[0.40,\"x\",\"0\"]\n"
 }

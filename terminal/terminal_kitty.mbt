@@ -1,24 +1,24 @@
 ///|
-pub fn StreamTerminal::kitty_graphics(self : StreamTerminal) -> @kitty.Graphics {
-  let bridge = self.bridge()
+pub fn Terminal::kitty_graphics(self : Terminal) -> @kitty.Graphics {
   let screen = self.active_screen()
-  let storage = bridge.screen_storage(screen)
+  let storage = self.screen_storage(screen)
   storage.kitty_graphics.view(screen~, metrics=fn() {
-    let live = bridge.screen_storage(screen)
+    let live = self.screen_storage(screen)
     @kitty.ScreenMetrics::new(
       grid=live.grid,
       scrollback=live.scrollback,
-      width_px=bridge.width_px,
-      height_px=bridge.height_px,
+      width_px=self.width_px,
+      height_px=self.height_px,
     )
   })
 }
 
 ///|
-fn StreamTerminalBridgeState::handle_apc_end(
-  self : StreamTerminalBridgeState,
+fn Terminal::handle_apc_command(
+  self : Terminal,
+  command : @kitty.ApcCommand?,
 ) -> Unit {
-  match self.apc_handler.end() {
+  match command {
     Some(Kitty(command)) => {
       let result = self.screen.kitty_graphics.execute(
         command,

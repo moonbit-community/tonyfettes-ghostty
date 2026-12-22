@@ -28,7 +28,8 @@ test "render state/new defaults and manual dirty setter" {
 
 ///|
 test "render state/update captures terminal snapshot and reverse colors" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   let background = @color.RGB::new(1, 2, 3)
   let foreground = @color.RGB::new(4, 5, 6)
   let cursor = @color.RGB::new(7, 8, 9)
@@ -37,7 +38,7 @@ test "render state/update captures terminal snapshot and reverse colors" {
   terminal.set_default_foreground_color(Some(foreground))
   terminal.set_default_cursor_color(Some(cursor))
   terminal.mode_set(ReverseColors, true)
-  terminal.next_slice(b"\x1B[5 q")
+  stream.next_slice(b"\x1B[5 q")
 
   let state = @terminal.RenderState::new()
   state.update(terminal)
@@ -58,7 +59,7 @@ test "render state/update captures terminal snapshot and reverse colors" {
 
 ///|
 test "render state/palette snapshot is cloned" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
   let state = @terminal.RenderState::new()
   state.update(terminal)
 
@@ -73,7 +74,7 @@ test "render state/palette snapshot is cloned" {
 
 ///|
 test "render state/update is false when snapshot is stable" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
   let state = @terminal.RenderState::new()
 
   state.update(terminal)
@@ -87,12 +88,13 @@ test "render state/update is false when snapshot is stable" {
 
 ///|
 test "render state/update becomes partial after terminal mutation" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   let state = @terminal.RenderState::new()
 
   state.update(terminal)
   state.set_dirty(False)
-  terminal.next_slice(b"A")
+  stream.next_slice(b"A")
   state.update(terminal)
 
   guard state.dirty() == Partial else {
@@ -102,11 +104,12 @@ test "render state/update becomes partial after terminal mutation" {
 
 ///|
 test "render state/hyperlink-only uri change dirties the row" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   let state = @terminal.RenderState::new()
 
   // Print 'A' carrying an OSC 8 hyperlink, snapshot, and settle to clean.
-  terminal.next_slice(b"\x1B]8;;https://a.example\x07A\x1B]8;;\x07")
+  stream.next_slice(b"\x1B]8;;https://a.example\x07A\x1B]8;;\x07")
   state.update(terminal)
   state.set_dirty(False)
   // A stable re-snapshot stays clean (the link id matches).
@@ -119,7 +122,7 @@ test "render state/hyperlink-only uri change dirties the row" {
   // the out-of-cell hyperlink id changes — the packed `@screen.PageCellState` is byte-for-
   // byte identical and the row flags are unchanged — so the damage diff must flag
   // the row via the snapshotted link ids, not the cells.
-  terminal.next_slice(b"\r\x1B]8;;https://b.example\x07A\x1B]8;;\x07")
+  stream.next_slice(b"\r\x1B]8;;https://b.example\x07A\x1B]8;;\x07")
   state.update(terminal)
   guard state.dirty() == Partial else {
     fail("expected a hyperlink-only uri change to mark the row dirty")
@@ -128,12 +131,13 @@ test "render state/hyperlink-only uri change dirties the row" {
 
 ///|
 test "render state/full reset reusing intern ids still forces damage" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   let state = @terminal.RenderState::new()
 
   // Print a red 'A' — the first non-default style mints style id 1. Snapshot and
   // settle to clean.
-  terminal.next_slice(b"\x1B[31mA\x1B[0m")
+  stream.next_slice(b"\x1B[31mA\x1B[0m")
   state.update(terminal)
   state.set_dirty(False)
 
@@ -142,7 +146,7 @@ test "render state/full reset reusing intern ids still forces damage" {
   // packed cell is byte-identical to the pre-reset snapshot and only the table
   // behind id 1 changed, so the cell/id diff alone would read clean. A change of
   // table identity must still force a repaint.
-  terminal.next_slice(b"\x1Bc\x1B[34mA\x1B[0m")
+  stream.next_slice(b"\x1Bc\x1B[34mA\x1B[0m")
   state.update(terminal)
   guard state.dirty() == Full else {
     fail("expected a full reset that reuses intern ids to force full damage")
@@ -151,11 +155,12 @@ test "render state/full reset reusing intern ids still forces damage" {
 
 ///|
 test "render state/cursor viewport follows terminal viewport" {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
   terminal.resize(5, 2, 0U, 0U)
 
   let state = @terminal.RenderState::new()
-  terminal.next_slice(b"a\r\nb\r\nc\x1B[2;1H")
+  stream.next_slice(b"a\r\nb\r\nc\x1B[2;1H")
   guard terminal.scrollback_rows() > 0U && terminal.cursor_y() == 1 else {
     fail(
       "expected cursor viewport test to create scrollback with cursor at bottom",

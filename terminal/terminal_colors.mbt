@@ -1,6 +1,6 @@
 ///|
-fn StreamTerminalBridgeState::apply_color_operation(
-  self : StreamTerminalBridgeState,
+fn Terminal::apply_color_operation(
+  self : Terminal,
   command : @vt.ColorCommand,
 ) -> Unit {
   let requests = command.requests()
@@ -23,8 +23,8 @@ fn StreamTerminalBridgeState::apply_color_operation(
 }
 
 ///|
-fn StreamTerminalBridgeState::apply_color_query(
-  self : StreamTerminalBridgeState,
+fn Terminal::apply_color_query(
+  self : Terminal,
   target : @vt.ColorTarget,
   terminator : @vt.Terminator,
 ) -> Unit {
@@ -56,8 +56,8 @@ fn StreamTerminalBridgeState::apply_color_query(
 }
 
 ///|
-fn StreamTerminalBridgeState::dynamic_color_query(
-  self : StreamTerminalBridgeState,
+fn Terminal::dynamic_color_query(
+  self : Terminal,
   dynamic : @color.Dynamic,
 ) -> @color.RGB? {
   match dynamic {
@@ -108,8 +108,8 @@ fn write_osc_terminator(
 }
 
 ///|
-fn StreamTerminalBridgeState::apply_kitty_color_report(
-  self : StreamTerminalBridgeState,
+fn Terminal::apply_kitty_color_report(
+  self : Terminal,
   command : @vt.KittyColorOsc,
 ) -> Unit {
   for request in command.requests() {
@@ -156,10 +156,7 @@ fn StreamTerminalBridgeState::apply_kitty_color_report(
 }
 
 ///|
-fn StreamTerminalBridgeState::apply_color_set(
-  self : StreamTerminalBridgeState,
-  set : @vt.ColoredTarget,
-) -> Unit {
+fn Terminal::apply_color_set(self : Terminal, set : @vt.ColoredTarget) -> Unit {
   match set.target() {
     Palette(index) => {
       self.colors.set_palette_color(index, set.color())
@@ -183,8 +180,8 @@ fn StreamTerminalBridgeState::apply_color_set(
 }
 
 ///|
-fn StreamTerminalBridgeState::apply_color_reset(
-  self : StreamTerminalBridgeState,
+fn Terminal::apply_color_reset(
+  self : Terminal,
   target : @vt.ColorTarget,
 ) -> Unit {
   match target {

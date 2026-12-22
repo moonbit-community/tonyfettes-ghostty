@@ -1,4 +1,4 @@
-// Shared StreamTerminal benchmark workloads. Each `Workload` bundles a fixed
+// Shared Terminal benchmark workloads. Each `Workload` bundles a fixed
 // byte payload (a chunk of program output) with a default iteration count. It
 // is consumed two ways:
 //   - `moon bench` measures `process(payload)` once per iteration via the
@@ -21,12 +21,12 @@ struct Workload {
 /// Feed the workload's payload into a fresh 80x24 terminal — the measured unit
 /// shared by the statistical benchmark (`@bench.T`) and the profiling main
 /// packages (`run_main`).
-pub fn Workload::process(self : Workload) -> @terminal.StreamTerminal {
-  let t = @terminal.StreamTerminal::new()
+pub fn Workload::process(self : Workload) -> @terminal.Terminal {
+  let t = @terminal.Terminal::new()
   t.resize(80, 24, 8U, 16U) catch {
     _ => ()
   }
-  t.next_slice(self.payload)
+  t.vt_stream().next_slice(self.payload)
   t
 }
 
@@ -35,7 +35,7 @@ pub fn Workload::process(self : Workload) -> @terminal.StreamTerminal {
 /// printing it in `run_main` keeps the optimizer from eliding the whole
 /// `process` call as dead work in a release build (the profiling equivalent of
 /// `@bench.T::keep`).
-fn checksum(t : @terminal.StreamTerminal) -> UInt64 {
+fn checksum(t : @terminal.Terminal) -> UInt64 {
   t.cursor_x().to_uint64() +
   t.cursor_y().to_uint64() +
   t.scrollback_rows().to_uint64()
@@ -215,7 +215,7 @@ pub fn query_storm() -> Workload {
 ///|
 /// One complete long Kitty graphics APC query. The 65,536-byte base64 body
 /// decodes to exactly one 128x128 RGB image, so every body byte passes through
-/// the public StreamTerminal APC lifecycle before the command is completed.
+/// the public Stream APC lifecycle before the command is completed.
 pub fn kitty_apc_long() -> Workload {
   let buf = Buffer(capacity=65536)
   buf.write_bytesview(b"\x1b_Ga=q,t=d,f=24,q=2,i=7,s=128,v=128;")

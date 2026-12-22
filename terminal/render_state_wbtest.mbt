@@ -1,13 +1,13 @@
 ///|
 test "render state/internal fallback helpers stay safe" {
-  let terminal = StreamTerminal::new()
+  let terminal = Terminal::new()
 
   guard resolve_viewport_origin(terminal, 0, terminal.columns()) == None &&
     resolve_viewport_origin(terminal, terminal.rows(), 0) == None else {
     fail("expected zero-dimension viewport origin lookup to stay empty")
   }
 
-  terminal.bridge().screen.cursor.x = terminal.columns() + 1
+  terminal.screen.cursor.x = terminal.columns() + 1
   guard resolve_cursor_viewport(terminal) == (None, false) else {
     fail("expected invalid cursor point to have no viewport snapshot")
   }

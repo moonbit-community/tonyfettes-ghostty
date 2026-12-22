@@ -1,77 +1,50 @@
 ///|
-fn StreamTerminalBridgeState::new() -> StreamTerminalBridgeState {
-  StreamTerminalBridgeState::with_host(TerminalHostConfig::new())
-}
-
-///|
-fn StreamTerminalBridgeState::protected_state(
-  self : StreamTerminalBridgeState,
-) -> @screen.ScreenProtectedState {
+fn Terminal::protected_state(self : Terminal) -> @screen.ScreenProtectedState {
   self.protected_state
 }
 
 ///|
-fn StreamTerminalBridgeState::display_state(
-  self : StreamTerminalBridgeState,
-) -> @screen.TerminalDisplayState {
+fn Terminal::display_state(self : Terminal) -> @screen.TerminalDisplayState {
   self.display_state
 }
 
 ///|
-fn StreamTerminalBridgeState::colors(
-  self : StreamTerminalBridgeState,
-) -> @color.TerminalColors {
+fn Terminal::colors(self : Terminal) -> @color.TerminalColors {
   self.colors
 }
 
 ///|
-fn StreamTerminalBridgeState::mouse_shift_capture(
-  self : StreamTerminalBridgeState,
-) -> Bool? {
+fn Terminal::mouse_shift_capture(self : Terminal) -> Bool? {
   self.input_flags.mouse_shift_capture()
 }
 
 ///|
-fn StreamTerminalBridgeState::tabstop(
-  self : StreamTerminalBridgeState,
-  col : @screen.CellCountInt,
-) -> Bool {
+fn Terminal::tabstop(self : Terminal, col : @screen.CellCountInt) -> Bool {
   self.tabstops.get(col)
 }
 
 ///|
-fn StreamTerminalBridgeState::charset(
-  self : StreamTerminalBridgeState,
-  slot : @vt.Slots,
-) -> @vt.Charset {
+fn Terminal::charset(self : Terminal, slot : @vt.Slots) -> @vt.Charset {
   self.charset.charset(slot)
 }
 
 ///|
-fn StreamTerminalBridgeState::charset_gl(
-  self : StreamTerminalBridgeState,
-) -> @vt.Slots {
+fn Terminal::charset_gl(self : Terminal) -> @vt.Slots {
   self.charset.gl()
 }
 
 ///|
-fn StreamTerminalBridgeState::charset_gr(
-  self : StreamTerminalBridgeState,
-) -> @vt.Slots {
+fn Terminal::charset_gr(self : Terminal) -> @vt.Slots {
   self.charset.gr()
 }
 
 ///|
-fn StreamTerminalBridgeState::charset_single_shift(
-  self : StreamTerminalBridgeState,
-) -> @vt.Slots? {
+fn Terminal::charset_single_shift(self : Terminal) -> @vt.Slots? {
   self.charset.single_shift()
 }
 
 ///|
-fn StreamTerminalBridgeState::has_saved_cursor(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+fn Terminal::has_saved_cursor(self : Terminal) -> Bool {
   match self.active_screen {
     Primary => self.primary_storage.saved_cursor.has_saved()
     Alternate => self.alternate_storage.saved_cursor.has_saved()
@@ -79,71 +52,55 @@ fn StreamTerminalBridgeState::has_saved_cursor(
 }
 
 ///|
-fn StreamTerminalBridgeState::semantic_click_mode(
-  self : StreamTerminalBridgeState,
-) -> @screen.SemanticClickMode {
+fn Terminal::semantic_click_mode(self : Terminal) -> @screen.SemanticClickMode {
   self.screen.semantic.click()
 }
 
 ///|
-fn StreamTerminalBridgeState::semantic_cursor_content(
-  self : StreamTerminalBridgeState,
+fn Terminal::semantic_cursor_content(
+  self : Terminal,
 ) -> @screen.SemanticContent {
   self.screen.semantic.cursor_content()
 }
 
 ///|
-fn StreamTerminalBridgeState::semantic_cursor_content_clear_eol(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+fn Terminal::semantic_cursor_content_clear_eol(self : Terminal) -> Bool {
   self.screen.semantic.cursor_content_clear_eol()
 }
 
 ///|
-fn StreamTerminalBridgeState::semantic_row_prompt(
-  self : StreamTerminalBridgeState,
-) -> @screen.RowSemanticPrompt {
+fn Terminal::semantic_row_prompt(self : Terminal) -> @screen.RowSemanticPrompt {
   self.screen.semantic.row_prompt()
 }
 
 ///|
-fn StreamTerminalBridgeState::shell_redraws_prompt(
-  self : StreamTerminalBridgeState,
-) -> @vt.SemanticPromptRedraw {
+fn Terminal::shell_redraws_prompt(self : Terminal) -> @vt.SemanticPromptRedraw {
   self.metadata.shell_redraws_prompt()
 }
 
 ///|
-fn StreamTerminalBridgeState::hyperlink_active(
-  self : StreamTerminalBridgeState,
-) -> Bool {
+fn Terminal::hyperlink_active(self : Terminal) -> Bool {
   self.hyperlink.active()
 }
 
 ///|
-fn StreamTerminalBridgeState::hyperlink_uri(
-  self : StreamTerminalBridgeState,
-) -> String? {
+fn Terminal::hyperlink_uri(self : Terminal) -> String? {
   self.hyperlink.uri()
 }
 
 ///|
-fn StreamTerminalBridgeState::hyperlink_explicit_id(
-  self : StreamTerminalBridgeState,
-) -> String? {
+fn Terminal::hyperlink_explicit_id(self : Terminal) -> String? {
   self.hyperlink.explicit_id()
 }
 
 ///|
-fn StreamTerminalBridgeState::hyperlink_implicit_id(
-  self : StreamTerminalBridgeState,
-) -> Int32? {
+fn Terminal::hyperlink_implicit_id(self : Terminal) -> Int32? {
   self.hyperlink.implicit_id()
 }
 
 ///|
 test "stream terminal bridge/default state and handled bell" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   guard !state.palette_dirty() else {
     fail("expected palette dirty to start false")
   }
@@ -204,21 +161,6 @@ test "stream terminal bridge/default state and handled bell" {
 }
 
 ///|
-struct BridgeStreamRecorder {
-  actions : Array[@vt.StreamAction]
-}
-
-///|
-impl @vt.StreamHandler for BridgeStreamRecorder with fn vt(self, action) {
-  self.actions.push(action)
-}
-
-///|
-impl @vt.StreamHandler for BridgeStreamRecorder with fn print(self, codepoint) {
-  self.actions.push(StreamPrint(codepoint))
-}
-
-///|
 fn ascii_string(byte : Byte, count : Int32) -> String {
   let out = StringBuilder(capacity=count)
   let ch = byte.to_int().unsafe_to_char()
@@ -229,22 +171,14 @@ fn ascii_string(byte : Byte, count : Int32) -> String {
 }
 
 ///|
-fn apply_stream_bytes(state : StreamTerminalBridgeState, bytes : Bytes) -> Bool {
-  let actions : Array[@vt.StreamAction] = []
-  let recorder : BridgeStreamRecorder = { actions, }
-  let stream = @vt.Stream::new(recorder)
-  stream.next_slice(bytes)
-  for action in actions {
-    if !state.apply(action) {
-      return false
-    }
-  }
+fn apply_stream_bytes(state : Terminal, bytes : Bytes) -> Bool {
+  state.vt_stream().next_slice(bytes)
   true
 }
 
 ///|
 fn expect_bridge_row(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   row : @screen.CellCountInt,
 ) -> @screen.PageRowState {
   state.screen_row_snapshot(row).unwrap()
@@ -252,7 +186,7 @@ fn expect_bridge_row(
 
 ///|
 fn expect_bridge_cell(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.PageCellState {
@@ -262,7 +196,7 @@ fn expect_bridge_cell(
 ///|
 // Resolve a snapshot cell's style through the active grid's shared table.
 fn expect_bridge_cell_style(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.CellStyle {
@@ -275,7 +209,7 @@ fn expect_bridge_cell_style(
 // Resolve a snapshot cell's hyperlink by position — the id lives in the row's
 // `link_ids` side array now, not in the cell.
 fn expect_bridge_cell_hyperlink(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   row : @screen.CellCountInt,
   col : @screen.CellCountInt,
 ) -> @screen.CellHyperlink? {
@@ -284,7 +218,7 @@ fn expect_bridge_cell_hyperlink(
 
 ///|
 test "stream terminal bridge/applies printable semantic hyperlink actions" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(state, b"\x1B]133;A;click_events=1\x07") &&
     apply_stream_bytes(state, b"\x1B[1;46m") &&
@@ -341,7 +275,7 @@ test "stream terminal bridge/applies printable semantic hyperlink actions" {
 
 ///|
 test "stream terminal bridge/switches screens and restores cursor modes" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   state.screen.cursor.x = 7
   state.screen.cursor.y = 3
 
@@ -403,7 +337,7 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
 
 ///|
 test "stream terminal bridge/covers reverse index and safe none branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   fill_ascii(state.screen.grid, 0, [b'A', b'B', b'C'])
   guard state.apply(StreamReverseIndex) else {
     fail("expected reverse index to be handled")
@@ -445,7 +379,7 @@ test "stream terminal bridge/covers reverse index and safe none branches" {
 
 ///|
 test "stream terminal bridge/applies semantic newline transitions" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(state, b"Hello\x1B]133;N\x07") else {
     fail("expected semantic new-command bytes to be handled")
@@ -474,7 +408,7 @@ test "stream terminal bridge/applies semantic newline transitions" {
 
 ///|
 test "stream terminal bridge/applies reverse index at the top margin" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamTopAndBottomMargin({ top_left: 2, bottom_right: 3, })) else {
     fail("expected top/bottom margin setup")
@@ -509,7 +443,7 @@ test "stream terminal bridge/applies reverse index at the top margin" {
 
 ///|
 test "stream terminal bridge/applies edit and scroll mutations" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(state, b"ABCDE") &&
     apply_stream_bytes(state, b"\r\x1B[2C\x1B[2P") else {
@@ -536,7 +470,7 @@ test "stream terminal bridge/applies edit and scroll mutations" {
     fail("expected erase chars to preserve current background style")
   }
 
-  let pending_wrap = StreamTerminalBridgeState::new()
+  let pending_wrap = Terminal::new()
   guard pending_wrap.apply(StreamCursorPos({ row: 1, col: 80, })) else {
     fail("expected pending-wrap cursor setup")
   }
@@ -553,7 +487,7 @@ test "stream terminal bridge/applies edit and scroll mutations" {
     fail("expected pending-wrap erase-right guard to no-op")
   }
 
-  let scroll = StreamTerminalBridgeState::new()
+  let scroll = Terminal::new()
   guard apply_stream_bytes(scroll, b"A\x1BEB\x1BEC") else {
     fail("expected scroll population bytes to be handled")
   }
@@ -578,7 +512,7 @@ test "stream terminal bridge/applies edit and scroll mutations" {
 
 ///|
 test "stream terminal bridge/applies decaln full reset and kitty color protocol" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(
     state, b"\x1B]21;5=rgb:01/02/03;foreground=rgb:04/05/06\x07",
@@ -627,7 +561,7 @@ test "stream terminal bridge/applies decaln full reset and kitty color protocol"
 
 ///|
 test "stream terminal bridge/covers accessors and print guard branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.title() == None &&
     state.shell_redraws_prompt() == Enabled &&
@@ -681,7 +615,7 @@ test "stream terminal bridge/covers accessors and print guard branches" {
 
 ///|
 test "stream terminal bridge/covers semantic prompt variants and explicit hyperlinks" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(state, b"Hi\x1B]133;L\x07") &&
     apply_stream_bytes(state, b"\x1B]133;A;redraw=0\x07") else {
@@ -721,7 +655,7 @@ test "stream terminal bridge/covers semantic prompt variants and explicit hyperl
     fail("expected prompt-start continuation and input state")
   }
 
-  let reset_row = StreamTerminalBridgeState::new()
+  let reset_row = Terminal::new()
   guard apply_stream_bytes(reset_row, b"\x1B]133;P;k=i\x07") &&
     apply_stream_bytes(reset_row, b"\x1B]133;C\x07") &&
     apply_stream_bytes(reset_row, b"\x1B]133;D\x07") else {
@@ -735,7 +669,7 @@ test "stream terminal bridge/covers semantic prompt variants and explicit hyperl
 
 ///|
 test "stream terminal bridge/covers movement helper branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamBackspace) else {
     fail("expected backspace to be handled")
@@ -770,7 +704,7 @@ test "stream terminal bridge/covers movement helper branches" {
 
 ///|
 test "stream terminal bridge/covers erase and insertion bridge arms" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   guard apply_stream_bytes(state, b"ABC\x1BEDEF") &&
     state.apply(StreamSetAttribute(Color256Bg(4))) else {
     fail("expected erase bridge setup")
@@ -813,7 +747,7 @@ test "stream terminal bridge/covers erase and insertion bridge arms" {
 
 ///|
 test "stream terminal bridge/covers kitty color query and reset branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard apply_stream_bytes(
     state, b"\x1B]21;foreground=rgb:01/02/03;foreground=?;background=rgb:07/08/09;cursor=rgb:0A/0B/0C;selection_background=rgb:0D/0E/0F\x07",
@@ -841,7 +775,7 @@ test "stream terminal bridge/covers kitty color query and reset branches" {
 
 ///|
 test "stream terminal bridge/covers repeat print and remaining semantic branches" {
-  let repeat_state = StreamTerminalBridgeState::new()
+  let repeat_state = Terminal::new()
   guard apply_stream_bytes(repeat_state, b"A") &&
     repeat_state.apply(StreamActiveStatusDisplay(StatusLine)) &&
     repeat_state.apply(StreamPrintRepeat(3)) else {
@@ -852,7 +786,7 @@ test "stream terminal bridge/covers repeat print and remaining semantic branches
     fail("expected repeat print to no-op outside the main display")
   }
 
-  let semantic_state = StreamTerminalBridgeState::new()
+  let semantic_state = Terminal::new()
   guard apply_stream_bytes(semantic_state, b"Q\x1B]133;N;redraw=last\x07") else {
     fail("expected new-command redraw bytes")
   }
@@ -860,7 +794,7 @@ test "stream terminal bridge/covers repeat print and remaining semantic branches
     fail("expected new-command redraw metadata")
   }
 
-  let fresh_line_state = StreamTerminalBridgeState::new()
+  let fresh_line_state = Terminal::new()
   guard fresh_line_state.apply(StreamSetMode(EnableLeftAndRightMargin)) &&
     fresh_line_state.apply(
       StreamLeftAndRightMargin({ top_left: 11, bottom_right: 20, }),
@@ -875,7 +809,7 @@ test "stream terminal bridge/covers repeat print and remaining semantic branches
 
 ///|
 test "stream terminal bridge/covers cursor-left wrap modes" {
-  let plain = StreamTerminalBridgeState::new()
+  let plain = Terminal::new()
   guard plain.apply(StreamResetMode(Wraparound)) &&
     plain.apply(StreamCursorPos({ row: 2, col: 4, })) &&
     plain.apply(StreamCursorLeft(CursorMovement(1))) else {
@@ -885,7 +819,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected cursor-left without wraparound")
   }
 
-  let reverse = StreamTerminalBridgeState::new()
+  let reverse = Terminal::new()
   guard reverse.apply(StreamSetMode(ReverseWrap)) &&
     reverse.apply(StreamCursorLeft(CursorMovement(1))) else {
     fail("expected reverse-wrap cursor-left setup")
@@ -894,7 +828,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected reverse-wrap top-left clamp")
   }
 
-  let pending = StreamTerminalBridgeState::new()
+  let pending = Terminal::new()
   guard pending.apply(StreamSetMode(ReverseWrap)) &&
     pending.apply(StreamCursorPos({ row: 1, col: 80, })) &&
     apply_stream_bytes(pending, b"Z") &&
@@ -907,7 +841,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected pending-wrap cursor-left to consume the wrap flag")
   }
 
-  let extended = StreamTerminalBridgeState::new()
+  let extended = Terminal::new()
   guard extended.apply(
       StreamTopAndBottomMargin({ top_left: 2, bottom_right: 3, }),
     ) &&
@@ -920,7 +854,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected reverse-wrap-extended top wrap")
   }
 
-  let left_margin_branch = StreamTerminalBridgeState::new()
+  let left_margin_branch = Terminal::new()
   guard left_margin_branch.apply(StreamSetMode(EnableLeftAndRightMargin)) &&
     left_margin_branch.apply(
       StreamLeftAndRightMargin({ top_left: 11, bottom_right: 20, }),
@@ -935,7 +869,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected x<left-margin reverse wrap behavior")
   }
 
-  let top_return = StreamTerminalBridgeState::new()
+  let top_return = Terminal::new()
   guard top_return.apply(StreamSetMode(ReverseWrap)) &&
     top_return.apply(StreamCursorPos({ row: 1, col: 2, })) &&
     top_return.apply(StreamCursorLeft(CursorMovement(2))) else {
@@ -945,7 +879,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected reverse-wrap to stop at the top row")
   }
 
-  let y_zero_return = StreamTerminalBridgeState::new()
+  let y_zero_return = Terminal::new()
   guard y_zero_return.apply(
       StreamTopAndBottomMargin({ top_left: 2, bottom_right: 3, }),
     ) &&
@@ -958,7 +892,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected reverse-wrap to stop at row zero outside the top margin")
   }
 
-  let no_prev_wrap = StreamTerminalBridgeState::new()
+  let no_prev_wrap = Terminal::new()
   guard no_prev_wrap.apply(StreamSetMode(ReverseWrap)) &&
     no_prev_wrap.apply(StreamCursorPos({ row: 2, col: 1, })) &&
     no_prev_wrap.apply(StreamCursorLeft(CursorMovement(1))) else {
@@ -968,7 +902,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
     fail("expected reverse-wrap to stop when the previous row did not wrap")
   }
 
-  let prev_wrap = StreamTerminalBridgeState::new()
+  let prev_wrap = Terminal::new()
   guard prev_wrap.apply(StreamSetMode(ReverseWrap)) else {
     fail("expected reverse-wrap previous-row-wrap setup")
   }
@@ -988,7 +922,7 @@ test "stream terminal bridge/covers cursor-left wrap modes" {
 
 ///|
 test "stream terminal bridge/applies protected and display actions" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamProtectedModeIso) else {
     fail("expected protected mode iso to be handled")
@@ -1028,7 +962,7 @@ test "stream terminal bridge/applies protected and display actions" {
 
 ///|
 test "stream terminal bridge/applies cursor movement and mode metadata" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamCursorPos({ row: 4, col: 5, })) else {
     fail("expected cursor position to be handled")
@@ -1242,7 +1176,7 @@ test "stream terminal bridge/applies cursor movement and mode metadata" {
 
 ///|
 test "stream terminal bridge/applies margin actions and cursor save branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamTopAndBottomMargin({ top_left: 3, bottom_right: 5, })) else {
     fail("expected top/bottom margins to be handled")
@@ -1352,7 +1286,7 @@ test "stream terminal bridge/applies margin actions and cursor save branches" {
 
 ///|
 test "stream terminal bridge/applies charset save restore and keyboard state" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamConfigureCharset({ slot: G1, charset: British, })) else {
     fail("expected charset configure to be handled")
@@ -1466,7 +1400,7 @@ test "stream terminal bridge/applies charset save restore and keyboard state" {
 
 ///|
 test "stream terminal bridge/applies tab operations" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamHorizontalTab(1)) else {
     fail("expected horizontal tab to be handled")
@@ -1540,7 +1474,7 @@ test "stream terminal bridge/applies tab operations" {
 
 ///|
 test "stream terminal bridge/covers cursor movement edge branches" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   guard state.apply(StreamTopAndBottomMargin({ top_left: 3, bottom_right: 5, })) else {
     fail("expected top/bottom margin setup")
@@ -1576,7 +1510,7 @@ test "stream terminal bridge/covers cursor movement edge branches" {
 
 ///|
 test "stream terminal bridge/applies color set operations and ignores non-terminal targets" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   let command = @vt.ColorCommand::new(
     Osc4,
     [
@@ -1617,7 +1551,7 @@ test "stream terminal bridge/applies color set operations and ignores non-termin
 
 ///|
 test "stream terminal bridge/applies color resets and reset palette" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   guard state.apply(
     StreamColorOperation(
       @vt.ColorCommand::new(
@@ -1693,7 +1627,7 @@ test "stream terminal bridge/applies color resets and reset palette" {
 
 ///|
 test "stream terminal bridge/empty and query color operations are handled without mutation" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   guard state.apply(StreamColorOperation(@vt.ColorCommand::new(Osc4, [], St))) else {
     fail("expected empty color operation to be handled")
   }
@@ -1717,13 +1651,12 @@ test "stream terminal bridge/applies query responses and host effects" {
     @vt.SecondaryDeviceAttributes::new(Vt420, 100, 7),
     @vt.TertiaryDeviceAttributes::new(9U),
   )
-  let host = TerminalHostConfig::new(
+  let state = Terminal::new(
     color_scheme=Light,
     device_attributes=attributes,
     enquiry=b"ghostty",
     xtversion="ghostty 1.2.3",
   )
-  let state = StreamTerminalBridgeState::with_host(host)
   state.resize(80, 24, 9U, 18U)
 
   guard state.apply(StreamBell) else {
@@ -1788,7 +1721,7 @@ test "stream terminal bridge/applies query responses and host effects" {
 
 ///|
 test "stream terminal bridge/covers default query branches and truncation" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   let long_title = ascii_string(b'x', 1100)
   guard state.apply(StreamWindowTitle(long_title)) else {
@@ -1815,7 +1748,7 @@ test "stream terminal bridge/covers default query branches and truncation" {
     WritePty(b"\x1BP>|libghostty\x1B\\"),
   ])
 
-  let untitled_state = StreamTerminalBridgeState::new()
+  let untitled_state = Terminal::new()
   guard untitled_state.apply(StreamSizeReport(Csi16t)) &&
     untitled_state.apply(StreamSizeReport(Csi18t)) &&
     untitled_state.apply(StreamSizeReport(Csi21t)) else {
@@ -1827,19 +1760,15 @@ test "stream terminal bridge/covers default query branches and truncation" {
     WritePty(b"\x1B]l\x1B\\"),
   ])
 
-  let dark_state = StreamTerminalBridgeState::with_host(
-    TerminalHostConfig::new(color_scheme=Dark),
-  )
+  let dark_state = Terminal::new(color_scheme=Dark)
   guard dark_state.apply(StreamDeviceStatus(ColorScheme)) else {
     fail("expected dark color-scheme branch to be handled")
   }
   assert_eq(dark_state.take_effects(), [WritePty(b"\x1B[?997;1n")])
 
-  let overflow_state = StreamTerminalBridgeState::with_host(
-    TerminalHostConfig::new(
-      enquiry=@utf8.encode(ascii_string(b'e', 256)),
-      xtversion=ascii_string(b'v', 257),
-    ),
+  let overflow_state = Terminal::new(
+    enquiry=@utf8.encode(ascii_string(b'e', 256)),
+    xtversion=ascii_string(b'v', 257),
   )
   guard overflow_state.apply(StreamEnquiry) &&
     overflow_state.apply(StreamXtversion) else {
@@ -1850,7 +1779,7 @@ test "stream terminal bridge/covers default query branches and truncation" {
 
 ///|
 test "stream terminal bridge/handles passive effect and passthrough actions" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
   guard apply_stream_bytes(state, b"\x1B]52;c;?\x07") &&
     apply_stream_bytes(state, b"\x1B]9;hello world\x07") &&
     apply_stream_bytes(state, b"\x1B]9;4;3;40\x07") &&
@@ -1869,7 +1798,7 @@ test "stream terminal bridge/handles passive effect and passthrough actions" {
 
 ///|
 test "stream terminal bridge/semantic_prompt_row_range row layout" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   state.resize(80, 5, 0U, 0U)
 
@@ -1900,7 +1829,7 @@ test "stream terminal bridge/semantic_prompt_row_range row layout" {
 
 ///|
 test "stream terminal bridge/a full clear reclaims the intern id space" {
-  let state = StreamTerminalBridgeState::new()
+  let state = Terminal::new()
 
   // Enter the alternate screen. DECSET 1049 clears it on entry, minting fresh
   // intern tables; capture those so we can prove the next clear swaps them out.
@@ -1988,9 +1917,9 @@ fn fill_ascii(
 
 ///|
 test "stream terminal bridge/typed SGR matches explicit apply on both screens" {
-  let direct = StreamTerminalBridgeState::new()
-  let events = StreamTerminalBridgeState::new()
-  let stream = @vt.Stream::new(StreamTerminalHandler::{ bridge: direct, })
+  let direct = Terminal::new()
+  let events = Terminal::new()
+  let stream = direct.vt_stream()
   for
     bytes in [
       b"\x1B[mA", b"\x1B[1;3;4:3;38;5;7mB", b"\x1B[48:2::1:2:3mC", b"\x1B[999mD",

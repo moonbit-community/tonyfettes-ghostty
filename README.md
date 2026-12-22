@@ -15,7 +15,7 @@ and terminal model layers:
 - DEC ANSI parser state machine and parse table
 - UTF-8 stream handling with Ghostty-compatible retry/replacement behavior
 - CSI, OSC, DCS, SGR, and related semantic decoders
-- `StreamTerminal` terminal state application
+- `Terminal` + `Stream` terminal state application
 - formatter/render-state helpers for plain, VT, and HTML output
 - input encoders, mouse helpers, selections, colors, palette state, and Kitty
   graphics metadata needed by the terminal surface
@@ -61,10 +61,11 @@ Minimal usage:
 ```moonbit
 ///|
 fn render_plain(input : Bytes) -> String raise @terminal.ResizeError {
-  let terminal = @terminal.StreamTerminal::new()
+  let terminal = @terminal.Terminal::new()
   terminal.resize(80, 24, 8U, 16U)
-  terminal.next_slice(input)
-  let formatter = @terminal.Formatter::new_terminal(
+  let stream = terminal.vt_stream()
+  stream.next_slice(input)
+  let formatter = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
@@ -86,10 +87,10 @@ terminal/                      MoonBit terminal parser and model package
 font/                          Pure font values, atlas, and sprite-font substrate
 docs/architecture.md           Parser stack architecture notes
 docs/terminal-package.md       Current terminal package navigation
-examples/rabbita_asciinema/    Browser asciinema player using StreamTerminal
+examples/rabbita_asciinema/    Browser asciinema player using Terminal + Stream
 examples/terminal_playground/  Browser terminal playground (web shell + wasm-gc core/)
 examples/tmux/                 Native mini tmux-like PTY multiplexer demo
-bench/                         StreamTerminal benchmarks (moon bench) + per-workload profiling mains
+bench/                         Terminal benchmarks (moon bench) + per-workload profiling mains
 upstream/ghostty/              Upstream Ghostty submodule
 ```
 

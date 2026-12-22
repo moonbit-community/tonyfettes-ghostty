@@ -124,13 +124,13 @@ pub fn FormatterOptions::new(
 
 ///|
 struct Formatter {
-  terminal : StreamTerminal
+  terminal : Terminal
   opts : FormatterOptions
 }
 
 ///|
-pub fn Formatter::new_terminal(
-  terminal : StreamTerminal,
+pub fn Formatter::new(
+  terminal : Terminal,
   opts : FormatterOptions,
 ) -> Formatter {
   { terminal, opts, }
@@ -138,7 +138,7 @@ pub fn Formatter::new_terminal(
 
 ///|
 pub fn Formatter::format(self : Formatter) -> Bytes {
-  let state = self.terminal.bridge()
+  let state = self.terminal
   let total_rows = state.screen.scrollback.total_rows(state.screen.grid.rows)
   if total_rows == 0U {
     return b""
@@ -193,7 +193,7 @@ const NewlinePlain : Bytes = b"\n"
 ///|
 fn formatter_selection_bounds(
   formatter : Formatter,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   total_rows : UInt32,
 ) -> FormatterSelectionBounds? {
   let cols = state.screen.grid.cols
@@ -241,7 +241,7 @@ fn formatter_selection_bounds(
 ///|
 fn formatter_write_prefix(
   formatter : Formatter,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   buffer : @buffer.Buffer,
 ) -> Unit {
   if formatter.opts.extra.palette {
@@ -256,7 +256,7 @@ fn formatter_write_prefix(
 ///|
 fn formatter_write_suffix(
   formatter : Formatter,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   buffer : @buffer.Buffer,
 ) -> Unit {
   if formatter.opts.emit == Vt {
@@ -271,7 +271,7 @@ fn formatter_write_suffix(
 ///|
 fn formatter_write_content(
   formatter : Formatter,
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   bounds : FormatterSelectionBounds,
   buffer : @buffer.Buffer,
 ) -> Unit {
@@ -380,7 +380,7 @@ fn formatter_write_content(
 
 ///|
 fn formatter_row_bounds(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   bounds : FormatterSelectionBounds,
   row : Int32,
 ) -> FormatterRowBounds? {
@@ -434,7 +434,7 @@ fn formatter_row_bounds(
 
 ///|
 fn formatter_row_is_blank(
-  state : StreamTerminalBridgeState,
+  state : Terminal,
   row : Int32,
   bounds : FormatterRowBounds,
 ) -> Bool {

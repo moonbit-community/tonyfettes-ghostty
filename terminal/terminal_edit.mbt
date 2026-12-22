@@ -1,8 +1,5 @@
 ///|
-fn StreamTerminalBridgeState::print(
-  self : StreamTerminalBridgeState,
-  codepoint : UInt32,
-) -> Unit {
+fn Terminal::print(self : Terminal, codepoint : UInt32) -> Unit {
   // Pattern-match the tag instead of `!= Main`: the latter compiles to a
   // polymorphic Eq::not_equal call (StatusDisplay derives Eq), which on this
   // per-codepoint hot path is pure overhead versus a direct tag comparison.
@@ -38,10 +35,7 @@ fn StreamTerminalBridgeState::print(
 }
 
 ///|
-fn StreamTerminalBridgeState::print_repeat(
-  self : StreamTerminalBridgeState,
-  count : UInt16,
-) -> Unit {
+fn Terminal::print_repeat(self : Terminal, count : UInt16) -> Unit {
   // See `print`: tag match avoids a polymorphic Eq::not_equal call.
   guard self.display_state.status_display() is Main else { return }
   match self.previous_char {
@@ -71,9 +65,7 @@ fn StreamTerminalBridgeState::print_repeat(
 }
 
 ///|
-fn StreamTerminalBridgeState::carriage_return(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::carriage_return(self : Terminal) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
   let target = if self.modes.get(Origin) {
     self.screen.cursor.left_margin().to_int()
@@ -87,9 +79,7 @@ fn StreamTerminalBridgeState::carriage_return(
 }
 
 ///|
-fn StreamTerminalBridgeState::linefeed(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::linefeed(self : Terminal) -> Unit {
   self.index()
   if self.modes.get(Linefeed) {
     self.carriage_return()
@@ -97,7 +87,7 @@ fn StreamTerminalBridgeState::linefeed(
 }
 
 ///|
-fn StreamTerminalBridgeState::index(self : StreamTerminalBridgeState) -> Unit {
+fn Terminal::index(self : Terminal) -> Unit {
   // `TerminalCursorState` is already shared mutable state, so write the field
   // directly. Calling the one-store setter here retains and releases the cursor
   // receiver once for every linefeed on the native backend.
@@ -136,8 +126,8 @@ fn StreamTerminalBridgeState::index(self : StreamTerminalBridgeState) -> Unit {
 /// Whether an explicit scroll-up operation can transfer its top rows into the
 /// primary screen's scrollback. `index` keeps the same conditions in its scalar
 /// decision tree; CSI scroll-up also uses this domain predicate.
-fn StreamTerminalBridgeState::primary_top_scroll_region_captures_scrollback(
-  self : StreamTerminalBridgeState,
+fn Terminal::primary_top_scroll_region_captures_scrollback(
+  self : Terminal,
 ) -> Bool {
   self.active_screen is Primary &&
   self.screen.cursor.top_margin() == 0 &&
@@ -146,9 +136,7 @@ fn StreamTerminalBridgeState::primary_top_scroll_region_captures_scrollback(
 }
 
 ///|
-fn StreamTerminalBridgeState::reverse_index(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::reverse_index(self : Terminal) -> Unit {
   if self.screen.cursor.y() != self.screen.cursor.top_margin() ||
     self.screen.cursor.x().to_int() < self.screen.cursor.left_margin().to_int() ||
     self.screen.cursor.x().to_int() > self.screen.cursor.right_margin().to_int() {
@@ -167,7 +155,7 @@ fn StreamTerminalBridgeState::reverse_index(
 }
 
 ///|
-fn StreamTerminalBridgeState::decaln(self : StreamTerminalBridgeState) -> Unit {
+fn Terminal::decaln(self : Terminal) -> Unit {
   self.current_style = @screen.CellStyle::new()
     .with_fg_color(self.current_style.fg_color())
     .with_bg_color(self.current_style.bg_color())
@@ -178,10 +166,7 @@ fn StreamTerminalBridgeState::decaln(self : StreamTerminalBridgeState) -> Unit {
 }
 
 ///|
-fn StreamTerminalBridgeState::horizontal_tab(
-  self : StreamTerminalBridgeState,
-  count : UInt16,
-) -> Unit {
+fn Terminal::horizontal_tab(self : Terminal, count : UInt16) -> Unit {
   let mut remaining = count.to_int()
   while remaining > 0 {
     let x = self.screen.cursor.x()
@@ -194,9 +179,7 @@ fn StreamTerminalBridgeState::horizontal_tab(
 }
 
 ///|
-fn StreamTerminalBridgeState::horizontal_tab_once(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::horizontal_tab_once(self : Terminal) -> Unit {
   let right_limit = self.screen.cursor.right_margin().to_int()
   while self.screen.cursor.x().to_int() < right_limit {
     self.cursor_right(CursorMovement(1))
@@ -207,10 +190,7 @@ fn StreamTerminalBridgeState::horizontal_tab_once(
 }
 
 ///|
-fn StreamTerminalBridgeState::horizontal_tab_back(
-  self : StreamTerminalBridgeState,
-  count : UInt16,
-) -> Unit {
+fn Terminal::horizontal_tab_back(self : Terminal, count : UInt16) -> Unit {
   let mut remaining = count.to_int()
   while remaining > 0 {
     let x = self.screen.cursor.x()
@@ -223,9 +203,7 @@ fn StreamTerminalBridgeState::horizontal_tab_back(
 }
 
 ///|
-fn StreamTerminalBridgeState::horizontal_tab_back_once(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::horizontal_tab_back_once(self : Terminal) -> Unit {
   let left_limit = if self.modes.get(Origin) {
     self.screen.cursor.left_margin().to_int()
   } else {
@@ -244,10 +222,7 @@ fn StreamTerminalBridgeState::horizontal_tab_back_once(
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_up(
-  self : StreamTerminalBridgeState,
-  movement : @vt.CursorMovement,
-) -> Unit {
+fn Terminal::cursor_up(self : Terminal, movement : @vt.CursorMovement) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
   let y = self.screen.cursor.y().to_int()
   let top = self.screen.cursor.top_margin().to_int()
@@ -261,8 +236,8 @@ fn StreamTerminalBridgeState::cursor_up(
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_down(
-  self : StreamTerminalBridgeState,
+fn Terminal::cursor_down(
+  self : Terminal,
   movement : @vt.CursorMovement,
 ) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
@@ -278,8 +253,8 @@ fn StreamTerminalBridgeState::cursor_down(
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_right(
-  self : StreamTerminalBridgeState,
+fn Terminal::cursor_right(
+  self : Terminal,
   movement : @vt.CursorMovement,
 ) -> Unit {
   self.screen.cursor.set_pending_wrap(false)
@@ -295,8 +270,8 @@ fn StreamTerminalBridgeState::cursor_right(
 }
 
 ///|
-fn StreamTerminalBridgeState::cursor_left(
-  self : StreamTerminalBridgeState,
+fn Terminal::cursor_left(
+  self : Terminal,
   movement : @vt.CursorMovement,
 ) -> Unit {
   let wrap_mode = if !self.modes.get(Wraparound) {

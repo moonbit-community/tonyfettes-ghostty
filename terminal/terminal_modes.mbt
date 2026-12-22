@@ -6,8 +6,8 @@ priv enum ScreenMode {
 }
 
 ///|
-fn StreamTerminalBridgeState::load_active_screen(
-  self : StreamTerminalBridgeState,
+fn Terminal::load_active_screen(
+  self : Terminal,
   screen : @screen.TerminalScreen,
 ) -> Unit {
   self.screen = self.screen_storage(screen)
@@ -15,8 +15,8 @@ fn StreamTerminalBridgeState::load_active_screen(
 }
 
 ///|
-fn StreamTerminalBridgeState::switch_active_screen(
-  self : StreamTerminalBridgeState,
+fn Terminal::switch_active_screen(
+  self : Terminal,
   screen : @screen.TerminalScreen,
 ) -> Bool {
   if self.active_screen == screen {
@@ -28,8 +28,8 @@ fn StreamTerminalBridgeState::switch_active_screen(
 }
 
 ///|
-fn StreamTerminalBridgeState::copy_cursor_between_screens(
-  self : StreamTerminalBridgeState,
+fn Terminal::copy_cursor_between_screens(
+  self : Terminal,
   from : @screen.TerminalScreen,
   to : @screen.TerminalScreen,
 ) -> Unit {
@@ -52,9 +52,7 @@ fn StreamTerminalBridgeState::copy_cursor_between_screens(
 }
 
 ///|
-fn StreamTerminalBridgeState::clear_active_screen(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::clear_active_screen(self : Terminal) -> Unit {
   self.screen.kitty_graphics.full_reset(self.screen.scrollback)
   self.screen.grid.full_reset()
   self.screen.scrollback.full_reset(self.screen.grid.rows)
@@ -70,8 +68,8 @@ fn StreamTerminalBridgeState::clear_active_screen(
 }
 
 ///|
-fn StreamTerminalBridgeState::switch_screen_mode(
-  self : StreamTerminalBridgeState,
+fn Terminal::switch_screen_mode(
+  self : Terminal,
   mode : ScreenMode,
   enabled : Bool,
 ) -> Unit {
@@ -105,11 +103,7 @@ fn StreamTerminalBridgeState::switch_screen_mode(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_mode(
-  self : StreamTerminalBridgeState,
-  mode : @vt.Mode,
-  enabled : Bool,
-) -> Unit {
+fn Terminal::set_mode(self : Terminal, mode : @vt.Mode, enabled : Bool) -> Unit {
   self.modes = self.modes.set(mode, enabled)
   match mode {
     Origin => self.screen.cursor.set_cursor_pos(1, 1, self.modes.get(Origin))
@@ -140,9 +134,7 @@ fn StreamTerminalBridgeState::set_mode(
 }
 
 ///|
-fn StreamTerminalBridgeState::reset_left_and_right_margin(
-  self : StreamTerminalBridgeState,
-) -> Unit {
+fn Terminal::reset_left_and_right_margin(self : Terminal) -> Unit {
   let x = self.screen.cursor.x()
   let y = self.screen.cursor.y()
   let pending_wrap = self.screen.cursor.pending_wrap()
