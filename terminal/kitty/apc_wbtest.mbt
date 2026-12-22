@@ -88,8 +88,7 @@ test "apc/unsupported action is preserved as typed command" {
 
 ///|
 test "apc/parser helpers preserve upstream defaults" {
-  guard parse_command_bytes([b';', b'Q', b'U', b'F', b'B', b'Q', b'Q'])
-    is Some(command) else {
+  guard parse_command_bytes(b";QUFBQQ") is Some(command) else {
     fail("expected payload-only kitty command")
   }
   guard command.control is Transmit(transmission) &&
@@ -101,11 +100,7 @@ test "apc/parser helpers preserve upstream defaults" {
     fail("expected payload-only base64 decode")
   }
 
-  guard parse_command_bytes([
-      b'a', b'=', b'p', b',', b'i', b'=', b'1', b',', b'z', b'=', b'-', b'1', b',',
-      b'H', b'=', b'-', b'2', b',', b'V', b'=', b'-', b'3',
-    ])
-    is Some(display_command) else {
+  guard parse_command_bytes(b"a=p,i=1,z=-1,H=-2,V=-3") is Some(display_command) else {
     fail("expected signed kitty display parse")
   }
   guard display_command.control is Display(display) &&
@@ -115,10 +110,7 @@ test "apc/parser helpers preserve upstream defaults" {
     fail("expected signed display fields")
   }
 
-  guard parse_command_bytes([
-      b'h', b'e', b'l', b'l', b'o', b'=', b'w', b'o', b'r', b'l', b'd', b',', b'f',
-      b'=', b'2', b'4', b',', b's', b'=', b'1', b',', b'v', b'=', b'2',
-    ])
+  guard parse_command_bytes(b"hello=world,f=24,s=1,v=2")
     is Some(ignored_long_key) else {
     fail("expected long unknown key to be ignored")
   }
@@ -162,13 +154,41 @@ test "apc/private helper branches and parser states" {
   guard @ascii.parse_kitty_graphics_i32([b'a']) == None else {
     fail("expected invalid i32 digit to fail")
   }
-  guard decode_kitty_graphics_base64([b'Q', b'U', b'F', b'B']) == Some(b"AAA") else {
+  guard decode_kitty_graphics_base64(b"QUFB") == Some(b"AAA") else {
     fail("expected valid base64 decode")
   }
-  guard decode_kitty_graphics_base64([b'%']) == None else {
+  guard decode_kitty_graphics_base64(b"%") == None else {
     fail("expected invalid base64 decode to fail")
   }
-  guard parse_command_bytes([b'a', b'=', b'd', b',', b'd', b'=', b'r']) is None else {
+  guard parse_command_bytes(b"a=d,d=r") is None else {
     fail("expected invalid delete selector to fail")
+  }
+}
+
+///|
+test "apc/feed_slice matches byte-by-byte feed" {
+  let handler = ApcHandler::new()
+  handler.feed_slice(b"Ga=t;QUFB")
+  guard handler.state is Inactive else {
+    fail("expected inactive feed_slice to be ignored")
+  }
+
+  handler.start()
+  handler.feed_slice(b"")
+  handler.feed_slice(b"Xignored")
+  handler.feed_slice(b"more")
+  guard handler.end() is None else {
+    fail("expected unknown APC slice to be ignored")
+  }
+
+  handler.start()
+  handler.feed_slice(b"Ga=q,t=d,f=24,s=1,v=1;")
+  handler.feed_slice(b"QU")
+  handler.feed_slice(b"FB")
+  guard handler.end() is Some(Kitty(command)) else {
+    fail("expected kitty command from feed_slice")
+  }
+  guard command.control is Query(_) && command.data == b"AAA" else {
+    fail("expected decoded payload from feed_slice")
   }
 }

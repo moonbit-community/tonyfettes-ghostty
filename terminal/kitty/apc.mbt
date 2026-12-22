@@ -18,7 +18,7 @@ pub(all) enum ApcCommand {
 
 ///|
 priv struct KittyGraphicsParser {
-  bytes : Array[Byte]
+  bytes : Buffer
 }
 
 ///|
@@ -43,14 +43,33 @@ pub fn ApcHandler::feed(self : ApcHandler, byte : Byte) -> Unit {
     Ignore => ()
     Identify =>
       if byte == b'G' {
-        self.state = Kitty({ bytes: [], })
+        self.state = Kitty({ bytes: Buffer(capacity=64), })
       } else {
         self.state = Ignore
       }
-    Kitty(parser) => {
-      parser.bytes.push(byte)
-      self.state = Kitty(parser)
-    }
+    Kitty(parser) => parser.bytes.write_byte(byte)
+  }
+}
+
+///|
+pub fn ApcHandler::feed_slice(self : ApcHandler, bytes : BytesView) -> Unit {
+  if bytes.length() == 0 {
+    return
+  }
+  match self.state {
+    Inactive | Ignore => ()
+    Identify =>
+      if bytes[0] == b'G' {
+        let capacity = if bytes.length() > 64 { bytes.length() } else { 64 }
+        let buf = Buffer(capacity~)
+        if bytes.length() > 1 {
+          buf.write_bytesview(bytes[1:])
+        }
+        self.state = Kitty({ bytes: buf, })
+      } else {
+        self.state = Ignore
+      }
+    Kitty(parser) => parser.bytes.write_bytesview(bytes)
   }
 }
 
@@ -61,7 +80,7 @@ pub fn ApcHandler::end(self : ApcHandler) -> ApcCommand? {
     Ignore => None
     Identify => None
     Kitty(parser) =>
-      match parse_command_bytes(parser.bytes) {
+      match parse_command_bytes(parser.bytes.to_bytes()) {
         Some(command) => Some(Kitty(command))
         None => None
       }

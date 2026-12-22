@@ -187,11 +187,29 @@ pub(open) trait StreamHandler {
   /// one StreamSetAttribute event to vt; overrides replace that delivery.
   /// Unknown attributes own their parameter snapshots and may be retained.
   fn set_attribute(Self, SgrAttribute) -> Unit = _
+  /// Consume one APC payload byte in stream order. The default forwards one
+  /// StreamApcPut event to vt; overrides replace that delivery.
+  fn apc_put(Self, Byte) -> Unit = _
+  /// Consume a contiguous run of APC payload bytes in stream order. The
+  /// default forwards each byte to apc_put; overrides replace that delivery.
+  fn apc_put_slice(Self, BytesView) -> Unit = _
 }
 
 ///|
 impl StreamHandler with fn set_attribute(self, attribute) {
   Self::vt(self, StreamSetAttribute(attribute))
+}
+
+///|
+impl StreamHandler with fn apc_put(self, byte) {
+  Self::vt(self, StreamApcPut(byte))
+}
+
+///|
+impl StreamHandler with fn apc_put_slice(self, data) {
+  for byte in data {
+    Self::apc_put(self, byte)
+  }
 }
 
 ///|
@@ -339,18 +357,64 @@ fn[H : StreamHandler] Stream::consume_until_ground(
 ) -> Int32 {
   // Iterate the tail view rather than indexing `input[offset]`: the view
   // iterator carries its own bound, so the byte load is emitted without a
-  // per-byte bounds check (an `input[offset]` index re-checks `offset` against
-  // the length and panics on every byte). `consumed` counts only bytes actually
-  // fed, so it is the single return value whether we stop at ground or run out.
+  // per-byte bounds check. Break out on `SosPmApcString` and hand off after
+  // the loop so `input` is never captured inside the hot non-APC escape loop.
   let mut consumed = 0
   for b in input[start:] {
-    if self.parser.is_ground() {
-      break
+    match self.parser.state {
+      Ground | SosPmApcString => break
+      _ => ()
     }
     self.next_non_utf8(b)
-    consumed = consumed + 1
+    consumed += 1
   }
-  consumed
+  if self.parser.state is SosPmApcString {
+    consumed + self.consume_apc_until_ground(input, start + consumed)
+  } else {
+    consumed
+  }
+}
+
+///|
+#inline(never)
+fn[H : StreamHandler] Stream::consume_apc_until_ground(
+  self : Stream[H],
+  input : BytesView,
+  start : Int32,
+) -> Int32 {
+  let mut offset = start
+  let len = input.length()
+  while offset < len {
+    if self.parser.state is SosPmApcString {
+      let run_start = offset
+      for b in input[offset:] {
+        if b < 0x20 || b > 0x7F {
+          break
+        }
+        offset += 1
+      }
+      if offset > run_start {
+        H::apc_put_slice(self.handler, input[run_start:offset])
+        continue
+      }
+    }
+    let mut reentered_apc = false
+    for b in input[offset:] {
+      if self.parser.state is Ground {
+        return offset - start
+      }
+      self.next_non_utf8(b)
+      offset += 1
+      if self.parser.state is SosPmApcString {
+        reentered_apc = true
+        break
+      }
+    }
+    if !reentered_apc {
+      break
+    }
+  }
+  offset - start
 }
 
 ///|
@@ -933,7 +997,7 @@ fn[H : StreamHandler] Stream::apc_start(self : Stream[H]) -> Unit {
 
 ///|
 fn[H : StreamHandler] Stream::apc_put(self : Stream[H], value : Byte) -> Unit {
-  self.emit(StreamApcPut(value))
+  H::apc_put(self.handler, value)
 }
 
 ///|

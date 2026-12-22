@@ -129,7 +129,7 @@ pub fn Parser::new() -> Parser {
 /// the stream layer can drive its ground-state fast path without access to the
 /// private parser-state machine.
 pub fn Parser::is_ground(self : Parser) -> Bool {
-  self.state == Ground
+  self.state is Ground
 }
 
 ///|
