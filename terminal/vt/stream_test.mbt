@@ -10,7 +10,7 @@ impl StreamHandler for Recorder with fn vt(self, action) {
 
 ///|
 impl StreamHandler for Recorder with fn print(self, codepoint) {
-  self.actions.push(StreamPrint(codepoint))
+  self.actions.push(Print(codepoint))
 }
 
 ///|
@@ -23,7 +23,7 @@ fn new_stream() -> (@vt.Stream[Recorder], Array[@vt.StreamAction]) {
 test "stream/print ascii" {
   let (stream, actions) = new_stream()
   stream.next(b'x')
-  guard actions == [StreamPrint(b'x'.to_uint())] else {
+  guard actions == [Print(b'x'.to_uint())] else {
     fail("expected ASCII print action")
   }
 }
@@ -32,7 +32,7 @@ test "stream/print ascii" {
 test "stream/invalid utf8 emits replacement char" {
   let (stream, actions) = new_stream()
   stream.next_slice([0xFF])
-  guard actions == [StreamPrint(0xFFFDU)] else {
+  guard actions == [Print(0xFFFDU)] else {
     fail("expected replacement character action")
   }
 }
@@ -52,7 +52,7 @@ test "stream/incomplete utf8 completes across slices" {
   }
 
   stream.next_slice([0x80])
-  guard actions == [StreamPrint(0x800U)] else {
+  guard actions == [Print(0x800U)] else {
     fail("expected completed UTF-8 codepoint")
   }
 }
@@ -67,14 +67,18 @@ test "stream/c0 controls map to base actions" {
 
   guard actions ==
     [
-      StreamEnquiry,
-      StreamBell,
-      StreamBackspace,
-      StreamHorizontalTab(1),
-      StreamLinefeed,
-      StreamCarriageReturn,
-      StreamInvokeCharset({ bank: Gl, charset: G1, locking: false, }),
-      StreamInvokeCharset({ bank: Gl, charset: G0, locking: false, }),
+      Enquiry,
+      Bell,
+      Backspace,
+      HorizontalTab(1),
+      Linefeed,
+      CarriageReturn,
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G1, locking=false),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G0, locking=false),
+      ),
     ] else {
     fail("expected C0 controls to map to stream actions")
   }
@@ -86,8 +90,8 @@ test "stream/ignored escape sequence does not block later text" {
   stream.next_slice(b"\x1B(Bz")
   guard actions ==
     [
-      StreamConfigureCharset({ slot: G0, charset: Ascii, }),
-      StreamPrint(b'z'.to_uint()),
+      ConfigureCharset(@vt.ConfigureCharsetAction::new(slot=G0, charset=Ascii)),
+      Print(b'z'.to_uint()),
     ] else {
     fail("expected configured charset before later text")
   }
@@ -100,7 +104,7 @@ test "stream/next handles escape state incrementally" {
   stream.next(b'[')
   stream.next(b'm')
   stream.next(b'z')
-  guard actions == [StreamSetAttribute(Unset), StreamPrint(b'z'.to_uint())] else {
+  guard actions == [SetAttribute(Unset), Print(b'z'.to_uint())] else {
     fail("expected printable text after incremental CSI")
   }
 }
@@ -110,7 +114,7 @@ test "stream/invalid continuation retries same byte as ascii" {
   let (stream, actions) = new_stream()
   stream.next_slice([0xE2])
   stream.next_slice(b"A")
-  guard actions == [StreamPrint(0xFFFDU), StreamPrint(b'A'.to_uint())] else {
+  guard actions == [Print(0xFFFDU), Print(b'A'.to_uint())] else {
     fail("expected replacement plus retried ASCII byte")
   }
 }
@@ -130,7 +134,7 @@ test "stream/incomplete escape at slice end leaves no actions" {
 test "stream/slice fast path can enter escape after printable text" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"a\x1B[")
-  guard actions == [StreamPrint(b'a'.to_uint())] else {
+  guard actions == [Print(b'a'.to_uint())] else {
     fail("expected printable prefix before incomplete CSI")
   }
 }
@@ -154,7 +158,7 @@ test "stream/csi placeholder returns to ground" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[1Hz")
   guard actions ==
-    [StreamCursorPos({ row: 1, col: 1, }), StreamPrint(b'z'.to_uint())] else {
+    [CursorPos(@vt.CursorPosition::new(row=1, col=1)), Print(b'z'.to_uint())] else {
     fail("expected text after implemented CUP dispatch")
   }
 }
@@ -165,10 +169,10 @@ test "stream/osc dispatch subset" {
   stream.next_slice(b"\x1B]0;hi\x07z\x1B]2;ok\x1B\\!")
   guard actions ==
     [
-      StreamWindowTitle("hi"),
-      StreamPrint(b'z'.to_uint()),
-      StreamWindowTitle("ok"),
-      StreamPrint(b'!'.to_uint()),
+      WindowTitle("hi"),
+      Print(b'z'.to_uint()),
+      WindowTitle("ok"),
+      Print(b'!'.to_uint()),
     ] else {
     fail("expected window-title dispatch and later printable text")
   }
@@ -182,9 +186,9 @@ test "stream/osc report pwd mouse shape and color operation subset" {
   )
   guard actions ==
     [
-      StreamReportPwd("file:///tmp"),
-      StreamMouseShape(Pointer),
-      StreamColorOperation(@vt.ColorCommand::new(Osc4, [Query(Palette(1))], St)),
+      ReportPwd("file:///tmp"),
+      MouseShape(Pointer),
+      ColorOperation(@vt.ColorCommand::new(Osc4, [Query(Palette(1))], St)),
     ] else {
     fail("expected report-pwd, mouse-shape, and color-operation actions")
   }
@@ -196,7 +200,7 @@ test "stream/osc ignored and invalid commands stay silent" {
   stream.next_slice(
     b"\x1B]1;icon\x07\x1B]22;nosuchshape\x07\x1B]99;ignored\x07z",
   )
-  guard actions == [StreamPrint(b'z'.to_uint())] else {
+  guard actions == [Print(b'z'.to_uint())] else {
     fail("expected ignored OSC forms to stay silent")
   }
 }
@@ -208,12 +212,12 @@ test "stream/osc clipboard dispatch" {
   guard actions.length() == 2 else {
     fail("expected clipboard action and later printable text")
   }
-  guard actions.get(0) is Some(StreamClipboardContents(contents)) else {
+  guard actions.get(0) is Some(ClipboardContents(contents)) else {
     fail("expected clipboard OSC stream action")
   }
   guard contents.kind() == b'c' else { fail("expected clipboard kind payload") }
   guard contents.data() == "?" else { fail("expected clipboard data payload") }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after clipboard OSC")
   }
 }
@@ -225,16 +229,16 @@ test "stream/osc kitty color dispatch" {
   guard actions.length() == 2 else {
     fail("expected kitty color action and later printable text")
   }
-  guard actions.get(0) is Some(StreamKittyColorReport(command)) else {
+  guard actions.get(0) is Some(KittyColorReport(command)) else {
     fail("expected kitty color OSC stream action")
   }
-  guard command.requests() == [KittyQuery(KittySpecial(KittyForeground))] else {
+  guard command.requests() == [Query(Special(Foreground))] else {
     fail("expected kitty color payload")
   }
   guard command.terminator() == Bel else {
     fail("expected kitty color BEL terminator")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after kitty color OSC")
   }
 }
@@ -246,7 +250,7 @@ test "stream/osc9 desktop notification dispatch" {
   guard actions.length() == 2 else {
     fail("expected OSC 9 notification action and later printable text")
   }
-  guard actions.get(0) is Some(StreamShowDesktopNotification(notification)) else {
+  guard actions.get(0) is Some(ShowDesktopNotification(notification)) else {
     fail("expected OSC 9 desktop notification action")
   }
   guard notification.title() == "" else {
@@ -255,7 +259,7 @@ test "stream/osc9 desktop notification dispatch" {
   guard notification.body() == "hello world" else {
     fail("expected OSC 9 notification body")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after OSC 9 notification")
   }
 }
@@ -267,16 +271,14 @@ test "stream/osc9 progress report dispatch" {
   guard actions.length() == 2 else {
     fail("expected OSC 9 progress action and later printable text")
   }
-  guard actions.get(0) is Some(StreamProgressReport(report)) else {
+  guard actions.get(0) is Some(ProgressReport(report)) else {
     fail("expected OSC 9 progress report action")
   }
-  guard report.state() == ConEmuProgressSet else {
-    fail("expected OSC 9 progress set state")
-  }
+  guard report.state() == Set else { fail("expected OSC 9 progress set state") }
   guard report.progress() == Some(50) else {
     fail("expected OSC 9 progress payload")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after OSC 9 progress report")
   }
 }
@@ -287,7 +289,7 @@ test "stream/osc9 long-tail no-op commands stay silent by upstream design" {
   stream.next_slice(
     b"\x1B]9;1;250\x07\x1B]9;2;ok\x07\x1B]9;3;tab\x07\x1B]9;5\x07\x1B]9;6;macro\x07\x1B]9;7;proc\x07\x1B]9;8;PATH\x07\x1B]9;10;3\x07\x1B]9;11;note\x07z",
   )
-  guard actions == [StreamPrint(b'z'.to_uint())] else {
+  guard actions == [Print(b'z'.to_uint())] else {
     fail(
       "expected remaining OSC 9 long-tail commands to stay silent by upstream design",
     )
@@ -301,14 +303,14 @@ test "stream/osc9 report pwd and semantic prompt reuse existing dispatch" {
   guard actions.length() == 3 else {
     fail("expected OSC 9 compatibility dispatch plus printable text")
   }
-  guard actions.get(0) == Some(StreamReportPwd("file:///tmp")) else {
+  guard actions.get(0) == Some(ReportPwd("file:///tmp")) else {
     fail("expected OSC 9 cwd compatibility report-pwd action")
   }
-  guard actions.get(1) is Some(StreamSemanticPrompt(prompt)) &&
+  guard actions.get(1) is Some(SemanticPrompt(prompt)) &&
     prompt.action() == FreshLineNewPrompt else {
     fail("expected OSC 9 semantic prompt compatibility action")
   }
-  guard actions.get(2) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(2) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after OSC 9 compatibility dispatch")
   }
 }
@@ -320,7 +322,7 @@ test "stream/osc777 desktop notification dispatch" {
   guard actions.length() == 2 else {
     fail("expected OSC 777 notification action and later printable text")
   }
-  guard actions.get(0) is Some(StreamShowDesktopNotification(notification)) else {
+  guard actions.get(0) is Some(ShowDesktopNotification(notification)) else {
     fail("expected OSC 777 desktop notification action")
   }
   guard notification.title() == "Title" else {
@@ -329,7 +331,7 @@ test "stream/osc777 desktop notification dispatch" {
   guard notification.body() == "Body" else {
     fail("expected OSC 777 notification body")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after OSC 777 notification")
   }
 }
@@ -341,12 +343,12 @@ test "stream/osc1337 copy reuses clipboard dispatch" {
   guard actions.length() == 2 else {
     fail("expected clipboard bridge action and later printable text")
   }
-  guard actions.get(0) is Some(StreamClipboardContents(contents)) &&
+  guard actions.get(0) is Some(ClipboardContents(contents)) &&
     contents.kind() == b'c' &&
     contents.data() == "YWJjMTIz" else {
     fail("expected OSC 1337 copy to reuse clipboard dispatch")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after OSC 1337 copy dispatch")
   }
 }
@@ -355,7 +357,7 @@ test "stream/osc1337 copy reuses clipboard dispatch" {
 test "stream/osc1337 current-dir reuses report-pwd dispatch" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]1337;CurrentDir=file:///tmp\x07z")
-  guard actions == [StreamReportPwd("file:///tmp"), StreamPrint(b'z'.to_uint())] else {
+  guard actions == [ReportPwd("file:///tmp"), Print(b'z'.to_uint())] else {
     fail("expected OSC 1337 current-dir to reuse report-pwd dispatch")
   }
 }
@@ -364,7 +366,7 @@ test "stream/osc1337 current-dir reuses report-pwd dispatch" {
 test "stream/osc5522 kitty clipboard stays silent by upstream design" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]5522;type=read:status=OK;Qk9CUg==\x07z")
-  guard actions == [StreamPrint(b'z'.to_uint())] else {
+  guard actions == [Print(b'z'.to_uint())] else {
     fail(
       "expected OSC 5522 kitty clipboard path to stay silent by upstream design",
     )
@@ -375,7 +377,7 @@ test "stream/osc5522 kitty clipboard stays silent by upstream design" {
 test "stream/osc3008 and osc66 stay silent by upstream design" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]3008;start=myctx;type=shell\x07\x1B]66;s=2;ok\x07z")
-  guard actions == [StreamPrint(b'z'.to_uint())] else {
+  guard actions == [Print(b'z'.to_uint())] else {
     fail("expected OSC 3008 and OSC 66 to stay silent by upstream design")
   }
 }
@@ -386,8 +388,8 @@ test "stream/slice walker handles in-flight escape after printable prefix" {
   stream.next_slice(b"a\x1B(B")
   guard actions ==
     [
-      StreamPrint(b'a'.to_uint()),
-      StreamConfigureCharset({ slot: G0, charset: Ascii, }),
+      Print(b'a'.to_uint()),
+      ConfigureCharset(@vt.ConfigureCharsetAction::new(slot=G0, charset=Ascii)),
     ] else {
     fail("expected slice walker to finish escape after printable prefix")
   }
@@ -400,7 +402,7 @@ test "stream/osc semantic prompt dispatch and return to ground" {
   guard actions.length() == 2 else {
     fail("expected semantic prompt action and later printable text")
   }
-  guard actions.get(0) is Some(StreamSemanticPrompt(prompt)) else {
+  guard actions.get(0) is Some(SemanticPrompt(prompt)) else {
     fail("expected semantic prompt stream action")
   }
   guard prompt.action() == FreshLineNewPrompt else {
@@ -412,7 +414,7 @@ test "stream/osc semantic prompt dispatch and return to ground" {
   guard prompt.cl() == Some(Line) else {
     fail("expected semantic prompt click payload")
   }
-  guard actions.get(1) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after semantic prompt")
   }
 }
@@ -424,18 +426,18 @@ test "stream/osc hyperlink dispatch and return to ground" {
   guard actions.length() == 4 else {
     fail("expected hyperlink actions and later printable text")
   }
-  guard actions.get(0) is Some(StreamStartHyperlink(link)) &&
+  guard actions.get(0) is Some(StartHyperlink(link)) &&
     link.uri() == "http://example.com" &&
     link.id() == Some("foo") else {
     fail("expected hyperlink start action")
   }
-  guard actions.get(1) == Some(StreamPrint(b'x'.to_uint())) else {
+  guard actions.get(1) == Some(Print(b'x'.to_uint())) else {
     fail("expected printable text after hyperlink start")
   }
-  guard actions.get(2) == Some(StreamEndHyperlink) else {
+  guard actions.get(2) == Some(EndHyperlink) else {
     fail("expected hyperlink end action")
   }
-  guard actions.get(3) == Some(StreamPrint(b'y'.to_uint())) else {
+  guard actions.get(3) == Some(Print(b'y'.to_uint())) else {
     fail("expected printable text after hyperlink end")
   }
 }
@@ -447,7 +449,7 @@ test "stream/dcs passthrough emits lifecycle" {
   guard actions.length() == 4 else {
     fail("expected DCS lifecycle passthrough plus later printable text")
   }
-  guard actions.get(0) is Some(StreamDcsHook(hook)) else {
+  guard actions.get(0) is Some(DcsHook(hook)) else {
     fail("expected DCS hook action")
   }
   guard hook.intermediates() == [b'+'] else {
@@ -455,13 +457,13 @@ test "stream/dcs passthrough emits lifecycle" {
   }
   guard hook.params() == [1, 2] else { fail("expected DCS hook params") }
   guard hook.final_byte() == b'q' else { fail("expected DCS hook final byte") }
-  guard actions.get(1) == Some(StreamDcsPut(b'a')) else {
+  guard actions.get(1) == Some(DcsPut(b'a')) else {
     fail("expected DCS put action")
   }
-  guard actions.get(2) == Some(StreamDcsUnhook) else {
+  guard actions.get(2) == Some(DcsUnhook) else {
     fail("expected DCS unhook action")
   }
-  guard actions.get(3) == Some(StreamPrint(b'z'.to_uint())) else {
+  guard actions.get(3) == Some(Print(b'z'.to_uint())) else {
     fail("expected printable text after DCS lifecycle")
   }
 }
@@ -470,13 +472,7 @@ test "stream/dcs passthrough emits lifecycle" {
 test "stream/apc passthrough emits lifecycle" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B_a\x1B\\z")
-  guard actions ==
-    [
-      StreamApcStart,
-      StreamApcPut(b'a'),
-      StreamApcEnd,
-      StreamPrint(b'z'.to_uint()),
-    ] else {
+  guard actions == [ApcStart, ApcPut(b'a'), ApcEnd, Print(b'z'.to_uint())] else {
     fail("expected APC lifecycle passthrough plus later printable text")
   }
 }
@@ -503,10 +499,14 @@ test "stream/esc configure charset subset" {
   stream.next_slice(b"\x1B(B\x1B)A\x1B*0\x1B+B\x1B-B")
   guard actions ==
     [
-      StreamConfigureCharset({ slot: G0, charset: Ascii, }),
-      StreamConfigureCharset({ slot: G1, charset: British, }),
-      StreamConfigureCharset({ slot: G2, charset: DecSpecial, }),
-      StreamConfigureCharset({ slot: G3, charset: Ascii, }),
+      ConfigureCharset(@vt.ConfigureCharsetAction::new(slot=G0, charset=Ascii)),
+      ConfigureCharset(
+        @vt.ConfigureCharsetAction::new(slot=G1, charset=British),
+      ),
+      ConfigureCharset(
+        @vt.ConfigureCharsetAction::new(slot=G2, charset=DecSpecial),
+      ),
+      ConfigureCharset(@vt.ConfigureCharsetAction::new(slot=G3, charset=Ascii)),
     ] else {
     fail("expected charset configuration subset")
   }
@@ -517,12 +517,7 @@ test "stream/esc save restore and keypad mode" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B7\x1B8\x1B=\x1B>\x1B(7")
   guard actions ==
-    [
-      StreamSaveCursor,
-      StreamRestoreCursor,
-      StreamSetMode(KeypadKeys),
-      StreamResetMode(KeypadKeys),
-    ] else {
+    [SaveCursor, RestoreCursor, SetMode(KeypadKeys), ResetMode(KeypadKeys)] else {
     fail("expected save/restore cursor and keypad mode actions")
   }
 }
@@ -533,13 +528,27 @@ test "stream/esc invoke charset subset" {
   stream.next_slice(b"\x1BN\x1BO\x1Bn\x1Bo\x1B~\x1B}\x1B|")
   guard actions ==
     [
-      StreamInvokeCharset({ bank: Gl, charset: G2, locking: true, }),
-      StreamInvokeCharset({ bank: Gl, charset: G3, locking: true, }),
-      StreamInvokeCharset({ bank: Gl, charset: G2, locking: false, }),
-      StreamInvokeCharset({ bank: Gl, charset: G3, locking: false, }),
-      StreamInvokeCharset({ bank: Gr, charset: G1, locking: false, }),
-      StreamInvokeCharset({ bank: Gr, charset: G2, locking: false, }),
-      StreamInvokeCharset({ bank: Gr, charset: G3, locking: false, }),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G2, locking=true),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G3, locking=true),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G2, locking=false),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gl, charset=G3, locking=false),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gr, charset=G1, locking=false),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gr, charset=G2, locking=false),
+      ),
+      InvokeCharset(
+        @vt.InvokeCharsetAction::new(bank=Gr, charset=G3, locking=false),
+      ),
     ] else {
     fail("expected ESC invoke-charset subset")
   }
@@ -553,7 +562,7 @@ test "stream/c1 byte executes via parser when non-ground" {
   // C1 bytes decode to U+FFFD (a C1 in ground never reaches the parser).
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[\x84")
-  guard actions == [StreamIndex] else {
+  guard actions == [Index] else {
     fail("expected C1 IND in a CSI to execute as Index")
   }
 }
@@ -566,7 +575,7 @@ test "stream/lone c1 byte decodes to U+FFFD in ground state" {
   // control. C1 controls only execute via the 7-bit `ESC <final>` form.
   let (stream, actions) = new_stream()
   stream.next_slice([0x8E])
-  guard actions == [StreamPrint(0xFFFDU)] else {
+  guard actions == [Print(0xFFFDU)] else {
     fail("expected lone C1 byte to decode to U+FFFD and print")
   }
 }
@@ -575,7 +584,7 @@ test "stream/lone c1 byte decodes to U+FFFD in ground state" {
 test "stream/unknown escape still returns to ground" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B%Gz")
-  guard actions == [StreamPrint(b'z'.to_uint())] else {
+  guard actions == [Print(b'z'.to_uint())] else {
     fail("expected printable text after unknown escape")
   }
 }
@@ -585,7 +594,10 @@ test "stream/csi cursor right subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[C\x1B[5C\x1B[5;4C\x1B[?3C")
   guard actions ==
-    [StreamCursorRight(CursorMovement(1)), StreamCursorRight(CursorMovement(5))] else {
+    [
+      CursorRight(@vt.CursorMovement::new(1)),
+      CursorRight(@vt.CursorMovement::new(5)),
+    ] else {
     fail("expected cursor-right subset")
   }
 }
@@ -595,12 +607,7 @@ test "stream/csi set and reset mode subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[?6h\x1B[?6l\x1B[4h\x1B[4l\x1B[>5h")
   guard actions ==
-    [
-      StreamSetMode(Origin),
-      StreamResetMode(Origin),
-      StreamSetMode(Insert),
-      StreamResetMode(Insert),
-    ] else {
+    [SetMode(Origin), ResetMode(Origin), SetMode(Insert), ResetMode(Insert)] else {
     fail("expected SM/RM subset")
   }
 }
@@ -613,12 +620,12 @@ test "stream/csi erase display subset" {
   )
   guard actions ==
     [
-      StreamEraseDisplayBelow(true),
-      StreamEraseDisplayAbove(true),
-      StreamEraseDisplayComplete(true),
-      StreamEraseDisplayScrollback(true),
-      StreamEraseDisplayBelow(false),
-      StreamEraseDisplayScrollComplete(false),
+      EraseDisplayBelow(true),
+      EraseDisplayAbove(true),
+      EraseDisplayComplete(true),
+      EraseDisplayScrollback(true),
+      EraseDisplayBelow(false),
+      EraseDisplayScrollComplete(false),
     ] else {
     fail("expected erase-display subset")
   }
@@ -632,11 +639,11 @@ test "stream/csi erase line subset" {
   )
   guard actions ==
     [
-      StreamEraseLineRight(true),
-      StreamEraseLineLeft(true),
-      StreamEraseLineRight(false),
-      StreamEraseLineComplete(false),
-      StreamEraseLineRightUnlessPendingWrap(false),
+      EraseLineRight(true),
+      EraseLineLeft(true),
+      EraseLineRight(false),
+      EraseLineComplete(false),
+      EraseLineRightUnlessPendingWrap(false),
     ] else {
     fail("expected erase-line subset")
   }
@@ -646,8 +653,7 @@ test "stream/csi erase line subset" {
 test "stream/csi cursor style subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[ q\x1B[1 q\x1B[?0 q\x1B[q\x1B[1;2 q")
-  guard actions ==
-    [StreamCursorStyle(Default), StreamCursorStyle(BlinkingBlock)] else {
+  guard actions == [CursorStyle(Default), CursorStyle(BlinkingBlock)] else {
     fail("expected cursor-style subset")
   }
 }
@@ -656,14 +662,7 @@ test "stream/csi cursor style subset" {
 test "stream/csi tab control subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[W\x1B[0W\x1B[2W\x1B[5W\x1B[?2W\x1B[?5W\x1B[?1;2;3W")
-  guard actions ==
-    [
-      StreamTabSet,
-      StreamTabSet,
-      StreamTabClearCurrent,
-      StreamTabClearAll,
-      StreamTabReset,
-    ] else {
+  guard actions == [TabSet, TabSet, TabClearCurrent, TabClearAll, TabReset] else {
     fail("expected tab-control subset")
   }
 }
@@ -672,7 +671,7 @@ test "stream/csi tab control subset" {
 test "stream/csi tab clear subset and overflow regression" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[0g\x1B[3g\x1B[388888888888888888888888888888888888g")
-  guard actions == [StreamTabClearCurrent, StreamTabClearAll] else {
+  guard actions == [TabClearCurrent, TabClearAll] else {
     fail("expected tab-clear subset")
   }
 }
@@ -681,7 +680,7 @@ test "stream/csi tab clear subset and overflow regression" {
 test "stream/csi tab clear ignores empty and multi-param forms" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[g\x1B[1;2g\x1B[0g")
-  guard actions == [StreamTabClearCurrent] else {
+  guard actions == [TabClearCurrent] else {
     fail("expected unsupported tab-clear forms to stay silent")
   }
 }
@@ -690,7 +689,7 @@ test "stream/csi tab clear ignores empty and multi-param forms" {
 test "stream/csi insert blanks subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[42@\x1B[0@\x1B[?42@")
-  guard actions == [StreamInsertBlanks(42), StreamInsertBlanks(1)] else {
+  guard actions == [InsertBlanks(42), InsertBlanks(1)] else {
     fail("expected insert-blanks subset")
   }
 }
@@ -699,7 +698,7 @@ test "stream/csi insert blanks subset" {
 test "stream/csi insert blanks defaults and ignores multi-param forms" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[@\x1B[1;2@\x1B[3@")
-  guard actions == [StreamInsertBlanks(1), StreamInsertBlanks(3)] else {
+  guard actions == [InsertBlanks(1), InsertBlanks(3)] else {
     fail("expected default insert-blanks and ignored multi-param form")
   }
 }
@@ -710,9 +709,9 @@ test "stream/csi shift escape subset" {
   stream.next_slice(b"\x1B[>s\x1B[>0s\x1B[>1s\x1B[>2s\x1B[1 s")
   guard actions ==
     [
-      StreamMouseShiftCapture(false),
-      StreamMouseShiftCapture(false),
-      StreamMouseShiftCapture(true),
+      MouseShiftCapture(false),
+      MouseShiftCapture(false),
+      MouseShiftCapture(true),
     ] else {
     fail("expected shift-escape subset")
   }
@@ -724,9 +723,9 @@ test "stream/csi save and restore cursor controls" {
   stream.next_slice(b"\x1B[s\x1B[u\x1B[1s")
   guard actions ==
     [
-      StreamLeftAndRightMarginAmbiguous,
-      StreamRestoreCursor,
-      StreamLeftAndRightMargin({ top_left: 1, bottom_right: 0, }),
+      LeftAndRightMarginAmbiguous,
+      RestoreCursor,
+      LeftAndRightMargin(@vt.Margin::new(top_left=1, bottom_right=0)),
     ] else {
     fail("expected save/restore cursor control subset")
   }
@@ -740,20 +739,20 @@ test "stream/csi cursor motion subset" {
   )
   guard actions ==
     [
-      StreamCursorUp(CursorMovement(1)),
-      StreamCursorUp(CursorMovement(5)),
-      StreamCursorDown(CursorMovement(1)),
-      StreamCursorLeft(CursorMovement(2)),
-      StreamCursorLeft(CursorMovement(3)),
-      StreamCursorCol(CursorMovement(1)),
-      StreamCursorCol(CursorMovement(1)),
-      StreamCursorCol(CursorMovement(7)),
-      StreamCursorColRelative(CursorMovement(1)),
-      StreamCursorColRelative(CursorMovement(8)),
-      StreamCursorRow(CursorMovement(1)),
-      StreamCursorRow(CursorMovement(9)),
-      StreamCursorRowRelative(CursorMovement(1)),
-      StreamCursorRowRelative(CursorMovement(10)),
+      CursorUp(@vt.CursorMovement::new(1)),
+      CursorUp(@vt.CursorMovement::new(5)),
+      CursorDown(@vt.CursorMovement::new(1)),
+      CursorLeft(@vt.CursorMovement::new(2)),
+      CursorLeft(@vt.CursorMovement::new(3)),
+      CursorCol(@vt.CursorMovement::new(1)),
+      CursorCol(@vt.CursorMovement::new(1)),
+      CursorCol(@vt.CursorMovement::new(7)),
+      CursorColRelative(@vt.CursorMovement::new(1)),
+      CursorColRelative(@vt.CursorMovement::new(8)),
+      CursorRow(@vt.CursorMovement::new(1)),
+      CursorRow(@vt.CursorMovement::new(9)),
+      CursorRowRelative(@vt.CursorMovement::new(1)),
+      CursorRowRelative(@vt.CursorMovement::new(10)),
     ] else {
     fail("expected cursor motion subset")
   }
@@ -767,16 +766,16 @@ test "stream/csi cursor position and tab movement subset" {
   )
   guard actions ==
     [
-      StreamCursorDown(CursorMovement(1)),
-      StreamCarriageReturn,
-      StreamCursorUp(CursorMovement(2)),
-      StreamCarriageReturn,
-      StreamCursorPos({ row: 1, col: 1, }),
-      StreamCursorPos({ row: 3, col: 1, }),
-      StreamCursorPos({ row: 4, col: 5, }),
-      StreamHorizontalTab(1),
-      StreamHorizontalTabBack(6),
-      StreamCursorPos({ row: 1, col: 2, }),
+      CursorDown(@vt.CursorMovement::new(1)),
+      CarriageReturn,
+      CursorUp(@vt.CursorMovement::new(2)),
+      CarriageReturn,
+      CursorPos(@vt.CursorPosition::new(row=1, col=1)),
+      CursorPos(@vt.CursorPosition::new(row=3, col=1)),
+      CursorPos(@vt.CursorPosition::new(row=4, col=5)),
+      HorizontalTab(1),
+      HorizontalTabBack(6),
+      CursorPos(@vt.CursorPosition::new(row=1, col=2)),
     ] else {
     fail("expected cursor position and tab movement subset")
   }
@@ -790,14 +789,14 @@ test "stream/csi editing count subset" {
   )
   guard actions ==
     [
-      StreamInsertLines(1),
-      StreamDeleteLines(2),
-      StreamDeleteChars(3),
-      StreamScrollUp(1),
-      StreamScrollDown(4),
-      StreamEraseChars(5),
-      StreamPrintRepeat(1),
-      StreamPrintRepeat(6),
+      InsertLines(1),
+      DeleteLines(2),
+      DeleteChars(3),
+      ScrollUp(1),
+      ScrollDown(4),
+      EraseChars(5),
+      PrintRepeat(1),
+      PrintRepeat(6),
     ] else {
     fail("expected editing count subset")
   }
@@ -811,12 +810,12 @@ test "stream/csi margins subset" {
   )
   guard actions ==
     [
-      StreamTopAndBottomMargin({ top_left: 0, bottom_right: 0, }),
-      StreamTopAndBottomMargin({ top_left: 3, bottom_right: 0, }),
-      StreamTopAndBottomMargin({ top_left: 4, bottom_right: 5, }),
-      StreamLeftAndRightMarginAmbiguous,
-      StreamLeftAndRightMargin({ top_left: 6, bottom_right: 0, }),
-      StreamLeftAndRightMargin({ top_left: 7, bottom_right: 8, }),
+      TopAndBottomMargin(@vt.Margin::new(top_left=0, bottom_right=0)),
+      TopAndBottomMargin(@vt.Margin::new(top_left=3, bottom_right=0)),
+      TopAndBottomMargin(@vt.Margin::new(top_left=4, bottom_right=5)),
+      LeftAndRightMarginAmbiguous,
+      LeftAndRightMargin(@vt.Margin::new(top_left=6, bottom_right=0)),
+      LeftAndRightMargin(@vt.Margin::new(top_left=7, bottom_right=8)),
     ] else {
     fail("expected margin subset")
   }
@@ -830,12 +829,12 @@ test "stream/csi save and restore mode subset" {
   )
   guard actions ==
     [
-      StreamSaveMode(Origin),
-      StreamSaveMode(EnableLeftAndRightMargin),
-      StreamSaveMode(Wraparound),
-      StreamRestoreMode(Origin),
-      StreamRestoreMode(EnableLeftAndRightMargin),
-      StreamRestoreMode(Wraparound),
+      SaveMode(Origin),
+      SaveMode(EnableLeftAndRightMargin),
+      SaveMode(Wraparound),
+      RestoreMode(Origin),
+      RestoreMode(EnableLeftAndRightMargin),
+      RestoreMode(Wraparound),
     ] else {
     fail("expected save/restore mode subset")
   }
@@ -859,15 +858,15 @@ test "stream/esc control and reset subset" {
   )
   guard actions ==
     [
-      StreamIndex,
-      StreamNextLine,
-      StreamTabSet,
-      StreamReverseIndex,
-      StreamProtectedModeIso,
-      StreamProtectedModeOff,
-      StreamDeviceAttributes(Primary),
-      StreamFullReset,
-      StreamDecaln,
+      Index,
+      NextLine,
+      TabSet,
+      ReverseIndex,
+      ProtectedModeIso,
+      ProtectedModeOff,
+      DeviceAttributes(Primary),
+      FullReset,
+      Decaln,
     ] else {
     fail("expected ESC control and reset subset")
   }
@@ -881,20 +880,20 @@ test "stream/csi device and protected subset" {
   )
   guard actions ==
     [
-      StreamDeviceAttributes(Primary),
-      StreamDeviceAttributes(Secondary),
-      StreamDeviceAttributes(Tertiary),
-      StreamDeviceStatus(OperatingStatus),
-      StreamDeviceStatus(ColorScheme),
-      StreamModifyKeyFormat(OtherKeysNumericExcept),
-      StreamRequestMode(Insert),
-      StreamRequestModeUnknown(@vt.mode_tag(9999, false)),
-      StreamProtectedModeOff,
-      StreamProtectedModeDec,
-      StreamProtectedModeOff,
-      StreamXtversion,
-      StreamActiveStatusDisplay(Main),
-      StreamActiveStatusDisplay(StatusLine),
+      DeviceAttributes(Primary),
+      DeviceAttributes(Secondary),
+      DeviceAttributes(Tertiary),
+      DeviceStatus(OperatingStatus),
+      DeviceStatus(ColorScheme),
+      ModifyKeyFormat(OtherKeysNumericExcept),
+      RequestMode(Insert),
+      RequestModeUnknown(@vt.ModeTag::new(9999, ansi=false)),
+      ProtectedModeOff,
+      ProtectedModeDec,
+      ProtectedModeOff,
+      Xtversion,
+      ActiveStatusDisplay(Main),
+      ActiveStatusDisplay(StatusLine),
     ] else {
     fail("expected CSI device and protected subset")
   }
@@ -920,12 +919,12 @@ test "stream/csi sgr subset" {
   )
   guard actions ==
     [
-      StreamSetAttribute(Unset),
-      StreamSetAttribute(Bold),
-      StreamSetAttribute(Underline(Curly)),
-      StreamSetAttribute(DirectColorFg(@color.RGB::new(1, 2, 3))),
-      StreamSetAttribute(Unknown({ full: [1, 2], partial: [1, 2], })),
-      StreamSetAttribute(Color256Underline(9)),
+      SetAttribute(Unset),
+      SetAttribute(Bold),
+      SetAttribute(Underline(Curly)),
+      SetAttribute(DirectColorFg(@color.RGB::new(1, 2, 3))),
+      SetAttribute(Unknown(@vt.SgrUnknown::new(full=[1, 2], partial=[1, 2]))),
+      SetAttribute(Color256Underline(9)),
     ] else {
     fail("expected CSI m SGR subset")
   }
@@ -939,15 +938,15 @@ test "stream/csi modify key format subset" {
   )
   guard actions ==
     [
-      StreamModifyKeyFormat(Legacy),
-      StreamModifyKeyFormat(Legacy),
-      StreamModifyKeyFormat(CursorKeys),
-      StreamModifyKeyFormat(FunctionKeys),
-      StreamModifyKeyFormat(OtherKeysNone),
-      StreamModifyKeyFormat(OtherKeysNumeric),
-      StreamModifyKeyFormat(Legacy),
-      StreamModifyKeyFormat(CursorKeys),
-      StreamModifyKeyFormat(FunctionKeys),
+      ModifyKeyFormat(Legacy),
+      ModifyKeyFormat(Legacy),
+      ModifyKeyFormat(CursorKeys),
+      ModifyKeyFormat(FunctionKeys),
+      ModifyKeyFormat(OtherKeysNone),
+      ModifyKeyFormat(OtherKeysNumeric),
+      ModifyKeyFormat(Legacy),
+      ModifyKeyFormat(CursorKeys),
+      ModifyKeyFormat(FunctionKeys),
     ] else {
     fail("expected CSI > m modify-key-format subset")
   }
@@ -973,16 +972,16 @@ test "stream/csi kitty keyboard subset" {
   )
   guard actions ==
     [
-      StreamKittyKeyboardQuery,
-      StreamKittyKeyboardQuery,
-      StreamKittyKeyboardPush(KittyKeyboardFlags(0)),
-      StreamKittyKeyboardPush(KittyKeyboardFlags(3)),
-      StreamKittyKeyboardPop(1),
-      StreamKittyKeyboardPop(5),
-      StreamKittyKeyboardSet(KittyKeyboardFlags(0)),
-      StreamKittyKeyboardSet(KittyKeyboardFlags(4)),
-      StreamKittyKeyboardSetOr(KittyKeyboardFlags(5)),
-      StreamKittyKeyboardSetNot(KittyKeyboardFlags(6)),
+      KittyKeyboardQuery,
+      KittyKeyboardQuery,
+      KittyKeyboardPush(@vt.KittyKeyboardFlags::from_byte(0)),
+      KittyKeyboardPush(@vt.KittyKeyboardFlags::from_byte(3)),
+      KittyKeyboardPop(1),
+      KittyKeyboardPop(5),
+      KittyKeyboardSet(@vt.KittyKeyboardFlags::from_byte(0)),
+      KittyKeyboardSet(@vt.KittyKeyboardFlags::from_byte(4)),
+      KittyKeyboardSetOr(@vt.KittyKeyboardFlags::from_byte(5)),
+      KittyKeyboardSetNot(@vt.KittyKeyboardFlags::from_byte(6)),
     ] else {
     fail("expected CSI u kitty keyboard subset")
   }
@@ -994,9 +993,9 @@ test "stream/csi kitty keyboard upstream tolerance subset" {
   stream.next_slice(b"\x1B[>1;9u\x1B[<1;9u\x1B[=7;2;99u")
   guard actions ==
     [
-      StreamKittyKeyboardPush(KittyKeyboardFlags(0)),
-      StreamKittyKeyboardPop(1),
-      StreamKittyKeyboardSetOr(KittyKeyboardFlags(7)),
+      KittyKeyboardPush(@vt.KittyKeyboardFlags::from_byte(0)),
+      KittyKeyboardPop(1),
+      KittyKeyboardSetOr(@vt.KittyKeyboardFlags::from_byte(7)),
     ] else {
     fail("expected CSI u tolerance subset")
   }
@@ -1018,10 +1017,10 @@ test "stream/csi size report subset" {
   stream.next_slice(b"\x1B[14t\x1B[16t\x1B[18t\x1B[21t")
   guard actions ==
     [
-      StreamSizeReport(Csi14t),
-      StreamSizeReport(Csi16t),
-      StreamSizeReport(Csi18t),
-      StreamSizeReport(Csi21t),
+      SizeReport(Csi14t),
+      SizeReport(Csi16t),
+      SizeReport(Csi18t),
+      SizeReport(Csi21t),
     ] else {
     fail("expected XTWINOPS size-report subset")
   }
@@ -1045,12 +1044,12 @@ test "stream/csi title stack subset" {
   )
   guard actions ==
     [
-      StreamTitlePush(0),
-      StreamTitlePush(0),
-      StreamTitlePush(5),
-      StreamTitlePop(0),
-      StreamTitlePop(0),
-      StreamTitlePop(5),
+      TitlePush(0),
+      TitlePush(0),
+      TitlePush(5),
+      TitlePop(0),
+      TitlePop(0),
+      TitlePop(5),
     ] else {
     fail("expected title push/pop subset")
   }
@@ -1163,12 +1162,12 @@ impl StreamHandler for TypedSgrRecorder with fn vt(self, action) {
 
 ///|
 impl StreamHandler for TypedSgrRecorder with fn print(self, codepoint) {
-  self.actions.push(StreamPrint(codepoint))
+  self.actions.push(Print(codepoint))
 }
 
 ///|
 impl StreamHandler for TypedSgrRecorder with fn set_attribute(self, attribute) {
-  self.actions.push(StreamSetAttribute(attribute))
+  self.actions.push(SetAttribute(attribute))
 }
 
 ///|
@@ -1184,14 +1183,14 @@ test "stream/typed SGR override preserves default event ordering" {
   default_stream.next_slice(bytes)
   typed_stream.next_slice(bytes)
   let expected : Array[@vt.StreamAction] = [
-    StreamSetAttribute(Unset),
-    StreamSetAttribute(Bold),
-    StreamSetAttribute(Italic),
-    StreamSetAttribute(Underline(Curly)),
-    StreamSetAttribute(Color256Fg(7)),
-    StreamSetAttribute(DirectColorBg(@color.RGB::new(1, 2, 3))),
-    StreamPrint(b'X'.to_uint()),
-    StreamCarriageReturn,
+    SetAttribute(Unset),
+    SetAttribute(Bold),
+    SetAttribute(Italic),
+    SetAttribute(Underline(Curly)),
+    SetAttribute(Color256Fg(7)),
+    SetAttribute(DirectColorBg(@color.RGB::new(1, 2, 3))),
+    Print(b'X'.to_uint()),
+    CarriageReturn,
   ]
   guard default_actions == expected && typed_actions == expected else {
     fail("expected ordered attributes and adjacent print/control events")
@@ -1203,7 +1202,7 @@ test "stream/typed SGR override preserves default event ordering" {
       fail("expected truncated and reset SGR to preserve default events")
     }
   }
-  guard vt_actions == [StreamCarriageReturn] else {
+  guard vt_actions == [CarriageReturn] else {
     fail("typed SGR override must bypass vt attribute deliveries")
   }
 }
@@ -1218,16 +1217,16 @@ test "stream/default and typed SGR handlers retain owned unknown slices" {
   })
   default_stream.next_slice(b"\x1B[1;999;4m")
   typed_stream.next_slice(b"\x1B[1;999;4m")
-  guard default_actions[1] is StreamSetAttribute(Unknown(default_unknown)) &&
-    typed_actions[1] is StreamSetAttribute(Unknown(typed_unknown)) else {
+  guard default_actions[1] is SetAttribute(Unknown(default_unknown)) &&
+    typed_actions[1] is SetAttribute(Unknown(typed_unknown)) else {
     fail("expected both handlers to retain an unknown attribute")
   }
   default_stream.next_slice(b"\x1B[38;5;12;0m")
   typed_stream.next_slice(b"\x1B[38;5;12;0m")
-  guard default_unknown.full == [1, 999, 4] &&
-    default_unknown.partial == [999, 4] &&
-    typed_unknown.full == [1, 999, 4] &&
-    typed_unknown.partial == [999, 4] else {
+  guard default_unknown.full() == [1, 999, 4] &&
+    default_unknown.partial() == [999, 4] &&
+    typed_unknown.full() == [1, 999, 4] &&
+    typed_unknown.partial() == [999, 4] else {
     fail("later CSI must not overwrite retained full or partial params")
   }
   guard default_actions == typed_actions else {

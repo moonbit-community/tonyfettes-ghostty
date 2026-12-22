@@ -148,7 +148,9 @@ test "terminal style/unset resets whole style" {
 test "terminal style/unknown sgr attribute is ignored" {
   let mut style = @screen.CellStyle::new()
   style = style.apply_attribute(Bold)
-  style = style.apply_attribute(Unknown({ full: [999], partial: [999], }))
+  style = style.apply_attribute(
+    Unknown(@vt.SgrUnknown::new(full=[999], partial=[999])),
+  )
   guard style.bold() else {
     fail("expected unknown sgr attribute to leave existing style untouched")
   }

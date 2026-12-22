@@ -114,41 +114,41 @@ fn Terminal::apply_kitty_color_report(
 ) -> Unit {
   for request in command.requests() {
     match request {
-      KittyQuery(_) => ()
-      KittySet(value) =>
+      Query(_) => ()
+      Set(value) =>
         match value.key() {
-          KittyPalette(index) => {
+          Palette(index) => {
             self.colors.set_palette_color(index, value.color())
             self.palette_dirty = true
           }
-          KittySpecial(special) =>
+          Special(special) =>
             match special {
-              KittyForeground => self.colors.set_foreground(value.color())
-              KittyBackground => self.colors.set_background(value.color())
-              KittyCursor => self.colors.set_cursor(value.color())
-              KittySelectionForeground
-              | KittySelectionBackground
-              | KittyCursorText
-              | KittyVisualBell
-              | KittySecondTransparentBackground => ()
+              Foreground => self.colors.set_foreground(value.color())
+              Background => self.colors.set_background(value.color())
+              Cursor => self.colors.set_cursor(value.color())
+              SelectionForeground
+              | SelectionBackground
+              | CursorText
+              | VisualBell
+              | SecondTransparentBackground => ()
             }
         }
-      KittyReset(key) =>
+      Reset(key) =>
         match key {
-          KittyPalette(index) => {
+          Palette(index) => {
             self.colors.reset_palette_color(index)
             self.palette_dirty = true
           }
-          KittySpecial(special) =>
+          Special(special) =>
             match special {
-              KittyForeground => self.colors.reset_foreground()
-              KittyBackground => self.colors.reset_background()
-              KittyCursor => self.colors.reset_cursor()
-              KittySelectionForeground
-              | KittySelectionBackground
-              | KittyCursorText
-              | KittyVisualBell
-              | KittySecondTransparentBackground => ()
+              Foreground => self.colors.reset_foreground()
+              Background => self.colors.reset_background()
+              Cursor => self.colors.reset_cursor()
+              SelectionForeground
+              | SelectionBackground
+              | CursorText
+              | VisualBell
+              | SecondTransparentBackground => ()
             }
         }
     }

@@ -1,23 +1,23 @@
 ///|
 #derive(Eq, Debug)
-pub enum ConEmuTabTitleChange {
-  ConEmuTabTitleReset
-  ConEmuTabTitleValue(String)
+pub(all) enum ConEmuTabTitleChange {
+  Reset
+  Value(String)
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum ConEmuProgressState {
-  ConEmuProgressRemove
-  ConEmuProgressSet
-  ConEmuProgressError
-  ConEmuProgressIndeterminate
-  ConEmuProgressPause
+  Remove
+  Set
+  Error
+  Indeterminate
+  Pause
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct DesktopNotification {
+struct DesktopNotification {
   title : String
   body : String
 }
@@ -58,7 +58,7 @@ pub fn ConEmuSleep::duration_ms(self : ConEmuSleep) -> UInt16 {
 
 ///|
 #derive(Eq, Debug)
-pub struct ConEmuProgressReport {
+struct ConEmuProgressReport {
   state : ConEmuProgressState
   progress : Byte?
 }
@@ -225,11 +225,9 @@ fn conemu_tab_title_or_notification(buffer : BytesView) -> Command {
     return desktop_notification_command(buffer)
   }
   if buffer.length() == 2 {
-    return ConEmuChangeTabTitle(ConEmuTabTitleReset)
+    return ConEmuChangeTabTitle(Reset)
   }
-  ConEmuChangeTabTitle(
-    ConEmuTabTitleValue(captured_string(buffer[2:buffer.length()])),
-  )
+  ConEmuChangeTabTitle(Value(captured_string(buffer[2:buffer.length()])))
 }
 
 ///|
@@ -239,16 +237,15 @@ fn conemu_progress_or_notification(buffer : BytesView) -> Command {
   }
 
   let report = match buffer[2] {
-    b'0' => ConEmuProgressReport::new(ConEmuProgressRemove, None)
-    b'1' => ConEmuProgressReport::new(ConEmuProgressSet, Some(0))
-    b'2' => ConEmuProgressReport::new(ConEmuProgressError, None)
-    b'3' => ConEmuProgressReport::new(ConEmuProgressIndeterminate, None)
-    b'4' => ConEmuProgressReport::new(ConEmuProgressPause, None)
+    b'0' => ConEmuProgressReport::new(Remove, None)
+    b'1' => ConEmuProgressReport::new(Set, Some(0))
+    b'2' => ConEmuProgressReport::new(Error, None)
+    b'3' => ConEmuProgressReport::new(Indeterminate, None)
+    b'4' => ConEmuProgressReport::new(Pause, None)
     _ => return desktop_notification_command(buffer)
   }
 
-  if report.state() == ConEmuProgressRemove ||
-    report.state() == ConEmuProgressIndeterminate {
+  if report.state() == Remove || report.state() == Indeterminate {
     return ConEmuProgressReport(report)
   }
   if buffer.length() < 5 || buffer[3] != b';' {

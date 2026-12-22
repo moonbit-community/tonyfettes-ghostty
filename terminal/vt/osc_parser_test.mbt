@@ -99,10 +99,10 @@ test "osc/color payload constructors and accessors" {
 ///|
 test "osc/kitty color constructors and accessors" {
   let set = @vt.KittyColorSet::new(
-    KittySpecial(KittyForeground),
+    Special(Foreground),
     @color.RGB::new(1, 2, 3),
   )
-  guard set.key() == KittySpecial(KittyForeground) else {
+  guard set.key() == Special(Foreground) else {
     fail("expected kitty color key")
   }
   guard set.color() == @color.RGB::new(1, 2, 3) else {
@@ -153,49 +153,49 @@ test "osc/kitty clipboard option helpers cover remaining enum and empty cases" {
 
   guard expect_osc_command(b"5522;type=walias", Some(0x1B))
     is KittyClipboardProtocol(walias) &&
-    walias.operation() == Some(KittyClipboardWalias) else {
+    walias.operation() == Some(Walias) else {
     fail("expected kitty clipboard walias operation")
   }
 
   guard expect_osc_command(b"5522;type=wdata", Some(0x1B))
     is KittyClipboardProtocol(wdata) &&
-    wdata.operation() == Some(KittyClipboardWdata) else {
+    wdata.operation() == Some(Wdata) else {
     fail("expected kitty clipboard wdata operation")
   }
 
   guard expect_osc_command(b"5522;status=DONE", Some(0x1B))
     is KittyClipboardProtocol(done_status) &&
-    done_status.status() == Some(KittyClipboardDone) else {
+    done_status.status() == Some(Done) else {
     fail("expected kitty clipboard DONE status")
   }
 
   guard expect_osc_command(b"5522;status=EBUSY", Some(0x1B))
     is KittyClipboardProtocol(ebusy_status) &&
-    ebusy_status.status() == Some(KittyClipboardEbusy) else {
+    ebusy_status.status() == Some(Ebusy) else {
     fail("expected kitty clipboard EBUSY status")
   }
 
   guard expect_osc_command(b"5522;status=EINVAL", Some(0x1B))
     is KittyClipboardProtocol(einval_status) &&
-    einval_status.status() == Some(KittyClipboardEinval) else {
+    einval_status.status() == Some(Einval) else {
     fail("expected kitty clipboard EINVAL status")
   }
 
   guard expect_osc_command(b"5522;status=EIO", Some(0x1B))
     is KittyClipboardProtocol(eio_status) &&
-    eio_status.status() == Some(KittyClipboardEio) else {
+    eio_status.status() == Some(Eio) else {
     fail("expected kitty clipboard EIO status")
   }
 
   guard expect_osc_command(b"5522;status=ENOSYS", Some(0x1B))
     is KittyClipboardProtocol(enosys_status) &&
-    enosys_status.status() == Some(KittyClipboardEnosys) else {
+    enosys_status.status() == Some(Enosys) else {
     fail("expected kitty clipboard ENOSYS status")
   }
 
   guard expect_osc_command(b"5522;status=EPERM", Some(0x1B))
     is KittyClipboardProtocol(eperm_status) &&
-    eperm_status.status() == Some(KittyClipboardEperm) else {
+    eperm_status.status() == Some(Eperm) else {
     fail("expected kitty clipboard EPERM status")
   }
 }
@@ -608,35 +608,30 @@ test "osc/kitty color protocol parses query set reset and trim rules" {
   )
   guard command.requests() ==
     [
-      KittyQuery(KittySpecial(KittyForeground)),
-      KittySet(
+      Query(Special(Foreground)),
+      Set(
         @vt.KittyColorSet::new(
-          KittySpecial(KittyBackground),
+          Special(Background),
           @color.RGB::new(0xF0, 0xF8, 0xFF),
         ),
       ),
-      KittySet(
+      Set(
         @vt.KittyColorSet::new(
-          KittySpecial(KittyCursor),
+          Special(Cursor),
           @color.RGB::new(0xF0, 0xF8, 0xFF),
         ),
       ),
-      KittyReset(KittySpecial(KittyCursorText)),
-      KittyReset(KittySpecial(KittyVisualBell)),
-      KittyQuery(KittySpecial(KittySelectionBackground)),
-      KittySet(
+      Reset(Special(CursorText)),
+      Reset(Special(VisualBell)),
+      Query(Special(SelectionBackground)),
+      Set(
         @vt.KittyColorSet::new(
-          KittySpecial(KittySelectionBackground),
+          Special(SelectionBackground),
           @color.RGB::new(0xAA, 0xBB, 0xCC),
         ),
       ),
-      KittyQuery(KittyPalette(2)),
-      KittySet(
-        @vt.KittyColorSet::new(
-          KittyPalette(3),
-          @color.RGB::new(0xFF, 0xFF, 0xFF),
-        ),
-      ),
+      Query(Palette(2)),
+      Set(@vt.KittyColorSet::new(Palette(3), @color.RGB::new(0xFF, 0xFF, 0xFF))),
     ] else {
     fail("unexpected kitty color requests")
   }
@@ -659,10 +654,8 @@ test "osc/kitty color protocol accepts empty body and spaced values" {
   )
   guard spaced.requests() ==
     [
-      KittyQuery(KittySpecial(KittySecondTransparentBackground)),
-      KittySet(
-        @vt.KittyColorSet::new(KittyPalette(255), @color.RGB::new(1, 2, 3)),
-      ),
+      Query(Special(SecondTransparentBackground)),
+      Set(@vt.KittyColorSet::new(Palette(255), @color.RGB::new(1, 2, 3))),
     ] else {
     fail("expected trimmed kitty color requests")
   }
@@ -774,13 +767,13 @@ test "osc/osc9 message box and tab title parsing" {
   }
 
   let tab_title_value = expect_osc_command(b"9;3;foo bar", Some(0x1B))
-  guard tab_title_value is ConEmuChangeTabTitle(ConEmuTabTitleValue(title)) &&
+  guard tab_title_value is ConEmuChangeTabTitle(Value(title)) &&
     title == "foo bar" else {
     fail("expected conemu tab title value")
   }
 
   let tab_title_reset = expect_osc_command(b"9;3;", Some(0x1B))
-  guard tab_title_reset is ConEmuChangeTabTitle(ConEmuTabTitleReset) else {
+  guard tab_title_reset is ConEmuChangeTabTitle(Reset) else {
     fail("expected conemu tab title reset")
   }
 
@@ -795,7 +788,7 @@ test "osc/osc9 message box and tab title parsing" {
 test "osc/osc9 progress report parsing" {
   guard expect_osc_command(b"9;4;1;100", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressSet &&
+    report.state() == Set &&
     report.progress() == Some(100) else {
     fail("expected conemu progress set")
   }
@@ -808,41 +801,41 @@ test "osc/osc9 progress report parsing" {
 
   guard expect_osc_command(b"9;4;0;100", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressRemove &&
+    report.state() == Remove &&
     report.progress() == None else {
     fail("expected conemu progress remove")
   }
 
   guard expect_osc_command(b"9;4;2;100", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressError &&
+    report.state() == Error &&
     report.progress() == Some(100) else {
     fail("expected conemu progress error")
   }
 
   guard expect_osc_command(b"9;4;3;100", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressIndeterminate &&
+    report.state() == Indeterminate &&
     report.progress() == None else {
     fail("expected conemu progress indeterminate")
   }
 
   guard expect_osc_command(b"9;4;4;100", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressPause &&
+    report.state() == Pause &&
     report.progress() == Some(100) else {
     fail("expected conemu progress pause")
   }
 
   guard expect_osc_command(b"9;4;1", Some(0x1B)) is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressSet &&
+    report.state() == Set &&
     report.progress() == Some(0) else {
     fail("expected conemu progress set without explicit value")
   }
 
   guard expect_osc_command(b"9;4;1;abc", Some(0x1B))
     is ConEmuProgressReport(report) &&
-    report.state() == ConEmuProgressSet &&
+    report.state() == Set &&
     report.progress() == Some(0) else {
     fail("expected invalid conemu progress value to keep default progress")
   }
@@ -1075,8 +1068,8 @@ test "osc/osc5522 kitty clipboard parsing" {
     is KittyClipboardProtocol(command) &&
     command.payload() == Some("Qk9CUg==") &&
     command.mime() == Some("dGV4dC9wbGFpbg==") &&
-    command.status() == Some(KittyClipboardData) &&
-    command.operation() == Some(KittyClipboardRead) else {
+    command.status() == Some(Data) &&
+    command.operation() == Some(Read) else {
     fail("expected kitty clipboard payload plus typed option readers")
   }
 
@@ -1086,7 +1079,7 @@ test "osc/osc5522 kitty clipboard parsing" {
     )
     is KittyClipboardProtocol(command) &&
     command.id() == Some("5c076ad9-d36f-4705-847b-d4dbf356cc0d") &&
-    command.location() is Some(KittyClipboardPrimary) else {
+    command.location() is Some(Primary) else {
     fail("expected kitty clipboard id and location readers")
   }
 
@@ -1106,7 +1099,7 @@ test "osc/osc5522 kitty clipboard parsing" {
     )
     is KittyClipboardProtocol(command) &&
     command.password() == Some("secret") &&
-    command.operation() == Some(KittyClipboardWrite) else {
+    command.operation() == Some(Write) else {
     fail("expected kitty clipboard whitespace-trimmed option readers")
   }
 
@@ -1144,7 +1137,7 @@ test "osc/context signal constructors and option readers" {
     is ContextSignal(command) else {
     fail("expected OSC 3008 context signal command")
   }
-  guard command.action() == ContextSignalStart else {
+  guard command.action() == Start else {
     fail("expected context signal action accessor")
   }
   guard command.id() == "myctx" else {
@@ -1153,7 +1146,7 @@ test "osc/context signal constructors and option readers" {
   guard command.metadata().contains("type=command") else {
     fail("expected context signal metadata accessor")
   }
-  guard command.context_type() == Some(ContextSignalCommand) else {
+  guard command.context_type() == Some(Command) else {
     fail("expected context signal type reader")
   }
   guard command.user() == Some("root") &&
@@ -1177,7 +1170,7 @@ test "osc/context signal constructors and option readers" {
     command.sessionid() == Some("s1") else {
     fail("expected context signal target readers")
   }
-  guard command.exit_status() is Some(ContextSignalExitInterrupt) &&
+  guard command.exit_status() is Some(Interrupt) &&
     command.status() == Some(9UL) &&
     command.signal() == Some("SIGKILL") else {
     fail("expected context signal exit readers")
@@ -1194,7 +1187,7 @@ test "osc/osc3008 context signal parsing" {
 
   guard expect_osc_command(b"3008;start=abc123", Some(0x1B))
     is ContextSignal(command) &&
-    command.action() == ContextSignalStart &&
+    command.action() == Start &&
     command.id() == "abc123" &&
     command.metadata() == "" else {
     fail("expected basic OSC 3008 start command")
@@ -1205,9 +1198,9 @@ test "osc/osc3008 context signal parsing" {
       Some(0x1B),
     )
     is ContextSignal(command) &&
-    command.action() == ContextSignalEnd &&
+    command.action() == End &&
     command.id() == "myctx" &&
-    command.exit_status() is Some(ContextSignalExitFailure) &&
+    command.exit_status() is Some(Failure) &&
     command.status() == Some(1UL) &&
     command.signal() == Some("SIGKILL") else {
     fail("expected OSC 3008 end command with exit metadata")
@@ -1218,7 +1211,7 @@ test "osc/osc3008 context signal parsing" {
       Some(0x1B),
     )
     is ContextSignal(command) &&
-    command.context_type() == Some(ContextSignalShell) &&
+    command.context_type() == Some(Shell) &&
     command.user() == Some("root") &&
     command.hostname() == Some("host") &&
     command.pid() == None else {
@@ -1258,18 +1251,18 @@ test "osc/osc3008 context signal parsing" {
 
   for
     entry in [
-      ("boot", @vt.ContextSignalType::ContextSignalBoot),
-      ("container", ContextSignalContainer),
-      ("vm", ContextSignalVm),
-      ("elevate", ContextSignalElevate),
-      ("chpriv", ContextSignalChpriv),
-      ("subcontext", ContextSignalSubcontext),
-      ("remote", ContextSignalRemote),
-      ("shell", ContextSignalShell),
-      ("command", ContextSignalCommand),
-      ("app", ContextSignalApp),
-      ("service", ContextSignalService),
-      ("session", ContextSignalSession),
+      ("boot", @vt.ContextSignalType::Boot),
+      ("container", Container),
+      ("vm", Vm),
+      ("elevate", Elevate),
+      ("chpriv", Chpriv),
+      ("subcontext", Subcontext),
+      ("remote", Remote),
+      ("shell", Shell),
+      ("command", Command),
+      ("app", App),
+      ("service", Service),
+      ("session", Session),
     ] {
     let (name, expected) = entry
     let bytes = Buffer()
@@ -1284,22 +1277,22 @@ test "osc/osc3008 context signal parsing" {
 
   guard expect_osc_command(b"3008;end=id;exit=success", Some(0x1B))
     is ContextSignal(command) &&
-    command.exit_status() is Some(ContextSignalExitSuccess) else {
+    command.exit_status() is Some(Success) else {
     fail("expected OSC 3008 exit success coverage")
   }
   guard expect_osc_command(b"3008;end=id;exit=failure", Some(0x1B))
     is ContextSignal(command) &&
-    command.exit_status() is Some(ContextSignalExitFailure) else {
+    command.exit_status() is Some(Failure) else {
     fail("expected OSC 3008 exit failure coverage")
   }
   guard expect_osc_command(b"3008;end=id;exit=crash", Some(0x1B))
     is ContextSignal(command) &&
-    command.exit_status() is Some(ContextSignalExitCrash) else {
+    command.exit_status() is Some(Crash) else {
     fail("expected OSC 3008 exit crash coverage")
   }
   guard expect_osc_command(b"3008;end=id;exit=interrupt", Some(0x1B))
     is ContextSignal(command) &&
-    command.exit_status() is Some(ContextSignalExitInterrupt) else {
+    command.exit_status() is Some(Interrupt) else {
     fail("expected OSC 3008 exit interrupt coverage")
   }
 
@@ -1365,8 +1358,8 @@ test "osc/kitty text sizing constructors and parsing" {
     parsed.width() == 7 &&
     parsed.numerator() == 13 &&
     parsed.denominator() == 15 &&
-    parsed.valign() == KittyTextSizingVBottom &&
-    parsed.halign() == KittyTextSizingHCenter &&
+    parsed.valign() == Bottom &&
+    parsed.halign() == Center &&
     parsed.text() == "long" else {
     fail("expected OSC 66 typed parameters")
   }
@@ -1382,23 +1375,23 @@ test "osc/kitty text sizing constructors and parsing" {
     parsed.scale() == 2 &&
     parsed.width() == 0 &&
     parsed.numerator() == 0 &&
-    parsed.valign() == KittyTextSizingVTop &&
-    parsed.halign() == KittyTextSizingHRight else {
+    parsed.valign() == Top &&
+    parsed.halign() == Right else {
     fail("expected OSC 66 invalid parameters to be ignored")
   }
 
   guard expect_osc_command(b"66;v=0:h=0:q=1:d=16;origin", Some(0x1B))
     is KittyTextSizing(parsed) &&
-    parsed.valign() == KittyTextSizingVTop &&
-    parsed.halign() == KittyTextSizingHLeft &&
+    parsed.valign() == Top &&
+    parsed.halign() == Left &&
     parsed.denominator() == 0 else {
     fail("expected OSC 66 top-left defaults and invalid denominator")
   }
 
   guard expect_osc_command(b"66;v=2:h=9;centered", Some(0x1B))
     is KittyTextSizing(parsed) &&
-    parsed.valign() == KittyTextSizingVCenter &&
-    parsed.halign() == KittyTextSizingHLeft else {
+    parsed.valign() == Center &&
+    parsed.halign() == Left else {
     fail("expected OSC 66 center valign and invalid halign handling")
   }
 

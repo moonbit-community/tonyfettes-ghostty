@@ -1,41 +1,143 @@
 ///|
 #derive(Eq, Debug)
-pub(all) struct InvokeCharsetAction {
+struct InvokeCharsetAction {
   bank : ActiveSlot
   charset : Slots
   locking : Bool
 }
 
 ///|
+pub fn InvokeCharsetAction::new(
+  bank~ : ActiveSlot,
+  charset~ : Slots,
+  locking~ : Bool,
+) -> InvokeCharsetAction {
+  { bank, charset, locking, }
+}
+
+///|
+pub fn InvokeCharsetAction::bank(self : InvokeCharsetAction) -> ActiveSlot {
+  self.bank
+}
+
+///|
+pub fn InvokeCharsetAction::charset(self : InvokeCharsetAction) -> Slots {
+  self.charset
+}
+
+///|
+pub fn InvokeCharsetAction::locking(self : InvokeCharsetAction) -> Bool {
+  self.locking
+}
+
+///|
 #derive(Eq, Debug)
-pub(all) struct ConfigureCharsetAction {
+struct ConfigureCharsetAction {
   slot : Slots
   charset : Charset
 }
 
 ///|
+pub fn ConfigureCharsetAction::new(
+  slot~ : Slots,
+  charset~ : Charset,
+) -> ConfigureCharsetAction {
+  { slot, charset, }
+}
+
+///|
+pub fn ConfigureCharsetAction::slot(self : ConfigureCharsetAction) -> Slots {
+  self.slot
+}
+
+///|
+pub fn ConfigureCharsetAction::charset(
+  self : ConfigureCharsetAction,
+) -> Charset {
+  self.charset
+}
+
+///|
 #derive(Eq, Debug)
-pub(all) struct CursorMovement(UInt16)
+struct CursorMovement(UInt16)
+
+///|
+pub fn CursorMovement::new(amount : UInt16) -> CursorMovement {
+  CursorMovement(amount)
+}
+
+///|
+pub fn CursorMovement::value(self : CursorMovement) -> UInt16 {
+  self.0
+}
 
 ///|
 #derive(Eq, Debug)
 #valtype
-pub(all) struct CursorPosition {
+struct CursorPosition {
   row : UInt16
   col : UInt16
 }
 
 ///|
+pub fn CursorPosition::new(row~ : UInt16, col~ : UInt16) -> CursorPosition {
+  { row, col, }
+}
+
+///|
+pub fn CursorPosition::row(self : CursorPosition) -> UInt16 {
+  self.row
+}
+
+///|
+pub fn CursorPosition::col(self : CursorPosition) -> UInt16 {
+  self.col
+}
+
+///|
 #derive(Eq, Debug)
 #valtype
-pub(all) struct Margin {
+struct Margin {
   top_left : UInt16
   bottom_right : UInt16
 }
 
 ///|
+pub fn Margin::new(top_left~ : UInt16, bottom_right~ : UInt16) -> Margin {
+  { top_left, bottom_right, }
+}
+
+///|
+pub fn Margin::top_left(self : Margin) -> UInt16 {
+  self.top_left
+}
+
+///|
+pub fn Margin::bottom_right(self : Margin) -> UInt16 {
+  self.bottom_right
+}
+
+///|
+const KittyKeyboardFlagsMask : Byte = 0x1F
+
+///|
 #derive(Eq, Debug)
-pub(all) struct KittyKeyboardFlags(Byte)
+struct KittyKeyboardFlags(Byte)
+
+///|
+pub fn KittyKeyboardFlags::none() -> KittyKeyboardFlags {
+  KittyKeyboardFlags(0)
+}
+
+///|
+pub fn KittyKeyboardFlags::from_byte(bits : Byte) -> KittyKeyboardFlags {
+  KittyKeyboardFlags(bits & KittyKeyboardFlagsMask)
+}
+
+///|
+pub fn KittyKeyboardFlags::bits(self : KittyKeyboardFlags) -> Byte {
+  self.0
+}
 
 ///|
 /// Owned DCS-hook payload. The `Dcs` it is built from borrows the
@@ -79,99 +181,99 @@ pub fn DcsHookPayload::final_byte(self : DcsHookPayload) -> Byte {
 ///|
 #derive(Eq, Debug)
 pub(all) enum StreamAction {
-  StreamPrint(UInt32)
-  StreamPrintRepeat(UInt16)
-  StreamBell
-  StreamBackspace
-  StreamHorizontalTab(UInt16)
-  StreamHorizontalTabBack(UInt16)
-  StreamLinefeed
-  StreamCarriageReturn
-  StreamIndex
-  StreamNextLine
-  StreamReverseIndex
-  StreamEnquiry
-  StreamInvokeCharset(InvokeCharsetAction)
-  StreamConfigureCharset(ConfigureCharsetAction)
-  StreamSaveCursor
-  StreamRestoreCursor
-  StreamDecaln
-  StreamFullReset
-  StreamSetMode(Mode)
-  StreamResetMode(Mode)
-  StreamRequestMode(Mode)
-  StreamRequestModeUnknown(ModeTag)
-  StreamCursorUp(CursorMovement)
-  StreamCursorDown(CursorMovement)
-  StreamCursorLeft(CursorMovement)
-  StreamCursorRight(CursorMovement)
-  StreamCursorCol(CursorMovement)
-  StreamCursorRow(CursorMovement)
-  StreamCursorColRelative(CursorMovement)
-  StreamCursorRowRelative(CursorMovement)
-  StreamCursorPos(CursorPosition)
-  StreamEraseDisplayBelow(Bool)
-  StreamEraseDisplayAbove(Bool)
-  StreamEraseDisplayComplete(Bool)
-  StreamEraseDisplayScrollback(Bool)
-  StreamEraseDisplayScrollComplete(Bool)
-  StreamEraseLineRight(Bool)
-  StreamEraseLineLeft(Bool)
-  StreamEraseLineComplete(Bool)
-  StreamEraseLineRightUnlessPendingWrap(Bool)
-  StreamDeleteChars(UInt16)
-  StreamEraseChars(UInt16)
-  StreamInsertLines(UInt16)
-  StreamSetAttribute(SgrAttribute)
-  StreamCursorStyle(CursorStyle)
-  StreamTabSet
-  StreamTabClearCurrent
-  StreamTabClearAll
-  StreamTabReset
-  StreamInsertBlanks(UInt16)
-  StreamDeleteLines(UInt16)
-  StreamScrollUp(UInt16)
-  StreamScrollDown(UInt16)
-  StreamSaveMode(Mode)
-  StreamRestoreMode(Mode)
-  StreamTopAndBottomMargin(Margin)
-  StreamLeftAndRightMargin(Margin)
-  StreamLeftAndRightMarginAmbiguous
-  StreamModifyKeyFormat(ModifyKeyFormat)
-  StreamMouseShiftCapture(Bool)
-  StreamProtectedModeOff
-  StreamProtectedModeIso
-  StreamProtectedModeDec
-  StreamSizeReport(SizeReportStyle)
-  StreamTitlePush(UInt16)
-  StreamTitlePop(UInt16)
-  StreamXtversion
-  StreamWindowTitle(String)
-  StreamClipboardContents(ClipboardContents)
-  StreamReportPwd(String)
-  StreamShowDesktopNotification(DesktopNotification)
-  StreamProgressReport(ConEmuProgressReport)
-  StreamStartHyperlink(HyperlinkStart)
-  StreamEndHyperlink
-  StreamMouseShape(MouseShape)
-  StreamKittyColorReport(KittyColorOsc)
-  StreamColorOperation(ColorCommand)
-  StreamSemanticPrompt(SemanticPrompt)
-  StreamDeviceAttributes(DeviceAttributeRequest)
-  StreamDeviceStatus(DeviceStatusRequest)
-  StreamActiveStatusDisplay(StatusDisplay)
-  StreamKittyKeyboardQuery
-  StreamKittyKeyboardPush(KittyKeyboardFlags)
-  StreamKittyKeyboardPop(UInt16)
-  StreamKittyKeyboardSet(KittyKeyboardFlags)
-  StreamKittyKeyboardSetOr(KittyKeyboardFlags)
-  StreamKittyKeyboardSetNot(KittyKeyboardFlags)
-  StreamDcsHook(DcsHookPayload)
-  StreamDcsPut(Byte)
-  StreamDcsUnhook
-  StreamApcStart
-  StreamApcPut(Byte)
-  StreamApcEnd
+  Print(UInt32)
+  PrintRepeat(UInt16)
+  Bell
+  Backspace
+  HorizontalTab(UInt16)
+  HorizontalTabBack(UInt16)
+  Linefeed
+  CarriageReturn
+  Index
+  NextLine
+  ReverseIndex
+  Enquiry
+  InvokeCharset(InvokeCharsetAction)
+  ConfigureCharset(ConfigureCharsetAction)
+  SaveCursor
+  RestoreCursor
+  Decaln
+  FullReset
+  SetMode(Mode)
+  ResetMode(Mode)
+  RequestMode(Mode)
+  RequestModeUnknown(ModeTag)
+  CursorUp(CursorMovement)
+  CursorDown(CursorMovement)
+  CursorLeft(CursorMovement)
+  CursorRight(CursorMovement)
+  CursorCol(CursorMovement)
+  CursorRow(CursorMovement)
+  CursorColRelative(CursorMovement)
+  CursorRowRelative(CursorMovement)
+  CursorPos(CursorPosition)
+  EraseDisplayBelow(Bool)
+  EraseDisplayAbove(Bool)
+  EraseDisplayComplete(Bool)
+  EraseDisplayScrollback(Bool)
+  EraseDisplayScrollComplete(Bool)
+  EraseLineRight(Bool)
+  EraseLineLeft(Bool)
+  EraseLineComplete(Bool)
+  EraseLineRightUnlessPendingWrap(Bool)
+  DeleteChars(UInt16)
+  EraseChars(UInt16)
+  InsertLines(UInt16)
+  SetAttribute(SgrAttribute)
+  CursorStyle(CursorStyle)
+  TabSet
+  TabClearCurrent
+  TabClearAll
+  TabReset
+  InsertBlanks(UInt16)
+  DeleteLines(UInt16)
+  ScrollUp(UInt16)
+  ScrollDown(UInt16)
+  SaveMode(Mode)
+  RestoreMode(Mode)
+  TopAndBottomMargin(Margin)
+  LeftAndRightMargin(Margin)
+  LeftAndRightMarginAmbiguous
+  ModifyKeyFormat(ModifyKeyFormat)
+  MouseShiftCapture(Bool)
+  ProtectedModeOff
+  ProtectedModeIso
+  ProtectedModeDec
+  SizeReport(SizeReportStyle)
+  TitlePush(UInt16)
+  TitlePop(UInt16)
+  Xtversion
+  WindowTitle(String)
+  ClipboardContents(ClipboardContents)
+  ReportPwd(String)
+  ShowDesktopNotification(DesktopNotification)
+  ProgressReport(ConEmuProgressReport)
+  StartHyperlink(HyperlinkStart)
+  EndHyperlink
+  MouseShape(MouseShape)
+  KittyColorReport(KittyColorOsc)
+  ColorOperation(ColorCommand)
+  SemanticPrompt(SemanticPrompt)
+  DeviceAttributes(DeviceAttributeRequest)
+  DeviceStatus(DeviceStatusRequest)
+  ActiveStatusDisplay(StatusDisplay)
+  KittyKeyboardQuery
+  KittyKeyboardPush(KittyKeyboardFlags)
+  KittyKeyboardPop(UInt16)
+  KittyKeyboardSet(KittyKeyboardFlags)
+  KittyKeyboardSetOr(KittyKeyboardFlags)
+  KittyKeyboardSetNot(KittyKeyboardFlags)
+  DcsHook(DcsHookPayload)
+  DcsPut(Byte)
+  DcsUnhook
+  ApcStart
+  ApcPut(Byte)
+  ApcEnd
 }
 
 ///|
@@ -180,18 +282,18 @@ pub(open) trait StreamHandler {
   // Print hot-path fast lane: the single most frequent action (one call per
   // printable codepoint) bypasses the boxed `StreamAction` union. Routing it
   // through a dedicated typed method avoids allocating + dropping a
-  // `StreamPrint` box per character (the generic `vt` path boxes; this does
+  // `Print` box per character (the generic `vt` path boxes; this does
   // not). Mirrors upstream's comptime-specialized `vt(.print, …)`.
   fn print(Self, UInt32) -> Unit
   /// Consume a contiguous run of printable codepoints in stream order. The
   /// default forwards each codepoint to print; overrides replace that delivery.
   fn print_slice(Self, ArrayView[UInt32]) -> Unit = _
   /// Consume an SGR attribute in stream order. The default forwards exactly
-  /// one StreamSetAttribute event to vt; overrides replace that delivery.
+  /// one SetAttribute event to vt; overrides replace that delivery.
   /// Unknown attributes own their parameter snapshots and may be retained.
   fn set_attribute(Self, SgrAttribute) -> Unit = _
   /// Consume one APC payload byte in stream order. The default forwards one
-  /// StreamApcPut event to vt; overrides replace that delivery.
+  /// ApcPut event to vt; overrides replace that delivery.
   fn apc_put(Self, Byte) -> Unit = _
   /// Consume a contiguous run of APC payload bytes in stream order. The
   /// default forwards each byte to apc_put; overrides replace that delivery.
@@ -207,12 +309,12 @@ impl StreamHandler with fn print_slice(self, codepoints) {
 
 ///|
 impl StreamHandler with fn set_attribute(self, attribute) {
-  Self::vt(self, StreamSetAttribute(attribute))
+  Self::vt(self, SetAttribute(attribute))
 }
 
 ///|
 impl StreamHandler with fn apc_put(self, byte) {
-  Self::vt(self, StreamApcPut(byte))
+  Self::vt(self, ApcPut(byte))
 }
 
 ///|
@@ -266,7 +368,7 @@ pub fn[H] Stream::handler(self : Stream[H]) -> H {
 ///|
 pub fn[H : StreamHandler] Stream::next_slice(
   self : Stream[H],
-  input : Bytes,
+  input : BytesView,
 ) -> Unit {
   // Split the input into chunks that fit `cp_buf`, exactly like upstream's
   // `nextSlice`. Each chunk's ground run decodes into the reused `cp_buf`
@@ -324,8 +426,8 @@ fn[H : StreamHandler] Stream::next_slice_capped(
       // ill-formed U+FFFD) prints. Matches upstream's `cp <= 0xF` dispatch.
       if cp <= 0x0FU {
         match cp {
-          0x0AU | 0x0BU | 0x0CU => self.emit(StreamLinefeed)
-          0x0DU => self.emit(StreamCarriageReturn)
+          0x0AU | 0x0BU | 0x0CU => self.emit(Linefeed)
+          0x0DU => self.emit(CarriageReturn)
           _ => self.execute(cp.to_byte())
         }
         i += 1
@@ -421,15 +523,15 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
     self.parser.state = Ground
     match first {
       b'm' => H::set_attribute(self.handler, Unset)
-      b'H' | b'f' => self.emit(StreamCursorPos({ row: 1, col: 1, }))
-      b'c' => self.emit(StreamDeviceAttributes(Primary))
-      b'J' => self.emit(StreamEraseDisplayBelow(false))
-      b'K' => self.emit(StreamEraseLineRight(false))
+      b'H' | b'f' => self.emit(CursorPos({ row: 1, col: 1, }))
+      b'c' => self.emit(DeviceAttributes(Primary))
+      b'J' => self.emit(EraseDisplayBelow(false))
+      b'K' => self.emit(EraseLineRight(false))
       _ =>
         self.csi_dispatch({
           intermediates: [],
           params: [],
-          params_sep: SepList::init_empty(),
+          params_sep: SepList::empty(),
           final_byte: first,
         })
     }
@@ -466,11 +568,11 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
           b'J' => {
             self.parser.state = Ground
             match v0 {
-              0 => self.emit(StreamEraseDisplayBelow(false))
-              1 => self.emit(StreamEraseDisplayAbove(false))
-              2 => self.emit(StreamEraseDisplayComplete(false))
-              3 => self.emit(StreamEraseDisplayScrollback(false))
-              22 => self.emit(StreamEraseDisplayScrollComplete(false))
+              0 => self.emit(EraseDisplayBelow(false))
+              1 => self.emit(EraseDisplayAbove(false))
+              2 => self.emit(EraseDisplayComplete(false))
+              3 => self.emit(EraseDisplayScrollback(false))
+              22 => self.emit(EraseDisplayScrollComplete(false))
               _ => ()
             }
             return i + 1 - start
@@ -478,10 +580,10 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
           b'K' => {
             self.parser.state = Ground
             match v0 {
-              0 => self.emit(StreamEraseLineRight(false))
-              1 => self.emit(StreamEraseLineLeft(false))
-              2 => self.emit(StreamEraseLineComplete(false))
-              4 => self.emit(StreamEraseLineRightUnlessPendingWrap(false))
+              0 => self.emit(EraseLineRight(false))
+              1 => self.emit(EraseLineLeft(false))
+              2 => self.emit(EraseLineComplete(false))
+              4 => self.emit(EraseLineRightUnlessPendingWrap(false))
               _ => ()
             }
             return i + 1 - start
@@ -489,42 +591,42 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
           b't' => {
             self.parser.state = Ground
             match v0 {
-              14 => self.emit(StreamSizeReport(Csi14t))
-              16 => self.emit(StreamSizeReport(Csi16t))
-              18 => self.emit(StreamSizeReport(Csi18t))
-              21 => self.emit(StreamSizeReport(Csi21t))
+              14 => self.emit(SizeReport(Csi14t))
+              16 => self.emit(SizeReport(Csi16t))
+              18 => self.emit(SizeReport(Csi18t))
+              21 => self.emit(SizeReport(Csi21t))
               _ => ()
             }
             return i + 1 - start
           }
           b'A' | b'k' => {
             self.parser.state = Ground
-            self.emit(StreamCursorUp(CursorMovement(v0)))
+            self.emit(CursorUp(CursorMovement(v0)))
             return i + 1 - start
           }
           b'B' => {
             self.parser.state = Ground
-            self.emit(StreamCursorDown(CursorMovement(v0)))
+            self.emit(CursorDown(CursorMovement(v0)))
             return i + 1 - start
           }
           b'C' => {
             self.parser.state = Ground
-            self.emit(StreamCursorRight(CursorMovement(v0)))
+            self.emit(CursorRight(CursorMovement(v0)))
             return i + 1 - start
           }
           b'D' | b'j' => {
             self.parser.state = Ground
-            self.emit(StreamCursorLeft(CursorMovement(v0)))
+            self.emit(CursorLeft(CursorMovement(v0)))
             return i + 1 - start
           }
           b'G' | b'`' => {
             self.parser.state = Ground
-            self.emit(StreamCursorCol(CursorMovement(v0)))
+            self.emit(CursorCol(CursorMovement(v0)))
             return i + 1 - start
           }
           b'd' => {
             self.parser.state = Ground
-            self.emit(StreamCursorRow(CursorMovement(v0)))
+            self.emit(CursorRow(CursorMovement(v0)))
             return i + 1 - start
           }
           _ => ()
@@ -550,7 +652,7 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
             if fin == b'H' || fin == b'f' {
               self.parser.state = Ground
               self.emit(
-                StreamCursorPos({ row: p0.to_uint16(), col: p1.to_uint16(), }),
+                CursorPos({ row: p0.to_uint16(), col: p1.to_uint16(), }),
               )
               return j + 1 - start
             }
@@ -571,7 +673,7 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
     // Fast lane 3a: `ESC [ > q` (XTVERSION).
     if start + 1 < len && input[start + 1] == b'q' {
       self.parser.state = Ground
-      self.emit(StreamXtversion)
+      self.emit(Xtversion)
       return 2
     }
   } else if first == b'?' {
@@ -596,20 +698,20 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
           let next_b = input[i]
           if next_b == b'$' && i + 1 < len && input[i + 1] == b'p' {
             self.parser.state = Ground
-            let tag = mode_tag(p0.to_uint16(), false)
-            match mode_from_int(tag.value(), false) {
-              Some(mode) => self.emit(StreamRequestMode(mode))
-              None => self.emit(StreamRequestModeUnknown(tag))
+            let tag = ModeTag::new(p0.to_uint16())
+            match Mode::from_int(tag.value()) {
+              Some(mode) => self.emit(RequestMode(mode))
+              None => self.emit(RequestModeUnknown(tag))
             }
             return i + 2 - start
           }
           if next_b == b'h' || next_b == b'l' {
             self.parser.state = Ground
-            if mode_from_int(p0.to_uint16(), false) is Some(mode) {
+            if Mode::from_int(p0.to_uint16()) is Some(mode) {
               if next_b == b'h' {
-                self.emit(StreamSetMode(mode))
+                self.emit(SetMode(mode))
               } else {
-                self.emit(StreamResetMode(mode))
+                self.emit(ResetMode(mode))
               }
             }
             return i + 1 - start
@@ -990,10 +1092,10 @@ fn[H : StreamHandler] Stream::print(
   codepoint : UInt32,
 ) -> Unit {
   // Fast lane: call the handler's typed `print` directly instead of
-  // `emit(StreamPrint(codepoint))`, which would box the action. Both the
+  // `emit(Print(codepoint))`, which would box the action. Both the
   // ground-state codepoint path (`handle_codepoint`) and the parser-dispatched
   // `Print` action (`dispatch_action`) funnel through here, so both stop
-  // allocating a per-character `StreamPrint`.
+  // allocating a per-character `Print`.
   H::print(self.handler, codepoint)
 }
 
@@ -1017,16 +1119,14 @@ fn[H : StreamHandler] Stream::execute(self : Stream[H], byte : Byte) -> Unit {
   }
 
   match byte {
-    0x0A | 0x0B | 0x0C => self.emit(StreamLinefeed)
-    0x0D => self.emit(StreamCarriageReturn)
-    0x08 => self.emit(StreamBackspace)
-    0x09 => self.emit(StreamHorizontalTab(1))
-    0x07 => self.emit(StreamBell)
-    0x05 => self.emit(StreamEnquiry)
-    0x0E =>
-      self.emit(StreamInvokeCharset({ bank: Gl, charset: G1, locking: false, }))
-    0x0F =>
-      self.emit(StreamInvokeCharset({ bank: Gl, charset: G0, locking: false, }))
+    0x0A | 0x0B | 0x0C => self.emit(Linefeed)
+    0x0D => self.emit(CarriageReturn)
+    0x08 => self.emit(Backspace)
+    0x09 => self.emit(HorizontalTab(1))
+    0x07 => self.emit(Bell)
+    0x05 => self.emit(Enquiry)
+    0x0E => self.emit(InvokeCharset({ bank: Gl, charset: G1, locking: false, }))
+    0x0F => self.emit(InvokeCharset({ bank: Gl, charset: G0, locking: false, }))
     _ => ()
   }
 }
@@ -1037,68 +1137,68 @@ fn[H : StreamHandler] Stream::csi_dispatch(self : Stream[H], csi : Csi) -> Unit 
     b'A' | b'k' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorUp(CursorMovement(value)))
+          self.emit(CursorUp(CursorMovement(value)))
         }
       }
     b'B' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorDown(CursorMovement(value)))
+          self.emit(CursorDown(CursorMovement(value)))
         }
       }
     b'C' =>
       if csi.intermediates is [] {
         let value = default_single_param(csi.params)
         if value is Some(value) {
-          self.emit(StreamCursorRight(CursorMovement(value)))
+          self.emit(CursorRight(CursorMovement(value)))
         }
       }
     b'D' | b'j' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorLeft(CursorMovement(value)))
+          self.emit(CursorLeft(CursorMovement(value)))
         }
       }
     b'E' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorDown(CursorMovement(value)))
-          self.emit(StreamCarriageReturn)
+          self.emit(CursorDown(CursorMovement(value)))
+          self.emit(CarriageReturn)
         }
       }
     b'F' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorUp(CursorMovement(value)))
-          self.emit(StreamCarriageReturn)
+          self.emit(CursorUp(CursorMovement(value)))
+          self.emit(CarriageReturn)
         }
       }
     b'G' | b'`' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorCol(CursorMovement(value)))
+          self.emit(CursorCol(CursorMovement(value)))
         }
       }
     b'H' | b'f' =>
       if csi.intermediates is [] {
         if cursor_position(csi.params) is Some(position) {
-          self.emit(StreamCursorPos(position))
+          self.emit(CursorPos(position))
         }
       }
     b'I' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamHorizontalTab(value))
+          self.emit(HorizontalTab(value))
         }
       }
     b'J' =>
       if erase_protected(csi.intermediates) is Some(is_protected) {
         match erase_display_mode(csi.params) {
-          Some(0) => self.emit(StreamEraseDisplayBelow(is_protected))
-          Some(1) => self.emit(StreamEraseDisplayAbove(is_protected))
-          Some(2) => self.emit(StreamEraseDisplayComplete(is_protected))
-          Some(3) => self.emit(StreamEraseDisplayScrollback(is_protected))
-          Some(22) => self.emit(StreamEraseDisplayScrollComplete(is_protected))
+          Some(0) => self.emit(EraseDisplayBelow(is_protected))
+          Some(1) => self.emit(EraseDisplayAbove(is_protected))
+          Some(2) => self.emit(EraseDisplayComplete(is_protected))
+          Some(3) => self.emit(EraseDisplayScrollback(is_protected))
+          Some(22) => self.emit(EraseDisplayScrollComplete(is_protected))
           None => ()
           _ => ()
         }
@@ -1106,11 +1206,10 @@ fn[H : StreamHandler] Stream::csi_dispatch(self : Stream[H], csi : Csi) -> Unit 
     b'K' =>
       if erase_protected(csi.intermediates) is Some(is_protected) {
         match erase_line_mode(csi.params) {
-          Some(0) => self.emit(StreamEraseLineRight(is_protected))
-          Some(1) => self.emit(StreamEraseLineLeft(is_protected))
-          Some(2) => self.emit(StreamEraseLineComplete(is_protected))
-          Some(4) =>
-            self.emit(StreamEraseLineRightUnlessPendingWrap(is_protected))
+          Some(0) => self.emit(EraseLineRight(is_protected))
+          Some(1) => self.emit(EraseLineLeft(is_protected))
+          Some(2) => self.emit(EraseLineComplete(is_protected))
+          Some(4) => self.emit(EraseLineRightUnlessPendingWrap(is_protected))
           None => ()
           _ => ()
         }
@@ -1118,79 +1217,79 @@ fn[H : StreamHandler] Stream::csi_dispatch(self : Stream[H], csi : Csi) -> Unit 
     b'L' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamInsertLines(value))
+          self.emit(InsertLines(value))
         }
       }
     b'M' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamDeleteLines(value))
+          self.emit(DeleteLines(value))
         }
       }
     b'P' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamDeleteChars(value))
+          self.emit(DeleteChars(value))
         }
       }
     b'S' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamScrollUp(value))
+          self.emit(ScrollUp(value))
         }
       }
     b'T' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamScrollDown(value))
+          self.emit(ScrollDown(value))
         }
       }
     b'h' =>
       if mode_ansi(csi.intermediates) is Some(ansi_mode) {
         for value in csi.params {
-          if mode_from_int(value, ansi_mode) is Some(mode) {
-            self.emit(StreamSetMode(mode))
+          if Mode::from_int(value, ansi=ansi_mode) is Some(mode) {
+            self.emit(SetMode(mode))
           }
         }
       }
     b'l' =>
       if mode_ansi(csi.intermediates) is Some(ansi_mode) {
         for value in csi.params {
-          if mode_from_int(value, ansi_mode) is Some(mode) {
-            self.emit(StreamResetMode(mode))
+          if Mode::from_int(value, ansi=ansi_mode) is Some(mode) {
+            self.emit(ResetMode(mode))
           }
         }
       }
     b'n' =>
       if device_status_request(csi.intermediates, csi.params) is Some(request) {
-        self.emit(StreamDeviceStatus(request))
+        self.emit(DeviceStatus(request))
       } else if csi.intermediates is [b'>'] {
-        self.emit(StreamModifyKeyFormat(OtherKeysNumericExcept))
+        self.emit(ModifyKeyFormat(OtherKeysNumericExcept))
       }
     b'm' =>
       match csi.intermediates {
         [] => self.emit_sgr(csi.params, csi.params_sep)
         [b'>'] =>
           if modify_key_format_action(csi.params) is Some(format) {
-            self.emit(StreamModifyKeyFormat(format))
+            self.emit(ModifyKeyFormat(format))
           }
         _ => ()
       }
     b'p' =>
       if request_mode_tag(csi.intermediates, csi.params) is Some(tag) {
-        match mode_from_int(tag.value(), tag.ansi()) {
-          Some(mode) => self.emit(StreamRequestMode(mode))
-          None => self.emit(StreamRequestModeUnknown(tag))
+        match Mode::from_int(tag.value(), ansi=tag.ansi()) {
+          Some(mode) => self.emit(RequestMode(mode))
+          None => self.emit(RequestModeUnknown(tag))
         }
       }
     b'q' =>
       match csi.intermediates {
         [b' '] =>
           match csi.params {
-            [] => self.emit(StreamCursorStyle(Default))
+            [] => self.emit(CursorStyle(Default))
             [value] =>
-              if cursor_style_from_int(value.to_int()) is Some(style) {
-                self.emit(StreamCursorStyle(style))
+              if CursorStyle::from_int(value.to_int()) is Some(style) {
+                self.emit(CursorStyle(style))
               }
             _ => ()
           }
@@ -1198,123 +1297,118 @@ fn[H : StreamHandler] Stream::csi_dispatch(self : Stream[H], csi : Csi) -> Unit 
           if protected_mode_action(csi.params) is Some(action) {
             self.emit(action)
           }
-        [b'>'] => self.emit(StreamXtversion)
+        [b'>'] => self.emit(Xtversion)
         _ => ()
       }
     b'r' =>
       match csi.intermediates {
         [] =>
           if top_and_bottom_margin(csi.params) is Some(margin) {
-            self.emit(StreamTopAndBottomMargin(margin))
+            self.emit(TopAndBottomMargin(margin))
           }
         [b'?'] =>
           for value in csi.params {
-            if mode_from_int(value, false) is Some(mode) {
-              self.emit(StreamRestoreMode(mode))
+            if Mode::from_int(value, ansi=false) is Some(mode) {
+              self.emit(RestoreMode(mode))
             }
           }
         _ => ()
       }
     b'W' =>
       match (csi.intermediates, csi.params) {
-        ([], []) | ([], [0]) => self.emit(StreamTabSet)
-        ([], [2]) => self.emit(StreamTabClearCurrent)
-        ([], [5]) => self.emit(StreamTabClearAll)
-        ([b'?'], [5]) => self.emit(StreamTabReset)
+        ([], []) | ([], [0]) => self.emit(TabSet)
+        ([], [2]) => self.emit(TabClearCurrent)
+        ([], [5]) => self.emit(TabClearAll)
+        ([b'?'], [5]) => self.emit(TabReset)
         _ => ()
       }
     b'X' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamEraseChars(value))
+          self.emit(EraseChars(value))
         }
       }
     b'Z' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamHorizontalTabBack(value))
+          self.emit(HorizontalTabBack(value))
         }
       }
     b'a' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorColRelative(CursorMovement(value)))
+          self.emit(CursorColRelative(CursorMovement(value)))
         }
       }
     b'b' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamPrintRepeat(value))
+          self.emit(PrintRepeat(value))
         }
       }
     b'c' =>
       if device_attributes_request(csi.intermediates) is Some(request) {
-        self.emit(StreamDeviceAttributes(request))
+        self.emit(DeviceAttributes(request))
       }
     b'd' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorRow(CursorMovement(value)))
+          self.emit(CursorRow(CursorMovement(value)))
         }
       }
     b'e' =>
       if csi.intermediates is [] {
         if default_single_param(csi.params) is Some(value) {
-          self.emit(StreamCursorRowRelative(CursorMovement(value)))
+          self.emit(CursorRowRelative(CursorMovement(value)))
         }
       }
     b'g' =>
       if csi.intermediates is [] {
         match tab_clear_mode(csi.params) {
-          Some(0) => self.emit(StreamTabClearCurrent)
-          Some(3) => self.emit(StreamTabClearAll)
+          Some(0) => self.emit(TabClearCurrent)
+          Some(3) => self.emit(TabClearAll)
           None => ()
           _ => ()
         }
       }
     b's' =>
       match (csi.intermediates, csi.params) {
-        ([], []) => self.emit(StreamLeftAndRightMarginAmbiguous)
+        ([], []) => self.emit(LeftAndRightMarginAmbiguous)
         ([], [left]) =>
-          self.emit(
-            StreamLeftAndRightMargin({ top_left: left, bottom_right: 0, }),
-          )
+          self.emit(LeftAndRightMargin({ top_left: left, bottom_right: 0, }))
         ([], [left, right]) =>
           self.emit(
-            StreamLeftAndRightMargin({ top_left: left, bottom_right: right, }),
+            LeftAndRightMargin({ top_left: left, bottom_right: right, }),
           )
         ([b'?'], _) =>
           for value in csi.params {
-            if mode_from_int(value, false) is Some(mode) {
-              self.emit(StreamSaveMode(mode))
+            if Mode::from_int(value, ansi=false) is Some(mode) {
+              self.emit(SaveMode(mode))
             }
           }
-        ([b'>'], []) | ([b'>'], [0]) =>
-          self.emit(StreamMouseShiftCapture(false))
-        ([b'>'], [1]) => self.emit(StreamMouseShiftCapture(true))
+        ([b'>'], []) | ([b'>'], [0]) => self.emit(MouseShiftCapture(false))
+        ([b'>'], [1]) => self.emit(MouseShiftCapture(true))
         _ => ()
       }
     b't' =>
       if csi.intermediates is [] {
         match xtwinops_action(csi.params) {
-          Some(StreamSizeReport(style)) => self.emit(StreamSizeReport(style))
-          Some(StreamTitlePush(index)) => self.emit(StreamTitlePush(index))
-          Some(StreamTitlePop(index)) => self.emit(StreamTitlePop(index))
+          Some(SizeReport(style)) => self.emit(SizeReport(style))
+          Some(TitlePush(index)) => self.emit(TitlePush(index))
+          Some(TitlePop(index)) => self.emit(TitlePop(index))
           _ => ()
         }
       }
     b'u' =>
       match csi.intermediates {
-        [] => self.emit(StreamRestoreCursor)
-        [b'?'] => self.emit(StreamKittyKeyboardQuery)
+        [] => self.emit(RestoreCursor)
+        [b'?'] => self.emit(KittyKeyboardQuery)
         [b'>'] =>
           if kitty_keyboard_push_flags(csi.params) is Some(flags) {
-            self.emit(StreamKittyKeyboardPush(flags))
+            self.emit(KittyKeyboardPush(flags))
           }
         [b'<'] =>
-          self.emit(
-            StreamKittyKeyboardPop(kitty_keyboard_pop_count(csi.params)),
-          )
+          self.emit(KittyKeyboardPop(kitty_keyboard_pop_count(csi.params)))
         [b'='] =>
           if kitty_keyboard_set_action(csi.params) is Some(action) {
             self.emit(action)
@@ -1324,14 +1418,14 @@ fn[H : StreamHandler] Stream::csi_dispatch(self : Stream[H], csi : Csi) -> Unit 
     b'@' =>
       if csi.intermediates is [] {
         match insert_blanks_count(csi.params) {
-          Some(value) => self.emit(StreamInsertBlanks(value))
+          Some(value) => self.emit(InsertBlanks(value))
           None => ()
         }
       }
     b'}' =>
       if csi.intermediates is [b'$'] {
         if active_status_display(csi.params) is Some(display) {
-          self.emit(StreamActiveStatusDisplay(display))
+          self.emit(ActiveStatusDisplay(display))
         }
       }
     _ => ()
@@ -1344,17 +1438,17 @@ fn[H : StreamHandler] Stream::esc_dispatch(self : Stream[H], esc : Esc) -> Unit 
     b'B' => self.configure_charset(esc.intermediates, Ascii)
     b'A' => self.configure_charset(esc.intermediates, British)
     b'0' => self.configure_charset(esc.intermediates, DecSpecial)
-    b'7' => if esc.intermediates is [] { self.emit(StreamSaveCursor) }
+    b'7' => if esc.intermediates is [] { self.emit(SaveCursor) }
     b'8' =>
       match esc.intermediates {
-        [] => self.emit(StreamRestoreCursor)
-        [b'#'] => self.emit(StreamDecaln)
+        [] => self.emit(RestoreCursor)
+        [b'#'] => self.emit(Decaln)
         _ => ()
       }
-    b'D' => if esc.intermediates is [] { self.emit(StreamIndex) }
-    b'E' => if esc.intermediates is [] { self.emit(StreamNextLine) }
-    b'H' => if esc.intermediates is [] { self.emit(StreamTabSet) }
-    b'M' => if esc.intermediates is [] { self.emit(StreamReverseIndex) }
+    b'D' => if esc.intermediates is [] { self.emit(Index) }
+    b'E' => if esc.intermediates is [] { self.emit(NextLine) }
+    b'H' => if esc.intermediates is [] { self.emit(TabSet) }
+    b'M' => if esc.intermediates is [] { self.emit(ReverseIndex) }
     b'N' =>
       if esc.intermediates is [] {
         self.emit_invoke_charset(Gl, G2, true)
@@ -1383,18 +1477,12 @@ fn[H : StreamHandler] Stream::esc_dispatch(self : Stream[H], esc : Esc) -> Unit 
       if esc.intermediates is [] {
         self.emit_invoke_charset(Gr, G3, false)
       }
-    b'=' => if esc.intermediates is [] { self.emit(StreamSetMode(KeypadKeys)) }
-    b'>' =>
-      if esc.intermediates is [] {
-        self.emit(StreamResetMode(KeypadKeys))
-      }
-    b'V' => if esc.intermediates is [] { self.emit(StreamProtectedModeIso) }
-    b'W' => if esc.intermediates is [] { self.emit(StreamProtectedModeOff) }
-    b'Z' =>
-      if esc.intermediates is [] {
-        self.emit(StreamDeviceAttributes(Primary))
-      }
-    b'c' => if esc.intermediates is [] { self.emit(StreamFullReset) }
+    b'=' => if esc.intermediates is [] { self.emit(SetMode(KeypadKeys)) }
+    b'>' => if esc.intermediates is [] { self.emit(ResetMode(KeypadKeys)) }
+    b'V' => if esc.intermediates is [] { self.emit(ProtectedModeIso) }
+    b'W' => if esc.intermediates is [] { self.emit(ProtectedModeOff) }
+    b'Z' => if esc.intermediates is [] { self.emit(DeviceAttributes(Primary)) }
+    b'c' => if esc.intermediates is [] { self.emit(FullReset) }
     b'\\' => ()
     _ => ()
   }
@@ -1406,19 +1494,19 @@ fn[H : StreamHandler] Stream::osc_dispatch(
   command : Command,
 ) -> Unit {
   match command {
-    ChangeWindowTitle(title) => self.emit(StreamWindowTitle(title))
-    ClipboardContents(contents) => self.emit(StreamClipboardContents(contents))
+    ChangeWindowTitle(title) => self.emit(WindowTitle(title))
+    ClipboardContents(contents) => self.emit(ClipboardContents(contents))
     KittyClipboardProtocol(_) => ()
-    KittyColorProtocol(command) => self.emit(StreamKittyColorReport(command))
+    KittyColorProtocol(command) => self.emit(KittyColorReport(command))
     KittyTextSizing(_) => ()
     ShowDesktopNotification(notification) =>
-      self.emit(StreamShowDesktopNotification(notification))
-    HyperlinkStart(link) => self.emit(StreamStartHyperlink(link))
-    HyperlinkEnd => self.emit(StreamEndHyperlink)
+      self.emit(ShowDesktopNotification(notification))
+    HyperlinkStart(link) => self.emit(StartHyperlink(link))
+    HyperlinkEnd => self.emit(EndHyperlink)
     ConEmuSleep(_) => ()
     ConEmuShowMessageBox(_) => ()
     ConEmuChangeTabTitle(_) => ()
-    ConEmuProgressReport(report) => self.emit(StreamProgressReport(report))
+    ConEmuProgressReport(report) => self.emit(ProgressReport(report))
     ConEmuWaitInput => ()
     ConEmuGuiMacro(_) => ()
     ConEmuRunProcess(_) => ()
@@ -1426,37 +1514,36 @@ fn[H : StreamHandler] Stream::osc_dispatch(
     ConEmuXtermEmulation(_) => ()
     ConEmuComment(_) => ()
     ContextSignal(_) => ()
-    SemanticPrompt(prompt) => self.emit(StreamSemanticPrompt(prompt))
+    SemanticPrompt(prompt) => self.emit(SemanticPrompt(prompt))
     ChangeWindowIcon(_) | Invalid => ()
-    ReportPwd(url) => self.emit(StreamReportPwd(url))
+    ReportPwd(url) => self.emit(ReportPwd(url))
     MouseShape(value) =>
       match MouseShape::from_string(value) {
-        Some(shape) => self.emit(StreamMouseShape(shape))
+        Some(shape) => self.emit(MouseShape(shape))
         None => ()
       }
-    ColorOperation(color_command) =>
-      self.emit(StreamColorOperation(color_command))
+    ColorOperation(color_command) => self.emit(ColorOperation(color_command))
   }
 }
 
 ///|
 fn[H : StreamHandler] Stream::dcs_hook(self : Stream[H], dcs : Dcs) -> Unit {
-  self.emit(StreamDcsHook(DcsHookPayload::from_dcs(dcs)))
+  self.emit(DcsHook(DcsHookPayload::from_dcs(dcs)))
 }
 
 ///|
 fn[H : StreamHandler] Stream::dcs_put(self : Stream[H], value : Byte) -> Unit {
-  self.emit(StreamDcsPut(value))
+  self.emit(DcsPut(value))
 }
 
 ///|
 fn[H : StreamHandler] Stream::dcs_unhook(self : Stream[H]) -> Unit {
-  self.emit(StreamDcsUnhook)
+  self.emit(DcsUnhook)
 }
 
 ///|
 fn[H : StreamHandler] Stream::apc_start(self : Stream[H]) -> Unit {
-  self.emit(StreamApcStart)
+  self.emit(ApcStart)
 }
 
 ///|
@@ -1466,7 +1553,7 @@ fn[H : StreamHandler] Stream::apc_put(self : Stream[H], value : Byte) -> Unit {
 
 ///|
 fn[H : StreamHandler] Stream::apc_end(self : Stream[H]) -> Unit {
-  self.emit(StreamApcEnd)
+  self.emit(ApcEnd)
 }
 
 ///|
@@ -1476,7 +1563,7 @@ fn[H : StreamHandler] Stream::emit_invoke_charset(
   charset : Slots,
   locking : Bool,
 ) -> Unit {
-  self.emit(StreamInvokeCharset({ bank, charset, locking, }))
+  self.emit(InvokeCharset({ bank, charset, locking, }))
 }
 
 ///|
@@ -1486,10 +1573,10 @@ fn[H : StreamHandler] Stream::configure_charset(
   charset : Charset,
 ) -> Unit {
   match intermediates {
-    [b'('] => self.emit(StreamConfigureCharset({ slot: G0, charset, }))
-    [b')'] => self.emit(StreamConfigureCharset({ slot: G1, charset, }))
-    [b'*'] => self.emit(StreamConfigureCharset({ slot: G2, charset, }))
-    [b'+'] => self.emit(StreamConfigureCharset({ slot: G3, charset, }))
+    [b'('] => self.emit(ConfigureCharset({ slot: G0, charset, }))
+    [b')'] => self.emit(ConfigureCharset({ slot: G1, charset, }))
+    [b'*'] => self.emit(ConfigureCharset({ slot: G2, charset, }))
+    [b'+'] => self.emit(ConfigureCharset({ slot: G3, charset, }))
     _ => ()
   }
 }
@@ -1559,8 +1646,8 @@ fn device_status_request(
   params : ArrayView[UInt16],
 ) -> DeviceStatusRequest? {
   match (intermediates, params) {
-    ([], [value]) => device_status_request_from_int(value, false)
-    ([b'?'], [value]) => device_status_request_from_int(value, true)
+    ([], [value]) => DeviceStatusRequest::from_int(value, question=false)
+    ([b'?'], [value]) => DeviceStatusRequest::from_int(value, question=true)
     _ => None
   }
 }
@@ -1571,8 +1658,8 @@ fn request_mode_tag(
   params : ArrayView[UInt16],
 ) -> ModeTag? {
   match (intermediates, params) {
-    ([b'$'], [value]) => Some(mode_tag(value, true))
-    ([b'?', b'$'], [value]) => Some(mode_tag(value, false))
+    ([b'$'], [value]) => Some(ModeTag::new(value, ansi=true))
+    ([b'?', b'$'], [value]) => Some(ModeTag::new(value, ansi=false))
     _ => None
   }
 }
@@ -1627,9 +1714,9 @@ fn kitty_keyboard_set_action(params : ArrayView[UInt16]) -> StreamAction? {
   }
   let number : UInt16 = if params.length() >= 2 { params[1] } else { 1 }
   match (flags, number) {
-    (Some(flags), 1) => Some(StreamKittyKeyboardSet(flags))
-    (Some(flags), 2) => Some(StreamKittyKeyboardSetOr(flags))
-    (Some(flags), 3) => Some(StreamKittyKeyboardSetNot(flags))
+    (Some(flags), 1) => Some(KittyKeyboardSet(flags))
+    (Some(flags), 2) => Some(KittyKeyboardSetOr(flags))
+    (Some(flags), 3) => Some(KittyKeyboardSetNot(flags))
     _ => None
   }
 }
@@ -1637,9 +1724,9 @@ fn kitty_keyboard_set_action(params : ArrayView[UInt16]) -> StreamAction? {
 ///|
 fn protected_mode_action(params : ArrayView[UInt16]) -> StreamAction? {
   match params {
-    [] => Some(StreamProtectedModeOff)
-    [0] | [2] => Some(StreamProtectedModeOff)
-    [1] => Some(StreamProtectedModeDec)
+    [] => Some(ProtectedModeOff)
+    [0] | [2] => Some(ProtectedModeOff)
+    [1] => Some(ProtectedModeDec)
     _ => None
   }
 }
@@ -1673,7 +1760,7 @@ fn insert_blanks_count(params : ArrayView[UInt16]) -> UInt16? {
 ///|
 fn active_status_display(params : ArrayView[UInt16]) -> StatusDisplay? {
   match params {
-    [value] => status_display_from_int(value.to_int())
+    [value] => StatusDisplay::from_int(value.to_int())
     _ => None
   }
 }
@@ -1681,10 +1768,10 @@ fn active_status_display(params : ArrayView[UInt16]) -> StatusDisplay? {
 ///|
 fn xtwinops_action(params : ArrayView[UInt16]) -> StreamAction? {
   match params {
-    [14] => Some(StreamSizeReport(Csi14t))
-    [16] => Some(StreamSizeReport(Csi16t))
-    [18] => Some(StreamSizeReport(Csi18t))
-    [21] => Some(StreamSizeReport(Csi21t))
+    [14] => Some(SizeReport(Csi14t))
+    [16] => Some(SizeReport(Csi16t))
+    [18] => Some(SizeReport(Csi18t))
+    [21] => Some(SizeReport(Csi21t))
     [22, scope] => title_push_action(scope, 0)
     [22, scope, index] => title_push_action(scope, index)
     [23, scope] => title_pop_action(scope, 0)
@@ -1696,7 +1783,7 @@ fn xtwinops_action(params : ArrayView[UInt16]) -> StreamAction? {
 ///|
 fn title_push_action(scope : UInt16, index : UInt16) -> StreamAction? {
   if scope == 0 || scope == 2 {
-    Some(StreamTitlePush(index))
+    Some(TitlePush(index))
   } else {
     None
   }
@@ -1705,7 +1792,7 @@ fn title_push_action(scope : UInt16, index : UInt16) -> StreamAction? {
 ///|
 fn title_pop_action(scope : UInt16, index : UInt16) -> StreamAction? {
   if scope == 0 || scope == 2 {
-    Some(StreamTitlePop(index))
+    Some(TitlePop(index))
   } else {
     None
   }

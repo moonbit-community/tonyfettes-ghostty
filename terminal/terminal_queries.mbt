@@ -243,7 +243,7 @@ fn Terminal::report_size(self : Terminal, style : @vt.SizeReportStyle) -> Unit {
       let response = match self.cached_csi14t {
         Some(cached) => cached
         None => {
-          let encoded = @vt.encode(Csi14t, self.size())
+          let encoded = @vt.SizeReportFormat::Csi14t.encode(self.size())
           self.cached_csi14t = Some(encoded)
           encoded
         }
@@ -254,7 +254,7 @@ fn Terminal::report_size(self : Terminal, style : @vt.SizeReportStyle) -> Unit {
       let response = match self.cached_csi16t {
         Some(cached) => cached
         None => {
-          let encoded = @vt.encode(Csi16t, self.size())
+          let encoded = @vt.SizeReportFormat::Csi16t.encode(self.size())
           self.cached_csi16t = Some(encoded)
           encoded
         }
@@ -265,7 +265,7 @@ fn Terminal::report_size(self : Terminal, style : @vt.SizeReportStyle) -> Unit {
       let response = match self.cached_csi18t {
         Some(cached) => cached
         None => {
-          let encoded = @vt.encode(Csi18t, self.size())
+          let encoded = @vt.SizeReportFormat::Csi18t.encode(self.size())
           self.cached_csi18t = Some(encoded)
           encoded
         }
@@ -420,7 +420,10 @@ fn Terminal::send_mode_report(self : Terminal, report : @vt.Report) -> Unit {
 fn Terminal::query_kitty_keyboard(self : Terminal) -> Unit {
   let buffer = Buffer()
   buffer.write_bytesview(b"\x1B[?")
-  @ascii.write_uint_ascii(buffer, self.kitty_keyboard.current().0.to_uint64())
+  @ascii.write_uint_ascii(
+    buffer,
+    self.kitty_keyboard.current().bits().to_uint64(),
+  )
   buffer.write_byte(b'u')
   self.write_pty(buffer.contents())
 }

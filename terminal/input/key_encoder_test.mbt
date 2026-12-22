@@ -27,7 +27,7 @@ test "key encoder/new and setters expose typed owner surface" {
     !encoder.ignore_keypad_with_numlock() &&
     !encoder.alt_esc_prefix() &&
     !encoder.modify_other_keys_state_2() &&
-    encoder.kitty_flags() == KittyKeyboardFlags(0) &&
+    encoder.kitty_flags() == @vt.KittyKeyboardFlags::from_byte(0) &&
     !encoder.host_is_macos() &&
     encoder.macos_option_as_alt() == False &&
     !encoder.backarrow_key_mode() else {
@@ -39,7 +39,7 @@ test "key encoder/new and setters expose typed owner surface" {
   encoder.set_ignore_keypad_with_numlock(true)
   encoder.set_alt_esc_prefix(true)
   encoder.set_modify_other_keys_state_2(true)
-  encoder.set_kitty_flags(KittyKeyboardFlags(0xFF))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0xFF))
   encoder.set_host_is_macos(true)
   encoder.set_macos_option_as_alt(Right)
   encoder.set_backarrow_key_mode(true)
@@ -49,7 +49,7 @@ test "key encoder/new and setters expose typed owner surface" {
     encoder.ignore_keypad_with_numlock() &&
     encoder.alt_esc_prefix() &&
     encoder.modify_other_keys_state_2() &&
-    encoder.kitty_flags() == KittyKeyboardFlags(0x1F) &&
+    encoder.kitty_flags() == @vt.KittyKeyboardFlags::from_byte(0x1F) &&
     encoder.host_is_macos() &&
     encoder.macos_option_as_alt() == Right &&
     encoder.backarrow_key_mode() else {
@@ -70,7 +70,7 @@ test "key encoder/sync copies the option set and resets option-as-alt" {
     ignore_keypad_with_numlock=true,
     alt_esc_prefix=true,
     modify_other_keys_state_2=true,
-    kitty_flags=KittyKeyboardFlags(5),
+    kitty_flags=@vt.KittyKeyboardFlags::from_byte(5),
     backarrow_key_mode=true,
   )
 
@@ -79,7 +79,7 @@ test "key encoder/sync copies the option set and resets option-as-alt" {
     encoder.ignore_keypad_with_numlock() &&
     encoder.alt_esc_prefix() &&
     encoder.modify_other_keys_state_2() &&
-    encoder.kitty_flags() == KittyKeyboardFlags(5) &&
+    encoder.kitty_flags() == @vt.KittyKeyboardFlags::from_byte(5) &&
     encoder.macos_option_as_alt() == False &&
     encoder.backarrow_key_mode() else {
     fail("expected sync to copy the option set and reset option-as-alt")
@@ -89,12 +89,12 @@ test "key encoder/sync copies the option set and resets option-as-alt" {
 ///|
 test "key encoder/kitty plain text control release and composing cases" {
   let encoder = @input.KeyEncoder::new()
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x01))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x01))
   guard encoder.encode(make_key_event(KeyA, utf8=b"abcd")) == b"abcd" else {
     fail("expected plain text with disambiguate-only kitty mode")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x1F))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x1F))
   guard encoder.encode(
       make_key_event(
         ControlLeft,
@@ -106,7 +106,7 @@ test "key encoder/kitty plain text control release and composing cases" {
     fail("expected kitty release encoding for ctrl modifier")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x09))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x09))
   guard encoder.encode(
       make_key_event(
         ShiftLeft,
@@ -133,7 +133,7 @@ test "key encoder/kitty plain text control release and composing cases" {
 ///|
 test "key encoder/kitty alternates associated text dead-key and keypad cases" {
   let encoder = @input.KeyEncoder::new()
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x05))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x05))
   guard encoder.encode(
       make_key_event(
         KeyA,
@@ -146,7 +146,7 @@ test "key encoder/kitty alternates associated text dead-key and keypad cases" {
     fail("expected kitty alternates for shifted ASCII")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x1D))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x1D))
   guard encoder.encode(
       make_key_event(
         KeyJ,
@@ -174,7 +174,7 @@ test "key encoder/kitty alternates associated text dead-key and keypad cases" {
 ///|
 test "key encoder/kitty macos option-as-alt behavior matches platform branches" {
   let encoder = @input.KeyEncoder::new()
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x1D))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x1D))
   encoder.set_host_is_macos(true)
 
   let event = make_key_event(
@@ -356,12 +356,12 @@ test "key encoder/legacy function key and keypad application paths" {
 test "key encoder/kitty release gates and modifier suppression" {
   let encoder = @input.KeyEncoder::new()
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x01))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x01))
   guard encoder.encode(make_key_event(F1, action=Release)) == b"" else {
     fail("expected kitty release to stay silent without report-events")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x02))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x02))
   guard encoder.encode(make_key_event(Enter, action=Release)) == b"" else {
     fail("expected kitty enter release to stay silent without report-all")
   }
@@ -372,7 +372,7 @@ test "key encoder/kitty release gates and modifier suppression" {
     )
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x01))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x01))
   guard encoder.encode(
       make_key_event(Enter, utf8=b"\r", unshifted_codepoint=0x0DU),
     ) ==
@@ -404,7 +404,7 @@ test "key encoder/kitty release gates and modifier suppression" {
 test "key encoder/kitty alternates associated text and special keys" {
   let encoder = @input.KeyEncoder::new()
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x01))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x01))
   guard encoder.encode(
       make_key_event(
         Unidentified,
@@ -418,7 +418,7 @@ test "key encoder/kitty alternates associated text and special keys" {
     )
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x10))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x10))
   guard encoder.encode(
       make_key_event(KeyA, utf8=b"\xC3\x28", unshifted_codepoint=b'a'.to_uint()),
     ) ==
@@ -435,7 +435,7 @@ test "key encoder/kitty alternates associated text and special keys" {
     fail("expected kitty associated text to skip controls and keep later runes")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x04))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x04))
   guard encoder.encode(
       make_key_event(
         Numpad1,
@@ -468,7 +468,7 @@ test "key encoder/kitty alternates associated text and special keys" {
 
   encoder.set_host_is_macos(true)
   encoder.set_macos_option_as_alt(Left)
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x10))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x10))
   guard encoder.encode(
       make_key_event(
         KeyW,
@@ -484,7 +484,7 @@ test "key encoder/kitty alternates associated text and special keys" {
   }
 
   encoder.set_host_is_macos(false)
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x08))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x08))
   guard encoder.encode(make_key_event(F1)) == b"\x1B[P" else {
     fail("expected kitty special-key encoding without modifiers")
   }
@@ -496,7 +496,7 @@ test "key encoder/kitty alternates associated text and special keys" {
     fail("expected kitty special-key encoding with modifiers")
   }
 
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x0A))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x0A))
   guard encoder.encode(make_key_event(F1, action=Release)) == b"\x1B[1;1:3P" else {
     fail("expected kitty special-key release encoding with report-events")
   }
@@ -993,7 +993,7 @@ test "key encoder/kitty right-option associated-text suppression" {
   let encoder = @input.KeyEncoder::new()
   encoder.set_host_is_macos(true)
   encoder.set_macos_option_as_alt(Right)
-  encoder.set_kitty_flags(KittyKeyboardFlags(0x10))
+  encoder.set_kitty_flags(@vt.KittyKeyboardFlags::from_byte(0x10))
 
   guard encoder.encode(
       make_key_event(

@@ -19,9 +19,27 @@ pub(all) enum SgrUnderline {
 /// handler that batches actions), so it owns `full` (a copy of the params) with
 /// `partial` a slice of that copy — it never aliases the parser's reused buffer.
 #derive(Eq, Debug)
-pub(all) struct SgrUnknown {
+struct SgrUnknown {
   full : ReadOnlyArray[UInt16]
   partial : ArrayView[UInt16]
+}
+
+///|
+pub fn SgrUnknown::new(
+  full~ : ReadOnlyArray[UInt16],
+  partial~ : ArrayView[UInt16],
+) -> SgrUnknown {
+  { full, partial, }
+}
+
+///|
+pub fn SgrUnknown::full(self : SgrUnknown) -> ReadOnlyArray[UInt16] {
+  self.full
+}
+
+///|
+pub fn SgrUnknown::partial(self : SgrUnknown) -> ArrayView[UInt16] {
+  self.partial
 }
 
 ///|
@@ -64,7 +82,7 @@ pub(all) enum SgrAttribute {
 /// Abstract (no `pub`): callers build one via `SgrParser::from_params` / `new`
 /// and drive it through `set_params`/`next`/`reset`, so its cursor state stays
 /// sealed across the package boundary.
-#derive(Debug)
+#derive(Eq, Debug)
 struct SgrParser {
   mut params : ArrayView[UInt16]
   mut params_sep : SepList
@@ -78,7 +96,7 @@ let empty_sgr_params : ArrayView[UInt16] = []
 
 ///|
 fn SgrParser::empty() -> SgrParser {
-  { params: empty_sgr_params, params_sep: SepList::init_empty(), idx: 0, }
+  { params: empty_sgr_params, params_sep: SepList::empty(), idx: 0, }
 }
 
 ///|
@@ -140,7 +158,7 @@ pub fn SgrParser::set_params(
   // Snapshot the caller's params into an independent buffer; the stored view
   // keeps that copy alive and is decoupled from later caller mutation.
   self.params = params.copy()
-  self.params_sep = SepList::init_empty()
+  self.params_sep = SepList::empty()
   for index in 0..<separators.length() {
     if separators[index] == b':' {
       self.params_sep = self.params_sep.set(index)

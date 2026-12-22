@@ -1,29 +1,29 @@
 ///|
 #derive(Eq, Debug)
-pub enum KittyClipboardLocation {
-  KittyClipboardPrimary
+pub(all) enum KittyClipboardLocation {
+  Primary
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyClipboardOperation {
-  KittyClipboardRead
-  KittyClipboardWalias
-  KittyClipboardWdata
-  KittyClipboardWrite
+  Read
+  Walias
+  Wdata
+  Write
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyClipboardStatus {
-  KittyClipboardData
-  KittyClipboardDone
-  KittyClipboardEbusy
-  KittyClipboardEinval
-  KittyClipboardEio
-  KittyClipboardEnosys
-  KittyClipboardEperm
-  KittyClipboardOk
+  Data
+  Done
+  Ebusy
+  Einval
+  Eio
+  Enosys
+  Eperm
+  Ok
 }
 
 ///|
@@ -140,7 +140,11 @@ fn parse_kitty_clipboard_command(
     None => None
   }
   KittyClipboardProtocol(
-    KittyClipboardOsc::new(metadata, payload, terminator_init(terminator_ch)),
+    KittyClipboardOsc::new(
+      metadata,
+      payload,
+      Terminator::from_byte(terminator_ch),
+    ),
   )
 }
 
@@ -205,7 +209,7 @@ fn kitty_clipboard_location_from_bytes(
   value : BytesView,
 ) -> KittyClipboardLocation? {
   if @ascii.slice_equals_ascii(value, 0, value.length(), "primary") {
-    Some(KittyClipboardPrimary)
+    Some(Primary)
   } else {
     None
   }
@@ -216,16 +220,16 @@ fn kitty_clipboard_operation_from_bytes(
   value : BytesView,
 ) -> KittyClipboardOperation? {
   if @ascii.slice_equals_ascii(value, 0, value.length(), "read") {
-    return Some(KittyClipboardRead)
+    return Some(Read)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "walias") {
-    return Some(KittyClipboardWalias)
+    return Some(Walias)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "wdata") {
-    return Some(KittyClipboardWdata)
+    return Some(Wdata)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "write") {
-    return Some(KittyClipboardWrite)
+    return Some(Write)
   }
   None
 }
@@ -235,28 +239,28 @@ fn kitty_clipboard_status_from_bytes(
   value : BytesView,
 ) -> KittyClipboardStatus? {
   if @ascii.slice_equals_ascii(value, 0, value.length(), "DATA") {
-    return Some(KittyClipboardData)
+    return Some(Data)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "DONE") {
-    return Some(KittyClipboardDone)
+    return Some(Done)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "EBUSY") {
-    return Some(KittyClipboardEbusy)
+    return Some(Ebusy)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "EINVAL") {
-    return Some(KittyClipboardEinval)
+    return Some(Einval)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "EIO") {
-    return Some(KittyClipboardEio)
+    return Some(Eio)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "ENOSYS") {
-    return Some(KittyClipboardEnosys)
+    return Some(Enosys)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "EPERM") {
-    return Some(KittyClipboardEperm)
+    return Some(Eperm)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "OK") {
-    return Some(KittyClipboardOk)
+    return Some(Ok)
   }
   None
 }

@@ -44,8 +44,15 @@ pub suberror SemanticPromptDecodeError {
 }
 
 ///|
+pub impl Show for SemanticPromptDecodeError with fn output(self, logger) {
+  match self {
+    DecodeError => logger.write_string("semantic prompt decode error")
+  }
+}
+
+///|
 #derive(Eq, Debug)
-pub struct SemanticPrompt {
+struct SemanticPrompt {
   action : SemanticPromptAction
   options_unvalidated : Bytes
 }

@@ -92,8 +92,8 @@ pub fn KittyKeyboardState::set_or(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
-  self.flags[self.idx] = KittyKeyboardFlags(
-    (self.current().0 | flags.0) & KittyKeyboardFlagsMask,
+  self.flags[self.idx] = @vt.KittyKeyboardFlags::from_byte(
+    (self.current().bits() | flags.bits()) & KittyKeyboardFlagsMask,
   )
 }
 
@@ -102,8 +102,8 @@ pub fn KittyKeyboardState::set_not(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
-  self.flags[self.idx] = KittyKeyboardFlags(
-    clear_kitty_keyboard_flags(self.current().0, flags.0),
+  self.flags[self.idx] = @vt.KittyKeyboardFlags::from_byte(
+    clear_kitty_keyboard_flags(self.current().bits(), flags.bits()),
   )
 }
 
@@ -128,7 +128,7 @@ pub fn KittyKeyboardState::pop(
 
   let mut remaining = count.to_int()
   while remaining > 0 {
-    self.flags[self.idx] = KittyKeyboardFlags(0)
+    self.flags[self.idx] = @vt.KittyKeyboardFlags::none()
     self.idx = wrapped_kitty_keyboard_index(self.idx - 1)
     remaining -= 1
   }
@@ -142,17 +142,7 @@ pub fn KittyKeyboardState::reset(self : KittyKeyboardState) -> Unit {
 
 ///|
 fn empty_kitty_keyboard_stack() -> Array[@vt.KittyKeyboardFlags] {
-  let result : Array[@vt.KittyKeyboardFlags] = [
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-    KittyKeyboardFlags(0),
-  ]
-  result
+  Array::make(KittyKeyboardStackLen, @vt.KittyKeyboardFlags::none())
 }
 
 ///|

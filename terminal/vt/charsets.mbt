@@ -27,11 +27,11 @@ pub(all) enum Charset {
 pub type CharsetTable = ReadOnlyArray[UInt16]
 
 ///|
-pub fn table(set : Charset) -> CharsetTable {
-  match set {
-    British => british_table
-    DecSpecial => dec_special_table
-    Ascii => ascii_table
-    Utf8 => abort("Utf8 does not use a mapping table")
+pub fn Charset::table(self : Charset) -> CharsetTable? {
+  match self {
+    British => Some(british_table)
+    DecSpecial => Some(dec_special_table)
+    Ascii => Some(ascii_table)
+    Utf8 => None
   }
 }

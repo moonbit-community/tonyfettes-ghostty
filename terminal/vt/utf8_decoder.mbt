@@ -57,10 +57,21 @@ pub fn Utf8Decoder::is_accept_state(self : Utf8Decoder) -> Bool {
 /// state machine, so the byte must be re-fed). An immutable `#valtype` returned
 /// by value with no heap object — unlike the `(UInt?, Bool)` tuple it replaces,
 /// which was a per-byte heap allocation on the text hot path.
+#derive(Eq, Debug)
 #valtype
-pub struct Utf8Decoded {
+struct Utf8Decoded {
   value : UInt32?
   consumed : Bool
+}
+
+///|
+pub fn Utf8Decoded::value(self : Utf8Decoded) -> UInt32? {
+  self.value
+}
+
+///|
+pub fn Utf8Decoded::consumed(self : Utf8Decoded) -> Bool {
+  self.consumed
 }
 
 ///|

@@ -186,7 +186,7 @@ fn Terminal::reverse_index(self : Terminal) -> Unit {
   if self.screen.cursor.y() != self.screen.cursor.top_margin() ||
     self.screen.cursor.x().to_int() < self.screen.cursor.left_margin().to_int() ||
     self.screen.cursor.x().to_int() > self.screen.cursor.right_margin().to_int() {
-    self.cursor_up(CursorMovement(1))
+    self.cursor_up(@vt.CursorMovement::new(1))
     return
   }
 
@@ -228,7 +228,7 @@ fn Terminal::horizontal_tab(self : Terminal, count : UInt16) -> Unit {
 fn Terminal::horizontal_tab_once(self : Terminal) -> Unit {
   let right_limit = self.screen.cursor.right_margin().to_int()
   while self.screen.cursor.x().to_int() < right_limit {
-    self.cursor_right(CursorMovement(1))
+    self.cursor_right(@vt.CursorMovement::new(1))
     if self.tabstops.get(self.screen.cursor.x()) {
       return
     }
@@ -260,7 +260,7 @@ fn Terminal::horizontal_tab_back_once(self : Terminal) -> Unit {
     if self.screen.cursor.x().to_int() <= left_limit {
       return
     }
-    self.cursor_left(CursorMovement(1))
+    self.cursor_left(@vt.CursorMovement::new(1))
     if self.tabstops.get(self.screen.cursor.x()) {
       return
     }
@@ -416,10 +416,10 @@ fn Terminal::cursor_left(
 
 ///|
 fn movement_count(movement : @vt.CursorMovement) -> @screen.CellCountInt {
-  if movement.0 == 0 {
+  if movement.value() == 0 {
     1
   } else {
-    movement.0
+    movement.value()
   }
 }
 

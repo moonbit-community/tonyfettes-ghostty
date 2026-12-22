@@ -4,34 +4,34 @@ const ContextSignalMaxIdLength : Int32 = 64
 ///|
 #derive(Eq, Debug)
 pub(all) enum ContextSignalAction {
-  ContextSignalStart
-  ContextSignalEnd
+  Start
+  End
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum ContextSignalType {
-  ContextSignalBoot
-  ContextSignalContainer
-  ContextSignalVm
-  ContextSignalElevate
-  ContextSignalChpriv
-  ContextSignalSubcontext
-  ContextSignalRemote
-  ContextSignalShell
-  ContextSignalCommand
-  ContextSignalApp
-  ContextSignalService
-  ContextSignalSession
+  Boot
+  Container
+  Vm
+  Elevate
+  Chpriv
+  Subcontext
+  Remote
+  Shell
+  Command
+  App
+  Service
+  Session
 }
 
 ///|
 #derive(Eq, Debug)
-pub enum ContextSignalExitStatus {
-  ContextSignalExitSuccess
-  ContextSignalExitFailure
-  ContextSignalExitCrash
-  ContextSignalExitInterrupt
+pub(all) enum ContextSignalExitStatus {
+  Success
+  Failure
+  Crash
+  Interrupt
 }
 
 ///|
@@ -175,11 +175,11 @@ fn parse_context_signal_command(buffer : BytesView) -> Command? {
   let (action, prefix_len) = if buffer.length() >= 6 &&
     @ascii.slice_equals_ascii(buffer, 0, 5, "start") &&
     buffer[5] == b'=' {
-    (ContextSignalStart, 6)
+    (ContextSignalAction::Start, 6)
   } else if buffer.length() >= 4 &&
     @ascii.slice_equals_ascii(buffer, 0, 3, "end") &&
     buffer[3] == b'=' {
-    (ContextSignalEnd, 4)
+    (End, 4)
   } else {
     return None
   }
@@ -301,40 +301,40 @@ fn context_signal_id_is_valid(
 ///|
 fn context_signal_type_from_bytes(value : BytesView) -> ContextSignalType? {
   if @ascii.slice_equals_ascii(value, 0, value.length(), "boot") {
-    return Some(ContextSignalBoot)
+    return Some(Boot)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "container") {
-    return Some(ContextSignalContainer)
+    return Some(Container)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "vm") {
-    return Some(ContextSignalVm)
+    return Some(Vm)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "elevate") {
-    return Some(ContextSignalElevate)
+    return Some(Elevate)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "chpriv") {
-    return Some(ContextSignalChpriv)
+    return Some(Chpriv)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "subcontext") {
-    return Some(ContextSignalSubcontext)
+    return Some(Subcontext)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "remote") {
-    return Some(ContextSignalRemote)
+    return Some(Remote)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "shell") {
-    return Some(ContextSignalShell)
+    return Some(Shell)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "command") {
-    return Some(ContextSignalCommand)
+    return Some(Command)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "app") {
-    return Some(ContextSignalApp)
+    return Some(App)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "service") {
-    return Some(ContextSignalService)
+    return Some(Service)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "session") {
-    return Some(ContextSignalSession)
+    return Some(Session)
   }
   None
 }
@@ -344,16 +344,16 @@ fn context_signal_exit_status_from_bytes(
   value : BytesView,
 ) -> ContextSignalExitStatus? {
   if @ascii.slice_equals_ascii(value, 0, value.length(), "success") {
-    return Some(ContextSignalExitSuccess)
+    return Some(Success)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "failure") {
-    return Some(ContextSignalExitFailure)
+    return Some(Failure)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "crash") {
-    return Some(ContextSignalExitCrash)
+    return Some(Crash)
   }
   if @ascii.slice_equals_ascii(value, 0, value.length(), "interrupt") {
-    return Some(ContextSignalExitInterrupt)
+    return Some(Interrupt)
   }
   None
 }

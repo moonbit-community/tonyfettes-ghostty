@@ -36,7 +36,7 @@ pub fn C0::code(self : C0) -> Byte {
 }
 
 ///|
-pub fn c0_from_byte(value : Byte) -> C0? {
+pub fn C0::from_byte(value : Byte) -> C0? {
   match value {
     0x00 => Some(Nul)
     0x01 => Some(Soh)
@@ -75,7 +75,7 @@ pub fn RenditionAspect::code(self : RenditionAspect) -> UInt16 {
 }
 
 ///|
-pub fn rendition_aspect_from_int(value : UInt16) -> RenditionAspect? {
+pub fn RenditionAspect::from_int(value : UInt16) -> RenditionAspect? {
   match value {
     0 => Some(Default)
     1 => Some(Bold)
@@ -111,7 +111,7 @@ pub fn CursorStyle::ordinal(self : CursorStyle) -> Int32 {
 }
 
 ///|
-pub fn cursor_style_from_int(value : Int32) -> CursorStyle? {
+pub fn CursorStyle::from_int(value : Int32) -> CursorStyle? {
   match value {
     0 => Some(Default)
     1 => Some(BlinkingBlock)
@@ -142,7 +142,7 @@ pub fn StatusLineType::code(self : StatusLineType) -> UInt16 {
 }
 
 ///|
-pub fn status_line_type_from_int(value : UInt16) -> StatusLineType? {
+pub fn StatusLineType::from_int(value : UInt16) -> StatusLineType? {
   match value {
     0 => Some(None)
     1 => Some(Indicator)
@@ -167,7 +167,7 @@ pub fn StatusDisplay::ordinal(self : StatusDisplay) -> Int32 {
 }
 
 ///|
-pub fn status_display_from_int(value : Int32) -> StatusDisplay? {
+pub fn StatusDisplay::from_int(value : Int32) -> StatusDisplay? {
   match value {
     0 => Some(Main)
     1 => Some(StatusLine)
@@ -199,7 +199,7 @@ pub fn ModifyKeyFormat::ordinal(self : ModifyKeyFormat) -> Int32 {
 }
 
 ///|
-pub fn modify_key_format_from_int(value : Int32) -> ModifyKeyFormat? {
+pub fn ModifyKeyFormat::from_int(value : Int32) -> ModifyKeyFormat? {
   match value {
     0 => Some(Legacy)
     1 => Some(CursorKeys)

@@ -41,7 +41,7 @@ pub fn KeyEncoder::new() -> KeyEncoder {
     ignore_keypad_with_numlock: false,
     alt_esc_prefix: false,
     modify_other_keys_state_2: false,
-    kitty_flags: KittyKeyboardFlags(0),
+    kitty_flags: @vt.KittyKeyboardFlags::none(),
     host_is_macos: false,
     macos_option_as_alt: False,
     backarrow_key_mode: false,
@@ -120,7 +120,7 @@ pub fn KeyEncoder::set_kitty_flags(
   self : KeyEncoder,
   value : @vt.KittyKeyboardFlags,
 ) -> Unit {
-  self.kitty_flags = KittyKeyboardFlags(value.0 & 0x1F)
+  self.kitty_flags = value
 }
 
 ///|
@@ -226,7 +226,7 @@ priv struct KittyMods {
 
 ///|
 fn KeyEncoder::encode_kitty(self : KeyEncoder, event : KeyEvent) -> Bytes {
-  if self.kitty_flags.0 == 0 {
+  if self.kitty_flags.bits() == 0 {
     return self.encode_legacy(event)
   }
 
@@ -710,7 +710,7 @@ fn KeyEncoder::alt_prevents_text(self : KeyEncoder, mods : KeyMods) -> Bool {
 
 ///|
 fn kitty_flag_enabled(flags : @vt.KittyKeyboardFlags, mask : Byte) -> Bool {
-  (flags.0 & mask) != 0
+  (flags.bits() & mask) != 0
 }
 
 ///|
@@ -913,7 +913,7 @@ fn KittyMods::seq_int(self : KittyMods) -> UInt32 {
 
 ///|
 pub fn KeyEncoder::encode(self : KeyEncoder, event : KeyEvent) -> Bytes {
-  if self.kitty_flags.0 != 0 {
+  if self.kitty_flags.bits() != 0 {
     self.encode_kitty(event)
   } else {
     self.encode_legacy(event)

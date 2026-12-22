@@ -49,14 +49,16 @@ fn all_modes() -> Array[@vt.Mode] {
 
 ///|
 test "modes/mode_from_int" {
-  guard @vt.mode_from_int(4, true) == Some(Insert) else {
+  guard @vt.Mode::from_int(4, ansi=true) == Some(Insert) else {
     fail("expected ansi insert mode")
   }
-  guard @vt.mode_from_int(9, true) == None else { fail("unexpected ansi mode") }
-  guard @vt.mode_from_int(9, false) == Some(MouseEventX10) else {
+  guard @vt.Mode::from_int(9, ansi=true) == None else {
+    fail("unexpected ansi mode")
+  }
+  guard @vt.Mode::from_int(9, ansi=false) == Some(MouseEventX10) else {
     fail("expected dec mouse x10 mode")
   }
-  guard @vt.mode_from_int(14, true) == None else {
+  guard @vt.Mode::from_int(14, ansi=true) == None else {
     fail("unexpected ansi mode")
   }
 }
@@ -65,7 +67,7 @@ test "modes/mode_from_int" {
 test "modes/all tags roundtrip through lookup and raw layout" {
   for mode in all_modes() {
     let tag = mode.tag()
-    guard @vt.mode_from_int(tag.value(), tag.ansi()) is Some(found) else {
+    guard @vt.Mode::from_int(tag.value(), ansi=tag.ansi()) is Some(found) else {
       fail("expected roundtrip mode for raw tag \{tag.raw()}")
     }
     assert_eq(found.tag().raw(), tag.raw())
@@ -73,7 +75,7 @@ test "modes/all tags roundtrip through lookup and raw layout" {
 
   assert_eq(@vt.Mode::CursorKeys.tag().raw(), 0x0001)
   assert_eq(@vt.Mode::Insert.tag().raw(), 0x8004)
-  let tag = @vt.mode_tag_from_raw(0x840C)
+  let tag = @vt.ModeTag::from_raw(0x840C)
   assert_eq(tag.value(), 0x040C)
   assert_eq(tag.ansi(), true)
   assert_eq(tag.raw(), 0x840C)
@@ -115,7 +117,7 @@ test "modes/state set and get" {
 ///|
 test "modes/get report for known dec mode" {
   let state = @vt.ModeState::new()
-  let report = state.get_report(@vt.mode_tag(1, false))
+  let report = state.get_report(@vt.ModeTag::new(1, ansi=false))
   guard report.state() == Reset else { fail("expected reset report") }
   assert_eq(report.tag().ansi(), false)
   assert_eq(report.tag().value(), 1)
@@ -124,11 +126,11 @@ test "modes/get report for known dec mode" {
 ///|
 test "modes/get report for known ansi mode and unknown mode" {
   let state = @vt.ModeState::new().set(Insert, true)
-  let ansi_report = state.get_report(@vt.mode_tag(4, true))
+  let ansi_report = state.get_report(@vt.ModeTag::new(4, ansi=true))
   guard ansi_report.state() == Set else { fail("expected set report") }
   assert_eq(ansi_report.tag().ansi(), true)
 
-  let unknown = state.get_report(@vt.mode_tag(9999, false))
+  let unknown = state.get_report(@vt.ModeTag::new(9999, ansi=false))
   guard unknown.state() == NotRecognized else {
     fail("expected not recognized report")
   }
@@ -137,14 +139,20 @@ test "modes/get report for known ansi mode and unknown mode" {
 ///|
 test "modes/report encode" {
   let state = @vt.ModeState::new().set(CursorKeys, true)
-  assert_eq(state.get_report(@vt.mode_tag(1, false)).encode(), b"\x1B[?1;1$y")
-  assert_eq(state.get_report(@vt.mode_tag(4, true)).encode(), b"\x1B[4;2$y")
   assert_eq(
-    state.get_report(@vt.mode_tag(9999, false)).encode(),
+    state.get_report(@vt.ModeTag::new(1, ansi=false)).encode(),
+    b"\x1B[?1;1$y",
+  )
+  assert_eq(
+    state.get_report(@vt.ModeTag::new(4, ansi=true)).encode(),
+    b"\x1B[4;2$y",
+  )
+  assert_eq(
+    state.get_report(@vt.ModeTag::new(9999, ansi=false)).encode(),
     b"\x1B[?9999;0$y",
   )
   assert_eq(
-    state.get_report(@vt.mode_tag(0x7FFF, false)).encode(),
+    state.get_report(@vt.ModeTag::new(0x7FFF, ansi=false)).encode(),
     b"\x1B[?32767;0$y",
   )
 }

@@ -1,6 +1,6 @@
 ///|
 #derive(Eq, Debug)
-pub(all) enum Style {
+pub(all) enum SizeReportFormat {
   Mode2048
   Csi14t
   Csi16t
@@ -18,10 +18,10 @@ struct Size {
 
 ///|
 pub fn Size::new(
-  rows : CellCountInt,
-  columns : CellCountInt,
-  cell_width : UInt32,
-  cell_height : UInt32,
+  rows~ : CellCountInt,
+  columns~ : CellCountInt,
+  cell_width~ : UInt32,
+  cell_height~ : UInt32,
 ) -> Size {
   { rows, columns, cell_width, cell_height, }
 }
@@ -57,10 +57,10 @@ fn height_pixels(size : Size) -> UInt64 {
 }
 
 ///|
-pub fn encode(style : Style, size : Size) -> Bytes {
+pub fn SizeReportFormat::encode(self : SizeReportFormat, size : Size) -> Bytes {
   let buffer = Buffer(capacity=32)
   buffer.write_bytesview(b"\x1B[")
-  match style {
+  match self {
     Mode2048 => {
       buffer.write_bytesview(b"48;")
       @ascii.write_uint_ascii(buffer, size.rows.to_uint64())
