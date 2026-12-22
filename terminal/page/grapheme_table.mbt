@@ -112,19 +112,3 @@ pub fn GraphemeTable::append(
   }
   self.intern(ReadOnlyArray::from_array(extras))
 }
-
-///|
-pub extend GraphemeId with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend GraphemeId with Eq::{not_equal}
-
-///|
-#deprecated("Use `Debug::to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend GraphemeId with @debug.Debug::{to_repr}
-
-///|
-pub extend GraphemeId with Hash::{hash, hash_combine}

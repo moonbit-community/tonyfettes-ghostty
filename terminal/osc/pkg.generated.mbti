@@ -14,7 +14,6 @@ pub fn terminator_init(Byte?) -> Terminator
 pub suberror SemanticPromptDecodeError {
   DecodeError
 }
-pub fn SemanticPromptDecodeError::equal(Self, Self) -> Bool
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -23,7 +22,6 @@ pub struct ClipboardContents {
   data : String
 }
 pub fn ClipboardContents::data(Self) -> String
-pub fn ClipboardContents::equal(Self, Self) -> Bool
 pub fn ClipboardContents::kind(Self) -> Byte
 
 #derive(Eq, @debug.Debug)
@@ -32,7 +30,6 @@ pub struct ColorCommand {
   op : ColorOperation
   terminator : Terminator
 }
-pub fn ColorCommand::equal(Self, Self) -> Bool
 pub fn ColorCommand::new(ColorOperation, Array[ColorRequest], Terminator) -> Self
 pub fn ColorCommand::op(Self) -> ColorOperation
 pub fn ColorCommand::requests(Self) -> Array[ColorRequest]
@@ -64,7 +61,6 @@ pub(all) enum ColorOperation {
   Osc118
   Osc119
 }
-pub fn ColorOperation::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ColorRequest {
@@ -73,7 +69,6 @@ pub(all) enum ColorRequest {
   Reset(ColorTarget)
   ResetPalette
 }
-pub fn ColorRequest::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ColorTarget {
@@ -81,7 +76,6 @@ pub(all) enum ColorTarget {
   Special(@color.Special)
   Dynamic(@color.Dynamic)
 }
-pub fn ColorTarget::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub struct ColoredTarget {
@@ -89,7 +83,6 @@ pub struct ColoredTarget {
   color : @color.RGB
 }
 pub fn ColoredTarget::color(Self) -> @color.RGB
-pub fn ColoredTarget::equal(Self, Self) -> Bool
 pub fn ColoredTarget::new(ColorTarget, @color.RGB) -> Self
 pub fn ColoredTarget::target(Self) -> ColorTarget
 
@@ -121,14 +114,12 @@ pub(all) enum Command {
   MouseShape(String)
   ColorOperation(ColorCommand)
 }
-pub fn Command::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub struct ConEmuProgressReport {
   state : ConEmuProgressState
   progress : Byte?
 }
-pub fn ConEmuProgressReport::equal(Self, Self) -> Bool
 pub fn ConEmuProgressReport::progress(Self) -> Byte?
 pub fn ConEmuProgressReport::state(Self) -> ConEmuProgressState
 
@@ -140,23 +131,19 @@ pub(all) enum ConEmuProgressState {
   ConEmuProgressIndeterminate
   ConEmuProgressPause
 }
-pub fn ConEmuProgressState::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type ConEmuSleep
 pub fn ConEmuSleep::duration_ms(Self) -> UInt16
-pub fn ConEmuSleep::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub enum ConEmuTabTitleChange {
   ConEmuTabTitleReset
   ConEmuTabTitleValue(String)
 }
-pub fn ConEmuTabTitleChange::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type ConEmuXtermEmulation
-pub fn ConEmuXtermEmulation::equal(Self, Self) -> Bool
 pub fn ConEmuXtermEmulation::keyboard(Self) -> Bool?
 pub fn ConEmuXtermEmulation::output(Self) -> Bool?
 
@@ -165,7 +152,6 @@ pub(all) enum ContextSignalAction {
   ContextSignalStart
   ContextSignalEnd
 }
-pub fn ContextSignalAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub enum ContextSignalExitStatus {
@@ -174,7 +160,6 @@ pub enum ContextSignalExitStatus {
   ContextSignalExitCrash
   ContextSignalExitInterrupt
 }
-pub fn ContextSignalExitStatus::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type ContextSignalOsc
@@ -185,7 +170,6 @@ pub fn ContextSignalOsc::comm(Self) -> String?
 pub fn ContextSignalOsc::container(Self) -> String?
 pub fn ContextSignalOsc::context_type(Self) -> ContextSignalType?
 pub fn ContextSignalOsc::cwd(Self) -> String?
-pub fn ContextSignalOsc::equal(Self, Self) -> Bool
 pub fn ContextSignalOsc::exit_status(Self) -> ContextSignalExitStatus?
 pub fn ContextSignalOsc::hostname(Self) -> String?
 pub fn ContextSignalOsc::id(Self) -> String
@@ -216,7 +200,6 @@ pub(all) enum ContextSignalType {
   ContextSignalService
   ContextSignalSession
 }
-pub fn ContextSignalType::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub struct DesktopNotification {
@@ -224,7 +207,6 @@ pub struct DesktopNotification {
   body : String
 }
 pub fn DesktopNotification::body(Self) -> String
-pub fn DesktopNotification::equal(Self, Self) -> Bool
 pub fn DesktopNotification::title(Self) -> String
 
 #derive(Eq, @debug.Debug)
@@ -232,7 +214,6 @@ pub struct HyperlinkStart {
   uri : String
   id : String?
 }
-pub fn HyperlinkStart::equal(Self, Self) -> Bool
 pub fn HyperlinkStart::id(Self) -> String?
 pub fn HyperlinkStart::uri(Self) -> String
 
@@ -240,7 +221,6 @@ pub fn HyperlinkStart::uri(Self) -> String
 pub enum KittyClipboardLocation {
   KittyClipboardPrimary
 }
-pub fn KittyClipboardLocation::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyClipboardOperation {
@@ -249,11 +229,9 @@ pub(all) enum KittyClipboardOperation {
   KittyClipboardWdata
   KittyClipboardWrite
 }
-pub fn KittyClipboardOperation::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type KittyClipboardOsc
-pub fn KittyClipboardOsc::equal(Self, Self) -> Bool
 pub fn KittyClipboardOsc::id(Self) -> String?
 pub fn KittyClipboardOsc::location(Self) -> KittyClipboardLocation?
 pub fn KittyClipboardOsc::metadata(Self) -> String
@@ -277,21 +255,18 @@ pub(all) enum KittyClipboardStatus {
   KittyClipboardEperm
   KittyClipboardOk
 }
-pub fn KittyClipboardStatus::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyColorKind {
   KittyPalette(Byte)
   KittySpecial(KittyColorSpecial)
 }
-pub fn KittyColorKind::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub struct KittyColorOsc {
   requests : Array[KittyColorRequest]
   terminator : Terminator
 }
-pub fn KittyColorOsc::equal(Self, Self) -> Bool
 pub fn KittyColorOsc::requests(Self) -> Array[KittyColorRequest]
 pub fn KittyColorOsc::terminator(Self) -> Terminator
 
@@ -301,7 +276,6 @@ pub(all) enum KittyColorRequest {
   KittySet(KittyColorSet)
   KittyReset(KittyColorKind)
 }
-pub fn KittyColorRequest::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub struct KittyColorSet {
@@ -309,7 +283,6 @@ pub struct KittyColorSet {
   color : @color.RGB
 }
 pub fn KittyColorSet::color(Self) -> @color.RGB
-pub fn KittyColorSet::equal(Self, Self) -> Bool
 pub fn KittyColorSet::key(Self) -> KittyColorKind
 pub fn KittyColorSet::new(KittyColorKind, @color.RGB) -> Self
 
@@ -324,7 +297,6 @@ pub(all) enum KittyColorSpecial {
   KittyVisualBell
   KittySecondTransparentBackground
 }
-pub fn KittyColorSpecial::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyTextSizingHorizontalAlign {
@@ -332,12 +304,10 @@ pub(all) enum KittyTextSizingHorizontalAlign {
   KittyTextSizingHRight
   KittyTextSizingHCenter
 }
-pub fn KittyTextSizingHorizontalAlign::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type KittyTextSizingOsc
 pub fn KittyTextSizingOsc::denominator(Self) -> Byte
-pub fn KittyTextSizingOsc::equal(Self, Self) -> Bool
 pub fn KittyTextSizingOsc::halign(Self) -> KittyTextSizingHorizontalAlign
 pub fn KittyTextSizingOsc::numerator(Self) -> Byte
 pub fn KittyTextSizingOsc::scale(Self) -> Byte
@@ -352,7 +322,6 @@ pub(all) enum KittyTextSizingVerticalAlign {
   KittyTextSizingVBottom
   KittyTextSizingVCenter
 }
-pub fn KittyTextSizingVerticalAlign::equal(Self, Self) -> Bool
 
 type OscParser
 pub fn OscParser::deinit(Self) -> Unit
@@ -373,7 +342,6 @@ pub fn SemanticPrompt::click_events(Self) -> Bool?
 pub fn SemanticPrompt::cmdline(Self) -> String?
 pub fn SemanticPrompt::cmdline_url(Self) -> String?
 pub fn SemanticPrompt::decoded_command_line(Self) -> String? raise SemanticPromptDecodeError
-pub fn SemanticPrompt::equal(Self, Self) -> Bool
 pub fn SemanticPrompt::err(Self) -> String?
 pub fn SemanticPrompt::exit_code(Self) -> Int32?
 pub fn SemanticPrompt::new(SemanticPromptAction, Bytes) -> Self
@@ -392,7 +360,6 @@ pub(all) enum SemanticPromptAction {
   EndInputStartOutput
   EndCommand
 }
-pub fn SemanticPromptAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SemanticPromptClick {
@@ -401,7 +368,6 @@ pub(all) enum SemanticPromptClick {
   ConservativeVertical
   SmartVertical
 }
-pub fn SemanticPromptClick::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SemanticPromptKind {
@@ -410,7 +376,6 @@ pub(all) enum SemanticPromptKind {
   Continuation
   Secondary
 }
-pub fn SemanticPromptKind::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SemanticPromptRedraw {
@@ -418,14 +383,12 @@ pub(all) enum SemanticPromptRedraw {
   Disabled
   Last
 }
-pub fn SemanticPromptRedraw::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Terminator {
   St
   Bel
 }
-pub fn Terminator::equal(Self, Self) -> Bool
 
 // Type aliases
 

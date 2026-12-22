@@ -117,19 +117,3 @@ pub fn StyleTable::get(self : StyleTable, id : StyleId) -> CellStyle {
 pub fn StyleTable::len(self : StyleTable) -> Int32 {
   self.list.length()
 }
-
-///|
-pub extend StyleId with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend StyleId with Eq::{not_equal}
-
-///|
-#deprecated("Use `Debug::to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend StyleId with @debug.Debug::{to_repr}
-
-///|
-pub extend StyleId with Hash::{hash, hash_combine}

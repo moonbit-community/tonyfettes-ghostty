@@ -59,20 +59,17 @@ pub(all) enum Mode {
   ReportColorScheme
   InBandSizeReports
 }
-pub fn Mode::equal(Self, Self) -> Bool
 pub fn Mode::tag(Self) -> ModeTag
 
 #derive(Eq, @debug.Debug)
 type ModePacked
 pub fn ModePacked::default() -> Self
 pub fn ModePacked::empty() -> Self
-pub fn ModePacked::equal(Self, Self) -> Bool
 pub fn ModePacked::get(Self, Mode) -> Bool
 pub fn ModePacked::set(Self, Mode, Bool) -> Self
 
 #derive(Eq, @debug.Debug)
 type ModeState
-pub fn ModeState::equal(Self, Self) -> Bool
 pub fn ModeState::get(Self, Mode) -> Bool
 pub fn ModeState::get_report(Self, ModeTag) -> Report
 pub fn ModeState::new() -> Self
@@ -83,14 +80,12 @@ pub fn ModeState::set(Self, Mode, Bool) -> Self
 #derive(Eq, @debug.Debug)
 type ModeTag
 pub fn ModeTag::ansi(Self) -> Bool
-pub fn ModeTag::equal(Self, Self) -> Bool
 pub fn ModeTag::raw(Self) -> UInt16
 pub fn ModeTag::value(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
 type Report
 pub fn Report::encode(Self) -> Bytes
-pub fn Report::equal(Self, Self) -> Bool
 pub fn Report::state(Self) -> ReportState
 pub fn Report::tag(Self) -> ModeTag
 
@@ -103,7 +98,6 @@ pub(all) enum ReportState {
   PermanentlyReset
 }
 pub fn ReportState::code(Self) -> Int32
-pub fn ReportState::equal(Self, Self) -> Bool
 
 // Type aliases
 

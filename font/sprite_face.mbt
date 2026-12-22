@@ -4,20 +4,17 @@ priv struct SpriteDrawFn(
 )
 
 ///|
-#warnings("-unused_value")
-priv struct SpriteFace {
+struct SpriteFace {
   metrics : Metrics
 }
 
 ///|
-#warnings("-unused_value")
-fn SpriteFace::new(metrics : Metrics) -> SpriteFace {
+pub fn SpriteFace::new(metrics : Metrics) -> SpriteFace {
   { metrics, }
 }
 
 ///|
-#warnings("-unused_value")
-fn SpriteFace::has_codepoint(self : SpriteFace, cp : UInt32) -> Bool {
+pub fn SpriteFace::has_codepoint(self : SpriteFace, cp : UInt32) -> Bool {
   ignore(self)
   match get_draw_fn(cp) {
     Some(_) => true
@@ -60,8 +57,7 @@ fn get_draw_fn(cp : UInt32) -> SpriteDrawFn? {
 }
 
 ///|
-#warnings("-unused_value")
-fn SpriteFace::render_glyph(
+pub fn SpriteFace::render_glyph(
   self : SpriteFace,
   atlas : Atlas,
   cp : UInt32,

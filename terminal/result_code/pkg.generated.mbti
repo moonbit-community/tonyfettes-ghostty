@@ -20,7 +20,6 @@ pub(all) enum TerminalResultCode {
   NoValue
 }
 pub fn TerminalResultCode::code(Self) -> Int32
-pub fn TerminalResultCode::equal(Self, Self) -> Bool
 
 // Type aliases
 

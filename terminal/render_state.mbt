@@ -675,11 +675,3 @@ fn default_render_background() -> @color.RGB {
 fn default_render_foreground() -> @color.RGB {
   @color.RGB::new(0xFF, 0xFF, 0xFF)
 }
-
-///|
-pub extend RenderDirty with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend RenderDirty with Eq::{not_equal}

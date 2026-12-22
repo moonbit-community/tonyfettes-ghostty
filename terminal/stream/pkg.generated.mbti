@@ -23,22 +23,18 @@ pub(all) struct ConfigureCharsetAction {
   slot : @charsets.Slots
   charset : @charsets.Charset
 }
-pub fn ConfigureCharsetAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CursorMovement(UInt16)
-pub fn CursorMovement::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CursorPosition {
   row : UInt16
   col : UInt16
 }
-pub fn CursorPosition::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type DcsHookPayload
-pub fn DcsHookPayload::equal(Self, Self) -> Bool
 pub fn DcsHookPayload::final_byte(Self) -> Byte
 pub fn DcsHookPayload::intermediates(Self) -> Bytes
 pub fn DcsHookPayload::params(Self) -> ReadOnlyArray[UInt16]
@@ -49,18 +45,15 @@ pub(all) struct InvokeCharsetAction {
   charset : @charsets.Slots
   locking : Bool
 }
-pub fn InvokeCharsetAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct KittyKeyboardFlags(Byte)
-pub fn KittyKeyboardFlags::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Margin {
   top_left : UInt16
   bottom_right : UInt16
 }
-pub fn Margin::equal(Self, Self) -> Bool
 
 type Stream[H]
 pub fn[H : StreamHandler] Stream::deinit(Self[H]) -> Unit
@@ -165,7 +158,6 @@ pub(all) enum StreamAction {
   StreamApcPut(Byte)
   StreamApcEnd
 }
-pub fn StreamAction::equal(Self, Self) -> Bool
 
 // Type aliases
 

@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/core/debug",
   "moonbitlang/core/cmp",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/math",

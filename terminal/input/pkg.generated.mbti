@@ -191,7 +191,6 @@ pub(all) enum Key {
   Paste
 }
 pub fn Key::codepoint(Self) -> UInt32?
-pub fn Key::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KeyAction {
@@ -199,7 +198,6 @@ pub(all) enum KeyAction {
   Press
   Repeat
 }
-pub fn KeyAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type KeyEvent
@@ -207,7 +205,6 @@ pub fn KeyEvent::action(Self) -> KeyAction
 pub fn KeyEvent::composing(Self) -> Bool
 pub fn KeyEvent::consumed_mods(Self) -> KeyMods
 pub fn KeyEvent::effective_mods(Self) -> KeyMods
-pub fn KeyEvent::equal(Self, Self) -> Bool
 pub fn KeyEvent::key(Self) -> Key
 pub fn KeyEvent::mods(Self) -> KeyMods
 pub fn KeyEvent::new() -> Self
@@ -226,7 +223,6 @@ pub(all) enum KeyModSide {
   Left
   Right
 }
-pub fn KeyModSide::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct KeyMods(UInt16)
@@ -237,7 +233,6 @@ pub fn KeyMods::caps_lock(Self) -> Bool
 pub fn KeyMods::ctrl(Self) -> Bool
 pub fn KeyMods::ctrl_side(Self) -> KeyModSide
 pub fn KeyMods::empty(Self) -> Bool
-pub fn KeyMods::equal(Self, Self) -> Bool
 pub fn KeyMods::new() -> Self
 pub fn KeyMods::num_lock(Self) -> Bool
 pub fn KeyMods::shift(Self) -> Bool
@@ -263,7 +258,6 @@ pub(all) enum MouseAction {
   Release
   Motion
 }
-pub fn MouseAction::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseButton {
@@ -280,7 +274,6 @@ pub(all) enum MouseButton {
   Ten
   Eleven
 }
-pub fn MouseButton::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseEvent {
@@ -290,7 +283,6 @@ pub(all) enum MouseEvent {
   Button
   Any
 }
-pub fn MouseEvent::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseFormat {
@@ -300,14 +292,12 @@ pub(all) enum MouseFormat {
   Urxvt
   SgrPixels
 }
-pub fn MouseFormat::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type MouseInputEvent
 pub fn MouseInputEvent::action(Self) -> MouseAction
 pub fn MouseInputEvent::button(Self) -> MouseButton?
 pub fn MouseInputEvent::clear_button(Self) -> Unit
-pub fn MouseInputEvent::equal(Self, Self) -> Bool
 pub fn MouseInputEvent::mods(Self) -> KeyMods
 pub fn MouseInputEvent::new() -> Self
 pub fn MouseInputEvent::position(Self) -> MousePosition
@@ -321,7 +311,6 @@ pub(all) struct MousePosition {
   x : Float
   y : Float
 }
-pub fn MousePosition::equal(Self, Self) -> Bool
 pub fn MousePosition::new(Float, Float) -> Self
 pub fn MousePosition::x(Self) -> Float
 pub fn MousePosition::y(Self) -> Float
@@ -363,7 +352,6 @@ pub(all) enum MouseShape {
   ZoomIn
   ZoomOut
 }
-pub fn MouseShape::equal(Self, Self) -> Bool
 pub fn MouseShape::from_string(String) -> Self?
 
 // Type aliases
