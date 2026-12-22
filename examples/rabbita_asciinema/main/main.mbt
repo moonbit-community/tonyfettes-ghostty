@@ -2,6 +2,7 @@
 const CastFileInputId : String = "cast-file-input"
 
 ///|
+#derive(Eq)
 priv struct Player {
   cast : Cast
   cursor : Int32
@@ -23,9 +24,15 @@ priv struct Model {
 }
 
 ///|
+#derive(Eq)
 priv enum Theme {
   Dark
   Light
+}
+
+///|
+impl Eq for Model with fn equal(self, other) {
+  self.player == other.player && self.theme == other.theme
 }
 
 ///|
@@ -565,15 +572,22 @@ fn view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
 }
 
 ///|
-#warnings("-alert_unstable")
-fn main {
-  let (dispatch, cell) = @rabbita.cell_with_emit(
-    model=initial_model(),
-    update~,
-    view~,
-    subscriptions~,
+fn app_view() -> @rabbita.Val[@html.Html] {
+  let (model, dispatch) = @rabbita.create_state_with_init(
+    init=dispatch => {
+      let (cmd, model) = update(dispatch, Start, initial_model())
+      (model, cmd)
+    },
+    update=(model, msg, dispatch) => {
+      let (cmd, next_model) = update(dispatch, msg, model)
+      (next_model, cmd)
+    },
+    subscriptions=(model, dispatch) => subscriptions(dispatch, model),
   )
-  let app = @rabbita.new(cell)
-  app.with_init(dispatch(Start))
-  app.mount("app")
+  model.view(model => view(dispatch, model))
+}
+
+///|
+fn main {
+  @rabbita.new(app_view).mount("app")
 }

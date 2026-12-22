@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 priv enum CastKind {
   Output
   Input
@@ -9,6 +10,7 @@ priv enum CastKind {
 }
 
 ///|
+#derive(Eq)
 priv struct CastEvent {
   delay_ms : Int32
   kind : CastKind
@@ -16,6 +18,7 @@ priv struct CastEvent {
 }
 
 ///|
+#derive(Eq)
 priv struct Cast {
   version : Int32
   title : String?

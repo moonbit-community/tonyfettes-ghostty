@@ -1,6 +1,6 @@
 import {
   "moonbitlang/async/fs",
-  "moonbitlang/x/path",
+  "moonbitlang/core/path",
 }
 
 supported_targets = "native"

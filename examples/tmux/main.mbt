@@ -104,6 +104,7 @@ priv struct PaneSize {
 priv struct Pane {
   id : Int32
   pty : @pty.Pty
+  task : @async.Task[Unit]
   terminal : @terminal.StreamTerminal
   replies : @buffer.Buffer
   size : PaneSize
@@ -596,21 +597,39 @@ fn new_terminal(
 ///|
 async fn Pane::new(
   group : @async.TaskGroup[Unit],
+  index : Int32,
   id : Int32,
   rows : Int32,
   cols : Int32,
+  events : @aqueue.Queue[MuxEvent],
 ) -> Pane {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
   let replies = Buffer()
   let size = { rows, cols, }
   let terminal = new_terminal(size, replies)
-  let pty = @pty.spawn(group, ["sh", "-lc", pane_shell_script()], cols~, rows~)
-  { id, pty, terminal, replies, size, closed: false, exit_code: None, }
+  let ready : @aqueue.Queue[Result[@pty.Pty, Error]] = Queue(kind=Unbounded)
+  let task = group.spawn(no_wait=true, () => {
+    let mut sent = false
+    @pty.with_pty("sh", ["-lc", pane_shell_script()], cols~, rows~, async fn(
+      pty,
+    ) {
+      sent = true
+      ready.put(Ok(pty))
+      read_pane_output(index, id, pty, events)
+    }) catch {
+      err => if !sent { ready.put(Err(err)) }
+    }
+  })
+  let pty = match ready.get() {
+    Ok(pty) => pty
+    Err(err) => raise err
+  }
+  { id, pty, task, terminal, replies, size, closed: false, exit_code: None, }
 }
 
 ///|
-fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
+async fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
   self.size.rows = rows
@@ -641,10 +660,7 @@ async fn Pane::flush_replies(self : Pane) -> Unit {
 
 ///|
 fn Pane::shutdown(self : Pane) -> Unit {
-  if !self.closed {
-    self.pty.cancel()
-  }
-  self.pty.close()
+  self.task.cancel()
   self.terminal.deinit()
 }
 
@@ -707,7 +723,7 @@ fn slot_rows(total_body_rows : Int32, count : Int32, index : Int32) -> Int32 {
 }
 
 ///|
-fn resize_visible_panes(state : MuxState) -> Unit {
+async fn resize_visible_panes(state : MuxState) -> Unit {
   let count = visible_pane_count(state)
   let total = @cmp.maximum(state.rows - 1, 1)
   for visible in 0..<count {
@@ -723,7 +739,7 @@ fn resize_visible_panes(state : MuxState) -> Unit {
 }
 
 ///|
-fn resize_mux(state : MuxState, rows : Int32, cols : Int32) -> Unit {
+async fn resize_mux(state : MuxState, rows : Int32, cols : Int32) -> Unit {
   state.rows = @cmp.maximum(rows, 2)
   state.cols = @cmp.maximum(cols, 20)
   resize_visible_panes(state)
@@ -738,20 +754,24 @@ async fn add_pane(
 ) -> Unit {
   let id = state.next_id
   state.next_id += 1
-  let pane = Pane::new(group, id, 10, @cmp.maximum(state.cols, 1))
+  let index = state.panes.length()
+  let pane = Pane::new(
+    group,
+    index,
+    id,
+    10,
+    @cmp.maximum(state.cols, 1),
+    events,
+  )
   state.panes.push(pane)
-  state.active = state.panes.length() - 1
+  state.active = index
   state.prefix = false
   state.status = "created pane \{id}"
   resize_visible_panes(state)
-  let index = state.active
-  group.spawn_bg(no_wait=true) <| () => {
-    read_pane_output(index, pane, events)
-  }
 }
 
 ///|
-fn switch_next(state : MuxState) -> Unit {
+async fn switch_next(state : MuxState) -> Unit {
   if state.panes.length() > 0 {
     state.active = (state.active + 1) % state.panes.length()
     state.prefix = false
@@ -761,7 +781,7 @@ fn switch_next(state : MuxState) -> Unit {
 }
 
 ///|
-fn switch_prev(state : MuxState) -> Unit {
+async fn switch_prev(state : MuxState) -> Unit {
   if state.panes.length() > 0 {
     state.active = (state.active + state.panes.length() - 1) %
       state.panes.length()
@@ -793,8 +813,7 @@ fn kill_active_pane(state : MuxState) -> Unit {
       } else {
         pane.closed = true
         pane.exit_code = Some(-1)
-        pane.pty.cancel()
-        pane.pty.close()
+        pane.task.cancel()
         state.prefix = false
         state.status = "killed pane \{pane.id}"
       }
@@ -1399,24 +1418,24 @@ async fn read_client_lines(
 ///|
 async fn read_pane_output(
   index : Int32,
-  pane : Pane,
+  pane_id : Int32,
+  pty : @pty.Pty,
   events : @aqueue.Queue[MuxEvent],
 ) -> Unit {
-  let reader = pane.pty.reader()
   let buf : FixedArray[Byte] = FixedArray::make(ReadBufferSize, b'\x00')
   while true {
-    let n = reader.read(buf) catch {
+    let n = pty.read(buf) catch {
       error => {
         events.put(
-          Message("pane \{pane.id} read failed: \{@debug.to_string(error)}"),
+          Message("pane \{pane_id} read failed: \{@debug.to_string(error)}"),
         )
         return
       }
     }
     if n <= 0 {
-      let code = @async.with_timeout_opt(ShellExitTimeoutMs, () => {
-        pane.pty.wait()
-      }).unwrap_or(-1)
+      let code = @async.with_timeout_opt(ShellExitTimeoutMs, () => pty.wait()).unwrap_or(
+        -1,
+      )
       events.put(PaneClosed(index, code))
       return
     }
@@ -1734,6 +1753,7 @@ async fn handle_client_terminal_event(
     Input(Mouse(_)) => (prefix, false)
     Input(FocusIn) => (prefix, false)
     Input(FocusOut) => (prefix, false)
+    Input(@tty/input.InputEvent::..) => (prefix, false)
     Resize(size) => {
       let ok = send_client_command(
         conn,

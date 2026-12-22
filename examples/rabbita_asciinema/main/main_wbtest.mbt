@@ -212,7 +212,6 @@ test "player update handles playback control and status branches" {
 }
 
 ///|
-#warnings("-alert_unstable")
 test "player view renders controls metadata and errors" {
   let dispatch = noop_dispatch()
   let model = model_for_cast(small_cast())
@@ -238,9 +237,7 @@ test "player view renders controls metadata and errors" {
     fail("expected quiet metadata")
   }
   assert_eq(display_title(model), "Window title")
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(view(dispatch, model)),
-  )
+  let html = view(dispatch, model).render_to_string()
   guard html.contains("player-button primary") &&
     html.contains("Open file") &&
     html.contains("theme-dark") &&

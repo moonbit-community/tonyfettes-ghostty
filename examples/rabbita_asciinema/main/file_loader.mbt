@@ -5,7 +5,9 @@ priv struct LoadedFile {
 }
 
 ///|
-extern "js" fn js_read_selected_file(input_id : String) -> @js.Promise =
+extern "js" fn js_read_selected_file(
+  input_id : String,
+) -> @js.Promise[@js.Value] =
   #| async (inputId) => {
   #|   const input = document.getElementById(inputId)
   #|   if (!input) {
