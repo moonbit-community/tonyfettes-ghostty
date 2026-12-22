@@ -84,7 +84,9 @@ fn linear_scan_lookup(
 ///|
 test (b : @bench.T) {
   let entries = bench_dataset()
-  let cimap = CiStrMap::from_entries(ReadOnlyArray::from_iter(entries.iter()))
+  let cimap = @cimap.CiStrMap::from_entries(
+    ReadOnlyArray::from_iter(entries.iter()),
+  )
   let std_map : Map[Bytes, Int32] = Map([])
   for entry in entries {
     std_map[lower_bytes_string(entry.0)] = entry.1

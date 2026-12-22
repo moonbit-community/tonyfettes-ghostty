@@ -3,7 +3,9 @@
 /// old linear scan ~7x on lookup, and `get_view` probes the byte view in place
 /// so no normalized key is allocated. The generated names are already
 /// lowercase, but the map folds case anyway, so callers need not normalize.
-let x11_color_table : CiStrMap[RGB] = CiStrMap::from_entries(x11_color_entries)
+let x11_color_table : @cimap.CiStrMap[RGB] = @cimap.CiStrMap::from_entries(
+  x11_color_entries,
+)
 
 ///|
 /// Internal: an implementation detail of `RGB::parse`. Kept private so the table

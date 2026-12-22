@@ -38,10 +38,12 @@ the source of truth for dependencies:
 
 | Package | Dependencies | Role |
 |---|---|---|
-| [`color`](../terminal/color/) | *(leaf)* | RGB values, dynamic/palette colors, X11 named-color tables (private case-insensitive map) |
+| [`internal/cimap`](../terminal/internal/cimap/) | *(leaf)* | Internal ASCII case-insensitive lookup map |
+| [`color`](../terminal/color/) | `internal/cimap` | RGB values, dynamic/palette colors, X11 named-color tables |
 | [`internal/ascii`](../terminal/internal/ascii/) | *(leaf)* | Internal ASCII parsing and formatting helpers shared across `vt`, `input`, `kitty`, and `terminal` |
 | [`internal/wcwidth`](../terminal/internal/wcwidth/) | *(leaf)* | Internal Unicode display-width and emoji-modifier lookup tables |
-| [`vt`](../terminal/vt/) | `color`, `internal/ascii` | Complete VT parser and protocol layer: DEC ANSI parser/table, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape` |
+| [`vt/internal/parse_table`](../terminal/vt/internal/parse_table/) | *(leaf)* | Internal DEC ANSI parser states, transition actions, and packed transition table |
+| [`vt`](../terminal/vt/) | `color`, `internal/ascii`, `vt/internal/parse_table` | Complete VT parser and protocol layer: DEC ANSI parser, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape` |
 | [`screen`](../terminal/screen/) | `color`, `vt` | Complete screen model: geometry (`CellCountInt`, `Point`, `Coordinate`), cell/row/grapheme `Page*` values, `CellStyle`/`StyleTable`, hyperlinks, cursor, tab stops, protected/display/metadata/semantic state, `ScreenGridState`, `PageList` (scrollback, viewport, pins, reflow, saved cursor), `Selection` |
 | [`input`](../terminal/input/) | `vt`, `screen`, `internal/ascii` | Host input models and encoders: `KeyEvent`, `MouseInputEvent`, `KeyEncoder`, `MouseEncoder`, focus reports, bracketed paste |
 | [`kitty`](../terminal/kitty/) | `screen`, `internal/ascii` | Kitty graphics protocol: APC handler, command parser, image/placement storage & execution, and read-only `Graphics`/`Placement` query views |

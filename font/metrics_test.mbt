@@ -1,5 +1,5 @@
 ///|
-fn metrics_init() -> Metrics {
+fn metrics_init() -> @font.Metrics {
   {
     cell_width: 0U,
     cell_height: 0U,
@@ -22,15 +22,19 @@ fn metrics_init() -> Metrics {
 }
 
 ///|
-fn apply_one(metrics : Metrics, key : MetricKey, modifier : Modifier) -> Unit {
-  let set = ModifierSet::new()
+fn apply_one(
+  metrics : @font.Metrics,
+  key : @font.MetricKey,
+  modifier : @font.Modifier,
+) -> Unit {
+  let set = @font.ModifierSet::new()
   set.set(key, modifier)
   metrics.apply(set)
 }
 
 ///|
 test "Metrics: apply modifiers" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(CellWidth, Percent(1.2))
 
   let metrics = metrics_init()
@@ -41,7 +45,7 @@ test "Metrics: apply modifiers" {
 
 ///|
 test "Metrics: adjust cell height smaller" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(CellHeight, Percent(0.75))
 
   let metrics = metrics_init()
@@ -65,7 +69,7 @@ test "Metrics: adjust cell height smaller" {
 
 ///|
 test "Metrics: adjust cell height larger" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(CellHeight, Percent(1.75))
 
   let metrics = metrics_init()
@@ -89,7 +93,7 @@ test "Metrics: adjust cell height larger" {
 
 ///|
 test "Metrics: adjust cell height larger when face is low" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(CellHeight, Percent(1.75))
 
   let metrics = metrics_init()
@@ -113,7 +117,7 @@ test "Metrics: adjust cell height larger when face is low" {
 
 ///|
 test "Metrics: adjust icon height by percentage" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(IconHeight, Percent(0.75))
 
   let metrics = metrics_init()
@@ -130,7 +134,7 @@ test "Metrics: adjust icon height by percentage" {
 
 ///|
 test "Metrics: adjust icon height by absolute pixels" {
-  let set = ModifierSet::new()
+  let set = @font.ModifierSet::new()
   set.set(IconHeight, Absolute(-5))
 
   let metrics = metrics_init()
@@ -258,16 +262,43 @@ test "Metrics: fields expose all values" {
 }
 
 ///|
-test "Modifier: direct application and clamps" {
-  assert_eq(Percent(0.8).apply_uint(100U), 80U)
-  assert_eq(Percent(1.8).apply_uint(100U), 180U)
-  assert_eq(Percent(0.5).apply_int(10), 5)
-  assert_eq(Absolute(-100).apply_uint(100U), 0U)
-  assert_eq(Absolute(-120).apply_uint(100U), 0U)
-  assert_eq(Absolute(100).apply_uint(100U), 200U)
-  assert_eq(Absolute(10).apply_uint(4294967290U), 4294967295U)
-  assert_eq(Absolute(-5).apply_int(3), -2)
-  assert_eq(Absolute(-1).apply_int(-2147483648), -2147483648)
-  assert_eq(Absolute(1).apply_int(2147483647), 2147483647)
-  assert_eq(Percent(-1.0).apply_double(3.0), 0.0)
+fn apply_uint_via_metrics(value : UInt32, modifier : @font.Modifier) -> UInt32 {
+  let metrics = metrics_init()
+  metrics.cell_baseline = value
+  apply_one(metrics, CellBaseline, modifier)
+  metrics.cell_baseline
+}
+
+///|
+fn apply_int_via_metrics(value : Int32, modifier : @font.Modifier) -> Int32 {
+  let metrics = metrics_init()
+  metrics.overline_position = value
+  apply_one(metrics, OverlinePosition, modifier)
+  metrics.overline_position
+}
+
+///|
+fn apply_double_via_metrics(
+  value : Double,
+  modifier : @font.Modifier,
+) -> Double {
+  let metrics = metrics_init()
+  metrics.face_y = value
+  apply_one(metrics, FaceY, modifier)
+  metrics.face_y
+}
+
+///|
+test "Modifier: application and clamps via Metrics::apply" {
+  assert_eq(apply_uint_via_metrics(100U, Percent(0.8)), 80U)
+  assert_eq(apply_uint_via_metrics(100U, Percent(1.8)), 180U)
+  assert_eq(apply_int_via_metrics(10, Percent(0.5)), 5)
+  assert_eq(apply_uint_via_metrics(100U, Absolute(-100)), 0U)
+  assert_eq(apply_uint_via_metrics(100U, Absolute(-120)), 0U)
+  assert_eq(apply_uint_via_metrics(100U, Absolute(100)), 200U)
+  assert_eq(apply_uint_via_metrics(4294967290U, Absolute(10)), 4294967295U)
+  assert_eq(apply_int_via_metrics(3, Absolute(-5)), -2)
+  assert_eq(apply_int_via_metrics(-2147483648, Absolute(-1)), -2147483648)
+  assert_eq(apply_int_via_metrics(2147483647, Absolute(1)), 2147483647)
+  assert_eq(apply_double_via_metrics(3.0, Percent(-1.0)), 0.0)
 }

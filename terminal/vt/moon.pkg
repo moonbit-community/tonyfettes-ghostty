@@ -3,6 +3,7 @@ import {
   "moonbitlang/core/encoding/utf8",
   "tonyfettes/ghostty/terminal/color",
   "tonyfettes/ghostty/terminal/internal/ascii",
+  "tonyfettes/ghostty/terminal/vt/internal/parse_table",
 }
 
 import {

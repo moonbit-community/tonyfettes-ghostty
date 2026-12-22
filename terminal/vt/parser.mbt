@@ -102,7 +102,7 @@ pub fn ActionList::entry(self : ActionList) -> Action? {
 /// so the state-machine invariants enforced by `next()`/`clear()` cannot be
 /// bypassed by assigning fields from another package.
 struct Parser {
-  mut state : ParserState
+  mut state : @parse_table.ParserState
   intermediates : Array[Byte]
   params : Array[UInt16]
   mut params_sep : SepList
@@ -203,7 +203,7 @@ pub fn Parser::next_stream(self : Parser, c : Byte) -> ActionList {
   // Keep this orchestration synchronized with next. Transition-table lookup,
   // collect/parameter/OSC helpers and clear remain shared; all reachable
   // states are checked differentially.
-  let effect = transition_for(c, self.state)
+  let effect = @parse_table.transition_for(c, self.state)
   let next_state = effect.state
   let action = effect.action
 
@@ -301,7 +301,7 @@ pub fn Parser::next_stream(self : Parser, c : Byte) -> ActionList {
 
 ///|
 pub fn Parser::next(self : Parser, c : Byte) -> ActionList {
-  let effect = transition_for(c, self.state)
+  let effect = @parse_table.transition_for(c, self.state)
   let next_state = effect.state
   let action = effect.action
 
@@ -369,7 +369,7 @@ fn Parser::collect(self : Parser, c : Byte) -> Unit {
 ///|
 fn Parser::do_action(
   self : Parser,
-  action : TransitionAction,
+  action : @parse_table.TransitionAction,
   c : Byte,
 ) -> Action? {
   match action {

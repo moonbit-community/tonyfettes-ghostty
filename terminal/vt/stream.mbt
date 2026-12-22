@@ -622,7 +622,7 @@ fn[H : StreamHandler] Stream::consume_csi_until_ground(
   // General CSI scanner: populate `self.parser` directly for all other CSI
   // sequences without per-byte `transition_for` or `ActionList` boxing.
   self.parser.clear()
-  let mut state : ParserState = CsiEntry
+  let mut state : @parse_table.ParserState = CsiEntry
   let mut offset = start
   while offset < len {
     let c = input[offset]
