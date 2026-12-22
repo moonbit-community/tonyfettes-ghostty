@@ -1,7 +1,7 @@
 ///|
 /// A four-byte OpenType variation axis identifier.
-#derive(Eq, Debug)
-pub(all) struct FontVariationId {
+#derive(Eq, Debug, Hash)
+struct FontVariationId {
   a : Byte
   b : Byte
   c : Byte
@@ -9,29 +9,45 @@ pub(all) struct FontVariationId {
 }
 
 ///|
-pub fn FontVariationId::init(value : BytesView) -> FontVariationId {
-  guard value.length() == 4 else {
-    abort("FontVariationId requires four bytes")
-  }
-  { a: value[0], b: value[1], c: value[2], d: value[3], }
+pub fn FontVariationId::from_bytes(value : BytesView) -> FontVariationId? {
+  guard value.length() == 4 else { return None }
+  Some({ a: value[0], b: value[1], c: value[2], d: value[3], })
 }
 
 ///|
-pub fn FontVariationId::str(self : FontVariationId) -> Bytes {
+pub fn FontVariationId::bytes(self : FontVariationId) -> Bytes {
   Bytes::from_array([self.a, self.b, self.c, self.d])
 }
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct FontVariation {
+struct FontVariation {
   id : FontVariationId
   value : Double
 }
 
 ///|
+pub fn FontVariation::new(
+  id~ : FontVariationId,
+  value~ : Double,
+) -> FontVariation {
+  { id, value, }
+}
+
+///|
+pub fn FontVariation::id(self : FontVariation) -> FontVariationId {
+  self.id
+}
+
+///|
+pub fn FontVariation::value(self : FontVariation) -> Double {
+  self.value
+}
+
+///|
 /// Pure font-discovery descriptor. Platform discovery adapters are deferred.
 #derive(Eq, Debug)
-pub(all) struct Descriptor {
+struct Descriptor {
   family : String?
   style : String?
   codepoint : UInt32
@@ -44,8 +60,8 @@ pub(all) struct Descriptor {
 
 ///|
 pub fn Descriptor::new(
-  family~ : String? = None,
-  style~ : String? = None,
+  family? : String,
+  style? : String,
   codepoint~ : UInt32 = 0U,
   size~ : Float = 0.0,
   bold~ : Bool = false,
@@ -66,14 +82,49 @@ pub fn Descriptor::new(
 }
 
 ///|
-pub fn Descriptor::hashcode(self : Descriptor) -> UInt32 {
-  let hasher = Hasher(seed=0)
-  self.hash_combine(hasher)
-  hasher.finalize().reinterpret_as_uint()
+pub fn Descriptor::family(self : Descriptor) -> String? {
+  self.family
 }
 
 ///|
-fn Descriptor::hash_combine(self : Descriptor, hasher : Hasher) -> Unit {
+pub fn Descriptor::style(self : Descriptor) -> String? {
+  self.style
+}
+
+///|
+pub fn Descriptor::codepoint(self : Descriptor) -> UInt32 {
+  self.codepoint
+}
+
+///|
+pub fn Descriptor::size(self : Descriptor) -> Float {
+  self.size
+}
+
+///|
+pub fn Descriptor::bold(self : Descriptor) -> Bool {
+  self.bold
+}
+
+///|
+pub fn Descriptor::italic(self : Descriptor) -> Bool {
+  self.italic
+}
+
+///|
+pub fn Descriptor::monospace(self : Descriptor) -> Bool {
+  self.monospace
+}
+
+///|
+pub fn Descriptor::variations(
+  self : Descriptor,
+) -> ReadOnlyArray[FontVariation] {
+  self.variations
+}
+
+///|
+pub impl Hash for Descriptor with fn hash_combine(self, hasher) {
   hash_optional_string(hasher, self.family)
   hash_optional_string(hasher, self.style)
   hasher.combine_uint(self.codepoint)

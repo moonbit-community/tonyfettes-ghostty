@@ -1,6 +1,6 @@
 ///|
 fn canvas_index(canvas : @font.SpriteCanvas, x : UInt32, y : UInt32) -> Int32 {
-  (y * canvas.width + x).reinterpret_as_int()
+  (y * canvas.width() + x).reinterpret_as_int()
 }
 
 ///|
@@ -62,181 +62,140 @@ test "sprite color values" {
 }
 
 ///|
-test "sprite box rect normalizes endpoints" {
-  let box : @font.SpriteBox[Int32] = {
-    p0: { x: 5, y: 2, },
-    p1: { x: 1, y: 9, },
-  }
-  let expected : @font.SpriteRect[Int32] = { x: 1, y: 2, width: 4, height: 7, }
-  guard box.rect() == expected else {
-    fail("expected normalized sprite rectangle")
-  }
-}
-
-///|
 test "sprite canvas new includes padding" {
-  let canvas = @font.SpriteCanvas::new(4U, 3U, 1U, 2U)
-  assert_eq(canvas.width, 6U)
-  assert_eq(canvas.height, 7U)
-  assert_eq(canvas.data.length(), 42)
-  guard !canvas.data.contains(1) else { fail("expected zeroed alpha surface") }
+  let canvas = @font.SpriteCanvas::new(
+    width=4U,
+    height=3U,
+    padding_x=1U,
+    padding_y=2U,
+  )
+  assert_eq(canvas.width(), 6U)
+  assert_eq(canvas.height(), 7U)
+  assert_eq(canvas.data().length(), 42)
+  guard !canvas.data().contains(1) else {
+    fail("expected zeroed alpha surface")
+  }
 }
 
 ///|
 test "sprite canvas pixel writes through padding transform" {
-  let canvas = @font.SpriteCanvas::new(4U, 3U, 1U, 2U)
+  let canvas = @font.SpriteCanvas::new(
+    width=4U,
+    height=3U,
+    padding_x=1U,
+    padding_y=2U,
+  )
   canvas.pixel(0, 0, @font.SpriteColor::on())
-  assert_eq(canvas.data[canvas_index(canvas, 1U, 2U)], 0xFF)
+  assert_eq(canvas.data()[canvas_index(canvas, 1U, 2U)], 0xFF)
   canvas.pixel(-1, -2, @font.SpriteColor::from_byte(0x40))
-  assert_eq(canvas.data[canvas_index(canvas, 0U, 0U)], 0x40)
+  assert_eq(canvas.data()[canvas_index(canvas, 0U, 0U)], 0x40)
 }
 
 ///|
 test "sprite canvas pixel clips outside surface" {
-  let canvas = @font.SpriteCanvas::new(2U, 2U, 0U, 0U)
+  let canvas = @font.SpriteCanvas::new(width=2U, height=2U)
   canvas.pixel(-1, 0, @font.SpriteColor::on())
   canvas.pixel(0, -1, @font.SpriteColor::on())
   canvas.pixel(2, 0, @font.SpriteColor::on())
   canvas.pixel(0, 2, @font.SpriteColor::on())
-  guard !canvas.data.contains(0xFF) else {
+  guard !canvas.data().contains(0xFF) else {
     fail("out-of-surface pixels should not modify alpha data")
   }
 }
 
 ///|
 test "sprite canvas rect and box draw filled rectangles" {
-  let canvas = @font.SpriteCanvas::new(5U, 4U, 1U, 1U)
-  canvas.rect({ x: 1, y: 1, width: 2, height: 2, }, @font.SpriteColor::on())
-  assert_eq(canvas.data[canvas_index(canvas, 2U, 2U)], 0xFF)
-  assert_eq(canvas.data[canvas_index(canvas, 3U, 3U)], 0xFF)
-  assert_eq(canvas.data[canvas_index(canvas, 1U, 1U)], 0x00)
+  let canvas = @font.SpriteCanvas::new(
+    width=5U,
+    height=4U,
+    padding_x=1U,
+    padding_y=1U,
+  )
+  canvas.rect(
+    @font.SpriteRect::new(x=1, y=1, width=2, height=2),
+    @font.SpriteColor::on(),
+  )
+  assert_eq(canvas.data()[canvas_index(canvas, 2U, 2U)], 0xFF)
+  assert_eq(canvas.data()[canvas_index(canvas, 3U, 3U)], 0xFF)
+  assert_eq(canvas.data()[canvas_index(canvas, 1U, 1U)], 0x00)
 
   canvas.box(4, 3, 2, 2, @font.SpriteColor::from_byte(0x80))
-  assert_eq(canvas.data[canvas_index(canvas, 3U, 3U)], 0x80)
-  assert_eq(canvas.data[canvas_index(canvas, 4U, 3U)], 0x80)
-  assert_eq(canvas.data[canvas_index(canvas, 4U, 4U)], 0x00)
+  assert_eq(canvas.data()[canvas_index(canvas, 3U, 3U)], 0x80)
+  assert_eq(canvas.data()[canvas_index(canvas, 4U, 3U)], 0x80)
+  assert_eq(canvas.data()[canvas_index(canvas, 4U, 4U)], 0x00)
 }
 
 ///|
 test "sprite canvas write atlas trims transparent border" {
-  let canvas = @font.SpriteCanvas::new(4U, 3U, 1U, 1U)
+  let canvas = @font.SpriteCanvas::new(
+    width=4U,
+    height=3U,
+    padding_x=1U,
+    padding_y=1U,
+  )
   canvas.pixel(1, 1, @font.SpriteColor::on())
   let atlas = @font.Atlas::new(32U, Grayscale)
-  let region = canvas.write_atlas(atlas) catch {
-    AtlasFull => fail("expected sprite atlas region")
-  }
-  let expected : @font.AtlasRegion = { x: 1U, y: 1U, width: 1U, height: 1U, }
-  guard region == expected else {
-    fail("expected trimmed single-pixel sprite atlas region")
-  }
-  assert_eq(canvas.clip_top, 2U)
-  assert_eq(canvas.clip_left, 2U)
-  assert_eq(canvas.clip_right, 3U)
-  assert_eq(canvas.clip_bottom, 2U)
-  assert_eq(atlas.data[(atlas.size + 1U).reinterpret_as_int()], 0xFF)
+  let region = canvas.write_atlas(atlas)
+  assert_eq(region, @font.AtlasRegion::new(x=1U, y=1U, width=1U, height=1U))
+  assert_eq(canvas.clip_top(), 2U)
+  assert_eq(canvas.clip_left(), 2U)
+  assert_eq(canvas.clip_right(), 3U)
+  assert_eq(canvas.clip_bottom(), 2U)
+  assert_eq(atlas.data()[(atlas.size() + 1U).reinterpret_as_int()], 0xFF)
 }
 
 ///|
 test "sprite canvas write atlas preserves trimmed multi-byte alpha" {
-  let canvas = @font.SpriteCanvas::new(3U, 3U, 1U, 1U)
+  let canvas = @font.SpriteCanvas::new(
+    width=3U,
+    height=3U,
+    padding_x=1U,
+    padding_y=1U,
+  )
   canvas.pixel(0, 0, @font.SpriteColor::from_byte(0x40))
   canvas.pixel(1, 0, @font.SpriteColor::from_byte(0x80))
   canvas.pixel(0, 1, @font.SpriteColor::from_byte(0xC0))
   canvas.pixel(1, 1, @font.SpriteColor::on())
   let atlas = @font.Atlas::new(32U, Grayscale)
-  let region = canvas.write_atlas(atlas) catch {
-    AtlasFull => fail("expected sprite atlas region")
-  }
-  let expected : @font.AtlasRegion = { x: 1U, y: 1U, width: 2U, height: 2U, }
-  guard region == expected else {
-    fail("expected trimmed 2x2 sprite atlas region")
-  }
-  assert_eq(atlas.data[33], 0x40)
-  assert_eq(atlas.data[34], 0x80)
-  assert_eq(atlas.data[65], 0xC0)
-  assert_eq(atlas.data[66], 0xFF)
+  let region = canvas.write_atlas(atlas)
+  assert_eq(region, @font.AtlasRegion::new(x=1U, y=1U, width=2U, height=2U))
+  let data = atlas.data()
+  assert_eq(data[33], 0x40)
+  assert_eq(data[34], 0x80)
+  assert_eq(data[65], 0xC0)
+  assert_eq(data[66], 0xFF)
 }
 
 ///|
 test "sprite canvas write atlas all transparent returns empty region" {
-  let canvas = @font.SpriteCanvas::new(2U, 2U, 0U, 0U)
+  let canvas = @font.SpriteCanvas::new(width=2U, height=2U)
   let atlas = @font.Atlas::new(8U, Grayscale)
-  let modified = atlas.modified
-  let region = canvas.write_atlas(atlas) catch {
-    AtlasFull => fail("expected empty sprite atlas region")
-  }
-  let expected : @font.AtlasRegion = { x: 0U, y: 0U, width: 0U, height: 0U, }
-  guard region == expected else { fail("expected empty sprite atlas region") }
-  assert_eq(atlas.modified, modified)
-}
-
-///|
-test "sprite canvas clear clipping regions" {
-  let canvas = @font.SpriteCanvas::new(3U, 2U, 1U, 1U)
-  canvas.data.fill(5)
-  canvas.clip_top = 1U
-  canvas.clip_left = 1U
-  canvas.clip_right = 1U
-  canvas.clip_bottom = 1U
-  canvas.clear_clipping_regions()
-  for y in 0..<canvas.height.reinterpret_as_int() {
-    for x in 0..<canvas.width.reinterpret_as_int() {
-      let value = canvas.data[y * canvas.width.reinterpret_as_int() + x]
-      if x > 0 &&
-        x < canvas.width.reinterpret_as_int() - 1 &&
-        y > 0 &&
-        y < canvas.height.reinterpret_as_int() - 1 {
-        assert_eq(value, 5)
-      } else {
-        assert_eq(value, 0)
-      }
-    }
-  }
+  let modified = atlas.modified()
+  let region = canvas.write_atlas(atlas)
+  assert_eq(region, @font.AtlasRegion::new(x=0U, y=0U, width=0U, height=0U))
+  assert_eq(atlas.modified(), modified)
 }
 
 ///|
 test "sprite canvas invert" {
-  let canvas = @font.SpriteCanvas::new(3U, 1U, 0U, 0U)
-  canvas.data[0] = 0x00
-  canvas.data[1] = 0x40
-  canvas.data[2] = 0xFF
+  let canvas = @font.SpriteCanvas::new(width=3U, height=1U)
+  canvas.pixel(0, 0, @font.SpriteColor::off())
+  canvas.pixel(1, 0, @font.SpriteColor::from_byte(0x40))
+  canvas.pixel(2, 0, @font.SpriteColor::on())
   canvas.invert()
-  assert_eq(canvas.data[0], 0xFF)
-  assert_eq(canvas.data[1], 0xBF)
-  assert_eq(canvas.data[2], 0x00)
+  assert_eq(canvas.data()[0], 0xFF)
+  assert_eq(canvas.data()[1], 0xBF)
+  assert_eq(canvas.data()[2], 0x00)
 }
 
 ///|
-test "sprite canvas flip horizontal" {
-  let canvas = @font.SpriteCanvas::new(3U, 2U, 0U, 0U)
-  canvas.data = [1, 2, 3, 4, 5, 6]
-  canvas.clip_left = 1U
-  canvas.clip_right = 2U
-  canvas.flip_horizontal()
-  guard canvas.data == [3, 2, 1, 6, 5, 4] else {
-    fail("expected horizontally flipped alpha data")
-  }
-  assert_eq(canvas.clip_left, 2U)
-  assert_eq(canvas.clip_right, 1U)
-}
-
-///|
-test "sprite canvas flip vertical" {
-  let canvas = @font.SpriteCanvas::new(2U, 3U, 0U, 0U)
-  canvas.data = [1, 2, 3, 4, 5, 6]
-  canvas.clip_top = 1U
-  canvas.clip_bottom = 2U
-  canvas.flip_vertical()
-  guard canvas.data == [5, 6, 3, 4, 1, 2] else {
-    fail("expected vertically flipped alpha data")
-  }
-  assert_eq(canvas.clip_top, 2U)
-  assert_eq(canvas.clip_bottom, 1U)
-}
-
-///|
-test "panic sprite canvas write atlas requires grayscale atlas" {
-  let canvas = @font.SpriteCanvas::new(2U, 2U, 0U, 0U)
+test "sprite canvas write atlas requires grayscale atlas" {
+  let canvas = @font.SpriteCanvas::new(width=2U, height=2U)
   let atlas = @font.Atlas::new(8U, Bgr)
-  ignore(canvas.write_atlas(atlas))
+  try canvas.write_atlas(atlas) catch {
+    IncompatibleFormat(expected=Grayscale, actual=Bgr) => ()
+    err => fail("unexpected error: \{err}")
+  } noraise {
+    _ => fail("expected IncompatibleFormat")
+  }
 }

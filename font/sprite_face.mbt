@@ -61,7 +61,7 @@ pub fn SpriteFace::render_glyph(
   self : SpriteFace,
   atlas : Atlas,
   cp : UInt32,
-  cell_width : UInt32?,
+  cell_width? : UInt32,
 ) -> Glyph raise AtlasError {
   let metrics = self.metrics
   let width = match cell_width.unwrap_or(1U) {
@@ -74,7 +74,7 @@ pub fn SpriteFace::render_glyph(
   }
   let padding_x = width / 4U
   let padding_y = height / 4U
-  let canvas = SpriteCanvas::new(width, height, padding_x, padding_y)
+  let canvas = SpriteCanvas::new(width~, height~, padding_x~, padding_y~)
 
   let draw_fn = match get_draw_fn(cp) {
     Some(draw_fn) => draw_fn
