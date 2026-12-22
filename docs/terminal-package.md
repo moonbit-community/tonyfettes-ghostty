@@ -78,8 +78,15 @@ lives in the sub-packages above.
   `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
   the separate key and mouse encoders.
 - [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt)
-  applies stream actions to terminal state and emits host effects. Start here
-  to follow cursor movement, printing, SGR application, or a query response.
+  holds the terminal bridge state, snapshots, lifecycle, and screen selection,
+  with action handling split by concern across:
+  - [`stream_terminal_dispatch.mbt`](../terminal/stream_terminal_dispatch.mbt) (`StreamAction` dispatch)
+  - [`stream_terminal_edit.mbt`](../terminal/stream_terminal_edit.mbt) (printing, cursor motion, tabs, scrolling)
+  - [`stream_terminal_modes.mbt`](../terminal/stream_terminal_modes.mbt) (mode toggles, screen switching, margins)
+  - [`stream_terminal_colors.mbt`](../terminal/stream_terminal_colors.mbt) (OSC/Kitty color operations)
+  - [`stream_terminal_queries.mbt`](../terminal/stream_terminal_queries.mbt) (device/size/title/mode queries and semantic prompts)
+  - [`stream_terminal_kitty.mbt`](../terminal/stream_terminal_kitty.mbt) (APC and Kitty graphics command handling)
+  - [`codepoint_width.mbt`](../terminal/codepoint_width.mbt) (Unicode width tables)
 - [`apc.mbt`](../terminal/apc.mbt) handles the APC lifecycle and payload.
 
 ### Integrated state
@@ -94,8 +101,10 @@ lives in the sub-packages above.
 
 ### Output and graphics
 
-- [`formatter.mbt`](../terminal/formatter.mbt) formats terminal contents as
-  plain text, VT, or HTML.
+- [`formatter.mbt`](../terminal/formatter.mbt),
+  [`formatter_vt.mbt`](../terminal/formatter_vt.mbt), and
+  [`formatter_html.mbt`](../terminal/formatter_html.mbt) format terminal
+  contents as plain text, VT, or HTML.
 - [`render_state.mbt`](../terminal/render_state.mbt) and
   [`render_row_iterator.mbt`](../terminal/render_row_iterator.mbt) provide
   render snapshots and row iteration.
@@ -119,8 +128,9 @@ lives in the sub-packages above.
 
 1. **Bytes → actions:** `stream_terminal.mbt` → `stream/stream.mbt` →
    `parser/parser.mbt`; follow `osc/` or `sgr/` for sequence-specific decoding.
-2. **Actions → state:** `stream_terminal_bridge.mbt` → the relevant state
-   package, such as `grid/`, `pagelist/`, or `style/`.
+2. **Actions → state:** `stream_terminal_dispatch.mbt` → the topic file
+   (`stream_terminal_edit.mbt`, `stream_terminal_modes.mbt`, etc.) → the
+   relevant state package, such as `grid/`, `pagelist/`, or `style/`.
 3. **State → output:** `formatter.mbt` or `render_state.mbt`.
 4. **Input → bytes:** `input/` → `key_encoder/` or `mouse_encoder/`, with
    `StreamTerminal::sync_key_encoder` / `sync_mouse_encoder` supplying modes.

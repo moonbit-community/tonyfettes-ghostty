@@ -585,38 +585,17 @@ fn kitty_public_compression(
 
 ///|
 fn kitty_graphics_owner_state(owner : KittyGraphics) -> KittyGraphicsState {
-  if owner.screen == owner.bridge.active_screen {
-    owner.bridge.kitty_graphics
-  } else {
-    match owner.screen {
-      Primary => owner.bridge.primary_storage.kitty_graphics
-      Alternate => owner.bridge.alternate_storage.kitty_graphics
-    }
-  }
+  owner.bridge.screen_storage(owner.screen).kitty_graphics
 }
 
 ///|
 fn kitty_placement_grid(placement : KittyPlacement) -> @grid.ScreenGridState {
-  if placement.screen == placement.bridge.active_screen {
-    placement.bridge.grid
-  } else {
-    match placement.screen {
-      Primary => placement.bridge.primary_storage.grid
-      Alternate => placement.bridge.alternate_storage.grid
-    }
-  }
+  placement.bridge.screen_storage(placement.screen).grid
 }
 
 ///|
 fn kitty_placement_scrollback(placement : KittyPlacement) -> @pagelist.PageList {
-  if placement.screen == placement.bridge.active_screen {
-    placement.bridge.scrollback
-  } else {
-    match placement.screen {
-      Primary => placement.bridge.primary_storage.scrollback
-      Alternate => placement.bridge.alternate_storage.scrollback
-    }
-  }
+  placement.bridge.screen_storage(placement.screen).scrollback
 }
 
 ///|

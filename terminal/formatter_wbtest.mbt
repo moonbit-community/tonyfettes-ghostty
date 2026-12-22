@@ -47,7 +47,7 @@ test "formatter helpers/cover guard branches and ordering helpers" {
     rectangle: false,
   }
 
-  state.grid = @grid.ScreenGridState::from_shared_storage(
+  state.screen.grid = @grid.ScreenGridState::from_shared_storage(
     24,
     0,
     [],
@@ -64,7 +64,7 @@ test "formatter helpers/cover guard branches and ordering helpers" {
     fail("expected zero-column row bounds to reject formatting")
   }
 
-  state.grid = @grid.ScreenGridState::new(24, 80)
+  state.screen.grid = @grid.ScreenGridState::new(24, 80)
 
   guard min_cell_count(1, 2) == 1 &&
     min_cell_count(2, 1) == 1 &&
@@ -116,9 +116,11 @@ test "formatter helpers/cover row bounds and sparse content paths" {
       }
     None => fail("expected oversized selection to clamp to visible width")
   }
-  state.grid = @grid.ScreenGridState::new(2, 2)
-  state.scrollback = @pagelist.PageList::new(2, 2, 0)
-  state.grid.row_cells(1)[1] = state.grid.row_cells(1)[1].with_wide(SpacerHead)
+  state.screen = TerminalScreenStorage::new(2, 2, 0)
+  state.screen.grid = @grid.ScreenGridState::new(2, 2)
+  state.screen.grid.row_cells(1)[1] = state.screen.grid.row_cells(1)[1].with_wide(
+    SpacerHead,
+  )
   let spacer_head_bounds : FormatterSelectionBounds = {
     start: @point.Coordinate::new(1, 1U),
     end_: @point.Coordinate::new(1, 1U),
@@ -145,8 +147,8 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   guard formatter_row_is_blank(sparse_state, 9, { start_x: 0, end_x: 0, }) else {
     fail("expected blank-row helper to treat missing rows as blank")
   }
-  sparse_state.grid = @grid.ScreenGridState::new(1, 2)
-  sparse_state.scrollback = @pagelist.PageList::new(1, 2, 0)
+  sparse_state.screen = TerminalScreenStorage::new(1, 2, 0)
+  sparse_state.screen.grid = @grid.ScreenGridState::new(1, 2)
   let missing_row_cell_probe : FormatterSelectionBounds = {
     start: @point.Coordinate::new(1, 9U),
     end_: @point.Coordinate::new(1, 9U),
@@ -308,10 +310,10 @@ test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
     fail("expected resize before extra helper test")
   }
   let state = terminal.bridge()
-  state.cursor.top_margin = 0
-  state.cursor.bottom_margin = 1
-  state.cursor.left_margin = 0
-  state.cursor.right_margin = 8
+  state.screen.cursor.top_margin = 0
+  state.screen.cursor.bottom_margin = 1
+  state.screen.cursor.left_margin = 0
+  state.screen.cursor.right_margin = 8
   state.input_flags.modify_other_keys_2 = true
   state.tabstops.reset(8)
   state.charset.configure(G0, Ascii)
@@ -378,7 +380,8 @@ test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
 test "formatter helpers/cover explicit empty format guard" {
   let terminal = StreamTerminal::new()
   let state = terminal.bridge()
-  state.grid = @grid.ScreenGridState::from_shared_storage(
+  state.screen = TerminalScreenStorage::new(0, 0, 0)
+  state.screen.grid = @grid.ScreenGridState::from_shared_storage(
     0,
     0,
     [],
@@ -388,7 +391,6 @@ test "formatter helpers/cover explicit empty format guard" {
     @hyperlink.HyperlinkTable::new(),
     @page.GraphemeTable::new(),
   )
-  state.scrollback = @pagelist.PageList::new(0, 0, 0)
   let formatter = plain_formatter(terminal)
   guard formatter.format() == b"" else {
     fail("expected zero-row formatter guard")

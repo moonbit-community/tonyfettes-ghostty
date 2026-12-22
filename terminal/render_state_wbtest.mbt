@@ -7,7 +7,7 @@ test "render state/internal fallback helpers stay safe" {
     fail("expected zero-dimension viewport origin lookup to stay empty")
   }
 
-  terminal.bridge().cursor.x = terminal.columns() + 1
+  terminal.bridge().screen.cursor.x = terminal.columns() + 1
   guard resolve_cursor_viewport(terminal) == (None, false) else {
     fail("expected invalid cursor point to have no viewport snapshot")
   }
