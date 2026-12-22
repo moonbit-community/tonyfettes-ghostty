@@ -1,14 +1,16 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct CodepointMapEntry {
   range : (UInt32, UInt32)
   descriptor : Descriptor
-} derive(Eq, Debug)
+}
 
 ///|
 /// A small ordered map from codepoint ranges to font descriptors.
+#derive(Eq, Debug)
 pub(all) struct CodepointMap {
   mut list : Array[CodepointMapEntry]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn CodepointMap::new() -> CodepointMap {

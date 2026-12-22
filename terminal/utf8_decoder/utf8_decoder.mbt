@@ -32,10 +32,11 @@ const RejectState : Byte = 12
 /// Abstract (no `pub`): the DFA's `state` indexes the transition table, so an
 /// out-of-range value assigned from outside would make `next()` read past it.
 /// Callers use `new`/`next`/`is_accept_state` only, so keep the storage sealed.
+#derive(Eq, Debug)
 struct Utf8Decoder {
   mut accumulator : UInt32
   mut state : Byte
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Utf8Decoder::new() -> Utf8Decoder {

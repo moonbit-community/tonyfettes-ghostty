@@ -1,11 +1,12 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum MouseEvent {
   None
   X10
   Normal
   Button
   Any
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn mouse_event_sends_motion(event : MouseEvent) -> Bool {
@@ -13,15 +14,17 @@ pub fn mouse_event_sends_motion(event : MouseEvent) -> Bool {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum MouseFormat {
   X10
   Utf8
   Sgr
   Urxvt
   SgrPixels
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum MouseShape {
   Default
   ContextMenu
@@ -57,7 +60,7 @@ pub(all) enum MouseShape {
   NwseResize
   ZoomIn
   ZoomOut
-} derive(Eq, Debug)
+}
 
 ///|
 let mouse_shape_names : ReadOnlyArray[(String, MouseShape)] = [

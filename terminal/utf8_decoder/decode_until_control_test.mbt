@@ -6,9 +6,9 @@
 ///|
 /// Repeat `chunk` `times` times into a single `Bytes`.
 fn rep(chunk : Bytes, times : Int32) -> Bytes {
-  let buf = Buffer(size_hint=chunk.length() * times)
+  let buf = Buffer(capacity=chunk.length() * times)
   for _ in 0..<times {
-    buf.write_bytes(chunk)
+    buf.write_bytesview(chunk)
   }
   buf.contents()
 }
@@ -24,10 +24,10 @@ test "decode no escape" {
 ///|
 test "decode ASCII to escape" {
   let out = FixedArray::make(2048, 0U)
-  let buf = Buffer(size_hint=1024)
-  buf.write_bytes(rep(b"hello", 64))
+  let buf = Buffer(capacity=1024)
+  buf.write_bytesview(rep(b"hello", 64))
   buf.write_byte(0x1B)
-  buf.write_bytes(rep(b"world", 64))
+  buf.write_bytesview(rep(b"world", 64))
   let res = @utf8_decoder.decode_utf8_until_control_seq(buf.contents(), out)
   assert_eq(res.consumed, 320)
   assert_eq(res.decoded, 320)

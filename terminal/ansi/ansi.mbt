@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum C0 {
   Nul
   Soh
@@ -13,7 +14,7 @@ pub(all) enum C0 {
   Cr
   So
   Si
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn C0::code(self : C0) -> Byte {
@@ -55,12 +56,13 @@ pub fn c0_from_byte(value : Byte) -> C0? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum RenditionAspect {
   Default
   Bold
   DefaultFg
   DefaultBg
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn RenditionAspect::code(self : RenditionAspect) -> UInt16 {
@@ -84,6 +86,7 @@ pub fn rendition_aspect_from_int(value : UInt16) -> RenditionAspect? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CursorStyle {
   Default
   BlinkingBlock
@@ -92,7 +95,7 @@ pub(all) enum CursorStyle {
   SteadyUnderline
   BlinkingBar
   SteadyBar
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn CursorStyle::ordinal(self : CursorStyle) -> Int32 {
@@ -122,11 +125,12 @@ pub fn cursor_style_from_int(value : Int32) -> CursorStyle? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum StatusLineType {
   None
   Indicator
   HostWritable
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn StatusLineType::code(self : StatusLineType) -> UInt16 {
@@ -148,10 +152,11 @@ pub fn status_line_type_from_int(value : UInt16) -> StatusLineType? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum StatusDisplay {
   Main
   StatusLine
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn StatusDisplay::ordinal(self : StatusDisplay) -> Int32 {
@@ -171,6 +176,7 @@ pub fn status_display_from_int(value : Int32) -> StatusDisplay? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ModifyKeyFormat {
   Legacy
   CursorKeys
@@ -178,7 +184,7 @@ pub(all) enum ModifyKeyFormat {
   OtherKeysNone
   OtherKeysNumericExcept
   OtherKeysNumeric
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ModifyKeyFormat::ordinal(self : ModifyKeyFormat) -> Int32 {
@@ -206,11 +212,12 @@ pub fn modify_key_format_from_int(value : Int32) -> ModifyKeyFormat? {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ProtectedMode {
   Off
   Iso
   Dec
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend C0 with Eq::{equal}

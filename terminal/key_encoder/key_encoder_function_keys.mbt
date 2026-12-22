@@ -222,7 +222,7 @@ fn backspace_key(
     }
   }
 
-  let buffer = Buffer(size_hint=2)
+  let buffer = Buffer(capacity=2)
   if binding.alt() {
     buffer.write_byte(0x1B)
   }
@@ -303,24 +303,24 @@ fn escape_key(binding : @input.KeyMods) -> Bytes? {
 
 ///|
 fn csi_plain(final_byte : Byte) -> Bytes {
-  let buffer = Buffer(size_hint=3)
-  buffer.write_bytes(b"\x1B[")
+  let buffer = Buffer(capacity=3)
+  buffer.write_bytesview(b"\x1B[")
   buffer.write_byte(final_byte)
   buffer.contents()
 }
 
 ///|
 fn ss3_plain(final_byte : Byte) -> Bytes {
-  let buffer = Buffer(size_hint=3)
-  buffer.write_bytes(b"\x1BO")
+  let buffer = Buffer(capacity=3)
+  buffer.write_bytesview(b"\x1BO")
   buffer.write_byte(final_byte)
   buffer.contents()
 }
 
 ///|
 fn csi_1_with_code(code : Int32, final_byte : Byte) -> Bytes {
-  let buffer = Buffer(size_hint=8)
-  buffer.write_bytes(b"\x1B[1;")
+  let buffer = Buffer(capacity=8)
+  buffer.write_bytesview(b"\x1B[1;")
   @ascii.write_uint_ascii(buffer, code.to_uint64())
   buffer.write_byte(final_byte)
   buffer.contents()
@@ -328,8 +328,8 @@ fn csi_1_with_code(code : Int32, final_byte : Byte) -> Bytes {
 
 ///|
 fn csi_tilde_plain(number : Int32) -> Bytes {
-  let buffer = Buffer(size_hint=6)
-  buffer.write_bytes(b"\x1B[")
+  let buffer = Buffer(capacity=6)
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, number.to_uint64())
   buffer.write_byte(b'~')
   buffer.contents()
@@ -337,8 +337,8 @@ fn csi_tilde_plain(number : Int32) -> Bytes {
 
 ///|
 fn csi_tilde_with_code(number : Int32, code : Int32) -> Bytes {
-  let buffer = Buffer(size_hint=10)
-  buffer.write_bytes(b"\x1B[")
+  let buffer = Buffer(capacity=10)
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, number.to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, code.to_uint64())
@@ -348,8 +348,8 @@ fn csi_tilde_with_code(number : Int32, code : Int32) -> Bytes {
 
 ///|
 fn keypad_with_code(code : Int32, suffix : Byte) -> Bytes {
-  let buffer = Buffer(size_hint=7)
-  buffer.write_bytes(b"\x1BO")
+  let buffer = Buffer(capacity=7)
+  buffer.write_bytesview(b"\x1BO")
   @ascii.write_uint_ascii(buffer, code.to_uint64())
   buffer.write_byte(suffix)
   buffer.contents()
@@ -357,8 +357,8 @@ fn keypad_with_code(code : Int32, suffix : Byte) -> Bytes {
 
 ///|
 fn modify_other_keys_sequence(code : Int32, codepoint : UInt32) -> Bytes {
-  let buffer = Buffer(size_hint=16)
-  buffer.write_bytes(b"\x1B[27;")
+  let buffer = Buffer(capacity=16)
+  buffer.write_bytesview(b"\x1B[27;")
   @ascii.write_uint_ascii(buffer, code.to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, codepoint.to_uint64())

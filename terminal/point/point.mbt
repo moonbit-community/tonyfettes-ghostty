@@ -1,16 +1,18 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Tag {
   Active
   Viewport
   Screen
   History
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct Coordinate {
   x : @size.CellCountInt
   y : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Coordinate::new(x : @size.CellCountInt, y : UInt32) -> Coordinate {
@@ -28,12 +30,13 @@ pub fn Coordinate::y(self : Coordinate) -> UInt32 {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Point {
   Active(Coordinate)
   Viewport(Coordinate)
   Screen(Coordinate)
   History(Coordinate)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Point::coord(self : Point) -> Coordinate {

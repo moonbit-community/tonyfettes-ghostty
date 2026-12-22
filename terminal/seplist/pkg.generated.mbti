@@ -10,7 +10,8 @@ import {
 // Errors
 
 // Types and methods
-pub struct SepList(UInt64) derive(@debug.Debug)
+#derive(@debug.Debug)
+pub struct SepList(UInt64)
 pub fn SepList::count(Self) -> Int32
 pub fn SepList::init_empty() -> Self
 pub fn SepList::is_set(Self, Int32) -> Bool

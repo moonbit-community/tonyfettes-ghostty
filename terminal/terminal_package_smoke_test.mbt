@@ -1,9 +1,10 @@
 ///|
+#derive(Eq, Debug)
 struct PackageSurfaceLogRecorder {
   mut call_count : Int32
   levels : Array[@terminal.SystemLogLevel]
   messages : Array[Bytes]
-} derive(Eq, Debug)
+}
 
 ///|
 fn PackageSurfaceLogRecorder::new() -> PackageSurfaceLogRecorder {

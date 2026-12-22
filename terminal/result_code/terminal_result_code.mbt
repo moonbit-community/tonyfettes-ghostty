@@ -1,11 +1,12 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum TerminalResultCode {
   Success
   OutOfMemory
   InvalidValue
   OutOfSpace
   NoValue
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalResultCode::code(self : TerminalResultCode) -> Int32 {

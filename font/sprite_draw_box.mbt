@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 priv enum SpriteDrawLineStyle {
   LineNone
   LineLight
   LineHeavy
   LineDouble
-} derive(Eq)
+}
 
 ///|
 priv struct SpriteDrawLines {

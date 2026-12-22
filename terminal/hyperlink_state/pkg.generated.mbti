@@ -11,7 +11,8 @@ import {
 // Errors
 
 // Types and methods
-type ScreenHyperlinkState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenHyperlinkState
 pub fn ScreenHyperlinkState::active(Self) -> Bool
 pub fn ScreenHyperlinkState::cell_hyperlink(Self) -> @hyperlink.CellHyperlink?
 pub fn ScreenHyperlinkState::end(Self) -> Unit

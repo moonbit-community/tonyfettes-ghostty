@@ -2,19 +2,21 @@
 const SystemLogChunkBytes : Int32 = 2048
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum SystemLogLevel {
   Error
   Warning
   Info
   Debug
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct SystemImage {
   width : UInt32
   height : UInt32
   data : Bytes
-} derive(Eq, Debug)
+}
 
 ///|
 priv struct TerminalSystemState {
@@ -127,7 +129,7 @@ pub fn terminal_system_emit_log(
   scope : Bytes,
   message : Bytes,
 ) -> Unit {
-  let buffer = Buffer(size_hint=SystemLogChunkBytes)
+  let buffer = Buffer(capacity=SystemLogChunkBytes)
   for byte in message {
     if buffer.length() == SystemLogChunkBytes {
       current_terminal_system.emit_log(level, scope, buffer.contents())

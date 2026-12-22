@@ -1,5 +1,6 @@
 ///|
-struct SpriteColor(Byte) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct SpriteColor(Byte)
 
 ///|
 pub fn SpriteColor::on() -> SpriteColor {
@@ -22,22 +23,25 @@ pub fn SpriteColor::value(self : SpriteColor) -> Byte {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpritePoint[T] {
   x : T
   y : T
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteLine[T] {
   p0 : SpritePoint[T]
   p1 : SpritePoint[T]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteBox[T] {
   p0 : SpritePoint[T]
   p1 : SpritePoint[T]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn SpriteBox::rect(self : SpriteBox[Int32]) -> SpriteRect[Int32] {
@@ -49,29 +53,33 @@ pub fn SpriteBox::rect(self : SpriteBox[Int32]) -> SpriteRect[Int32] {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteRect[T] {
   x : T
   y : T
   width : T
   height : T
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteTriangle[T] {
   p0 : SpritePoint[T]
   p1 : SpritePoint[T]
   p2 : SpritePoint[T]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteQuad[T] {
   p0 : SpritePoint[T]
   p1 : SpritePoint[T]
   p2 : SpritePoint[T]
   p3 : SpritePoint[T]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SpriteCanvas {
   mut data : Array[Byte]
   width : UInt32
@@ -82,7 +90,7 @@ pub(all) struct SpriteCanvas {
   mut clip_left : UInt32
   mut clip_right : UInt32
   mut clip_bottom : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn SpriteCanvas::new(

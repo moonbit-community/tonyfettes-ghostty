@@ -12,7 +12,8 @@ import {
 // Errors
 
 // Types and methods
-type ScreenSemanticState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenSemanticState
 pub fn ScreenSemanticState::apply_fresh_line_new_prompt(Self, @osc.SemanticPrompt) -> Unit
 pub fn ScreenSemanticState::apply_prompt_start(Self, @osc.SemanticPrompt) -> Unit
 pub fn ScreenSemanticState::clear_row_prompt(Self) -> Unit
@@ -28,11 +29,12 @@ pub fn ScreenSemanticState::set_output(Self) -> Unit
 pub fn ScreenSemanticState::set_row_prompt(Self, @page.RowSemanticPrompt) -> Unit
 pub fn ScreenSemanticState::start_input(Self, Bool) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SemanticClickMode {
   None
   ClickEvents
   Cl(@osc.SemanticPromptClick)
-} derive(Eq, @debug.Debug)
+}
 pub fn SemanticClickMode::equal(Self, Self) -> Bool
 
 // Type aliases

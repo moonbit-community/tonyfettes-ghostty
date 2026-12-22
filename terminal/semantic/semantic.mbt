@@ -1,18 +1,20 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum SemanticClickMode {
   None
   ClickEvents
   Cl(@osc.SemanticPromptClick)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct ScreenSemanticState {
   mut seen : Bool
   mut click : SemanticClickMode
   mut cursor_content : @page.SemanticContent
   mut cursor_content_clear_eol : Bool
   mut row_prompt : @page.RowSemanticPrompt
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenSemanticState::new() -> ScreenSemanticState {

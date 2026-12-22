@@ -8,33 +8,37 @@ priv struct DcsHandler {
 }
 
 ///|
+#derive(Eq)
 priv enum DcsCommand {
   XtGetTCap(XtGetTCapCommand)
   Decrqss(DecrqssRequest)
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv struct XtGetTCapCommand {
   data : Array[Byte]
   mut index : Int32
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv enum DecrqssRequest {
   Unrecognized
   Sgr
   Decscusr
   Decstbm
   Decslrm
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv enum DcsState {
   Inactive
   Ignore
   XtGetTCap(Array[Byte])
   Decrqss(Array[Byte])
-} derive(Eq)
+}
 
 ///|
 priv struct HookResult {

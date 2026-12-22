@@ -5,13 +5,14 @@ const UnitBits : Int32 = 8
 const DefaultTabstopInterval : @size.CellCountInt = 8
 
 ///|
+#derive(Eq, Debug)
 struct TerminalTabstopsState {
   cols : Int32
   // One bit per column, packed 8-to-a-byte. Fixed `entry_count(cols)` wide —
   // never grown, only `fill`/indexed in place — so a `FixedArray` is the bare
   // contiguous buffer without the growable `Array` wrapper.
   stops : FixedArray[Byte]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalTabstopsState::new(

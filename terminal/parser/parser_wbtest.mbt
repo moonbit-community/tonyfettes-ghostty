@@ -578,14 +578,14 @@ test "parser/stream adapter matches generic dispatch and recovery" {
   for count in [23, 24, 25] {
     for trailing in [false, true] {
       let buf = Buffer()
-      buf.write_bytes(b"\x1b[")
+      buf.write_bytesview(b"\x1b[")
       for index in 0..<count {
         buf.write_byte(b'1')
         if index + 1 < count || trailing {
           buf.write_byte(b';')
         }
       }
-      buf.write_bytes(b"999:;m\x1b[31m")
+      buf.write_bytesview(b"999:;m\x1b[31m")
       inputs.push(buf.contents())
     }
   }
@@ -593,24 +593,24 @@ test "parser/stream adapter matches generic dispatch and recovery" {
   // hook branches, plus OSC termination without a valid command.
   for count in [0, 23, 24, 25] {
     let buf = Buffer()
-    buf.write_bytes(b"\x1bP")
+    buf.write_bytesview(b"\x1bP")
     for index in 0..<count {
       if index > 0 {
         buf.write_byte(b';')
       }
       buf.write_byte(b'1')
     }
-    buf.write_bytes(b"qbody\x1b\\\x1b[0m")
+    buf.write_bytesview(b"qbody\x1b\\\x1b[0m")
     inputs.push(buf.contents())
   }
   inputs.push(b"\x1b]not-a-command\x07\x1b[0m")
   inputs.push(b"\x1b]0;\x1b\\\x1b[0m")
   let long_digits = Buffer()
-  long_digits.write_bytes(b"\x1b[")
+  long_digits.write_bytesview(b"\x1b[")
   for _ in 0..<300 {
     long_digits.write_byte(b'9')
   }
-  long_digits.write_bytes(b"m\x1b[0m")
+  long_digits.write_bytesview(b"m\x1b[0m")
   inputs.push(long_digits.contents())
   // Reach each state by real input so embedded OSC state and CSI/DCS
   // accumulators are valid, then exercise every possible following byte.
@@ -638,9 +638,9 @@ test "parser/stream adapter matches generic dispatch and recovery" {
     assert_eq(probe.state.ordinal(), expected_state.ordinal())
     for value in 0..<256 {
       let buf = Buffer()
-      buf.write_bytes(prefix)
+      buf.write_bytesview(prefix)
       buf.write_byte(value.to_byte())
-      buf.write_bytes(b"2m\x1b[0m")
+      buf.write_bytesview(b"2m\x1b[0m")
       inputs.push(buf.contents())
     }
   }

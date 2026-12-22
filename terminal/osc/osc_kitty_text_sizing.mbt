@@ -2,20 +2,23 @@
 const KittyTextSizingPayloadLimit : Int32 = 4096
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyTextSizingVerticalAlign {
   KittyTextSizingVTop
   KittyTextSizingVBottom
   KittyTextSizingVCenter
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyTextSizingHorizontalAlign {
   KittyTextSizingHLeft
   KittyTextSizingHRight
   KittyTextSizingHCenter
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyTextSizingOsc {
   scale : Byte
   width : Byte
@@ -25,7 +28,7 @@ struct KittyTextSizingOsc {
   halign : KittyTextSizingHorizontalAlign
   text : String
   terminator : Terminator
-} derive(Eq, Debug)
+}
 
 ///|
 fn KittyTextSizingOsc::new(

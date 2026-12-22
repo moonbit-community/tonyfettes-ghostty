@@ -1,10 +1,11 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum PageCellWide {
   Narrow
   Wide
   SpacerTail
   SpacerHead
-} derive(Eq, Debug)
+}
 
 ///|
 /// Per-row flags packed into a single `Int` bitfield. The previous record had
@@ -16,7 +17,8 @@ pub(all) enum PageCellWide {
 /// the three-state semantic-prompt tag. Mutation is value-style: the `with_*`
 /// builders return a new descriptor, so callers reassign the `lines[i].desc`
 /// slot rather than mutating in place.
-struct PageRowState(Int32) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct PageRowState(Int32)
 
 ///|
 const RowWrapBit : Int32 = 0x01
@@ -236,7 +238,8 @@ const EmptyCodepoint : UInt32 = 0
 //             `HyperlinkId` lives in a per-row side array, not in the cell — see
 //             `ScreenGridState.link_ids`)
 //   bit 4-5 : semantic_content  (Output=0 Input=1 Prompt=2)
-struct PageCellFlags(Int32) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct PageCellFlags(Int32)
 
 ///|
 const CellWideMask : Int32 = 0x03
@@ -352,7 +355,8 @@ fn PageCellFlags::with_protected(
 // The hyperlink is a presence *bit* only; its `HyperlinkId` lives in a per-row
 // side array (`ScreenGridState.link_ids`), since it can accumulate unboundedly
 // (e.g. `ls --hyperlink`) and so cannot fit a fixed 16-bit field in the word.
-struct PageCellState(UInt64) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct PageCellState(UInt64)
 
 ///|
 const CellCodepointMask : UInt64 = 0x1F_FFFF

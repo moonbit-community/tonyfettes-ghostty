@@ -1,11 +1,13 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum MouseAction {
   Press
   Release
   Motion
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum MouseButton {
   Unknown
   Left
@@ -19,24 +21,26 @@ pub(all) enum MouseButton {
   Nine
   Ten
   Eleven
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct MousePosition {
   x : Float
   y : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Abstract (no `pub`): a host mouse event built with `new` + the `set_*`
 /// mutators and read through the getters, so callers can't assemble arbitrary
 /// action/button/modifier/position combinations as part of the ABI.
+#derive(Eq, Debug)
 struct MouseInputEvent {
   mut action : MouseAction
   mut button : MouseButton?
   mut mods : KeyMods
   mut position : MousePosition
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn MousePosition::new(x : Float, y : Float) -> MousePosition {

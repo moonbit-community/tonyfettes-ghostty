@@ -2,13 +2,14 @@
 const FirstImplicitHyperlinkId : Int32 = 0
 
 ///|
+#derive(Eq, Debug)
 struct ScreenHyperlinkState {
   mut uri : String?
   mut explicit_id : String?
   mut implicit_id : Int32?
   mut next_implicit_id : Int32
   mut cell : @hyperlink.CellHyperlink?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ScreenHyperlinkState::new() -> ScreenHyperlinkState {

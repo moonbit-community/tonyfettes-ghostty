@@ -23,21 +23,23 @@ let current_build_version_pre : String? = None
 let current_build_version_build : String? = None
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OptimizeMode {
   Debug
   ReleaseSafe
   ReleaseSmall
   ReleaseFast
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct BuildVersion {
   major : UInt32
   minor : UInt32
   patch : UInt32
   pre : String?
   build : String?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn BuildVersion::major(self : BuildVersion) -> UInt32 {
@@ -83,13 +85,14 @@ pub fn BuildVersion::string(self : BuildVersion) -> String {
 }
 
 ///|
+#derive(Eq, Debug)
 struct BuildInfo {
   simd : Bool
   kitty_graphics : Bool
   tmux_control_mode : Bool
   optimize : OptimizeMode
   version : BuildVersion
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn BuildInfo::simd(self : BuildInfo) -> Bool {

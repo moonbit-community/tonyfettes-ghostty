@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct FaceMetrics {
   px_per_em : Double
   cell_width : Double
@@ -13,7 +14,7 @@ pub(all) struct FaceMetrics {
   ex_height : Double?
   ascii_height : Double?
   ic_width : Double?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn FaceMetrics::line_height(self : FaceMetrics) -> Double {
@@ -81,6 +82,7 @@ pub fn FaceMetrics::strikethrough_position(self : FaceMetrics) -> Double {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Metrics {
   mut cell_width : UInt32
   mut cell_height : UInt32
@@ -99,9 +101,10 @@ pub(all) struct Metrics {
   mut face_width : Double
   mut face_height : Double
   mut face_y : Double
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug, Hash)
 pub(all) enum MetricKey {
   CellWidth
   CellHeight
@@ -120,18 +123,20 @@ pub(all) enum MetricKey {
   FaceWidth
   FaceHeight
   FaceY
-} derive(Eq, Debug, Hash)
+}
 
 ///|
+#derive(Eq, Debug)
 pub suberror ModifierParseError {
   InvalidFormat
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Modifier {
   Percent(Double)
   Absolute(Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 struct ModifierSet(@hashmap.HashMap[MetricKey, Modifier])

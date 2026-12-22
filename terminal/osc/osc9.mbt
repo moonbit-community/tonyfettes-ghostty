@@ -1,23 +1,26 @@
 ///|
+#derive(Eq, Debug)
 pub enum ConEmuTabTitleChange {
   ConEmuTabTitleReset
   ConEmuTabTitleValue(String)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ConEmuProgressState {
   ConEmuProgressRemove
   ConEmuProgressSet
   ConEmuProgressError
   ConEmuProgressIndeterminate
   ConEmuProgressPause
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct DesktopNotification {
   title : String
   body : String
-} derive(Eq, Debug)
+}
 
 ///|
 fn DesktopNotification::new(
@@ -38,9 +41,10 @@ pub fn DesktopNotification::body(self : DesktopNotification) -> String {
 }
 
 ///|
+#derive(Eq, Debug)
 struct ConEmuSleep {
   duration_ms : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
 fn ConEmuSleep::new(duration_ms : UInt16) -> ConEmuSleep {
@@ -53,10 +57,11 @@ pub fn ConEmuSleep::duration_ms(self : ConEmuSleep) -> UInt16 {
 }
 
 ///|
+#derive(Eq, Debug)
 pub struct ConEmuProgressReport {
   state : ConEmuProgressState
   progress : Byte?
-} derive(Eq, Debug)
+}
 
 ///|
 fn ConEmuProgressReport::new(
@@ -79,10 +84,11 @@ pub fn ConEmuProgressReport::progress(self : ConEmuProgressReport) -> Byte? {
 }
 
 ///|
+#derive(Eq, Debug)
 struct ConEmuXtermEmulation {
   keyboard : Bool?
   output : Bool?
-} derive(Eq, Debug)
+}
 
 ///|
 fn ConEmuXtermEmulation::new(

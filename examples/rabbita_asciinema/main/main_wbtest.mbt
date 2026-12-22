@@ -1,7 +1,8 @@
 ///|
+#derive(Debug)
 priv suberror FileLoadTestError {
   FileLoadTestError
-} derive(Debug)
+}
 
 ///|
 fn noop_dispatch() -> @cmd.Emit[Msg] {

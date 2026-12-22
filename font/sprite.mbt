@@ -5,7 +5,8 @@ const SpriteStart : UInt32 = 0x110000U
 const SpriteEnd : UInt32 = 0xFFFFFFFFU
 
 ///|
-struct Sprite(UInt32) derive(Eq, Debug)
+#derive(Eq, Debug)
+struct Sprite(UInt32)
 
 ///|
 pub fn Sprite::start() -> UInt32 {

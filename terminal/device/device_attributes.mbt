@@ -1,11 +1,13 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum DeviceAttributeRequest {
   Primary
   Secondary
   Tertiary
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ConformanceLevel {
   Vt100
   Vt132
@@ -20,7 +22,7 @@ pub(all) enum ConformanceLevel {
   Vt510
   Vt520
   Vt525
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ConformanceLevel::code(self : ConformanceLevel) -> UInt16 {
@@ -42,6 +44,7 @@ pub fn ConformanceLevel::code(self : ConformanceLevel) -> UInt16 {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PrimaryDeviceAttributeFeature {
   Columns132
   Printer
@@ -59,7 +62,7 @@ pub(all) enum PrimaryDeviceAttributeFeature {
   RectangularEditing
   AnsiTextLocator
   Clipboard
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn PrimaryDeviceAttributeFeature::code(
@@ -86,6 +89,7 @@ pub fn PrimaryDeviceAttributeFeature::code(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DeviceType {
   Vt100
   Vt220
@@ -98,7 +102,7 @@ pub(all) enum DeviceType {
   Vt510
   Vt520
   Vt525
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn DeviceType::code(self : DeviceType) -> UInt16 {
@@ -118,10 +122,11 @@ pub fn DeviceType::code(self : DeviceType) -> UInt16 {
 }
 
 ///|
+#derive(Eq, Debug)
 struct PrimaryDeviceAttributes {
   conformance_level : ConformanceLevel
   features : ReadOnlyArray[PrimaryDeviceAttributeFeature]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn PrimaryDeviceAttributes::new(
@@ -153,7 +158,7 @@ pub fn PrimaryDeviceAttributes::default() -> PrimaryDeviceAttributes {
 ///|
 pub fn PrimaryDeviceAttributes::encode(self : PrimaryDeviceAttributes) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[?")
+  buffer.write_bytesview(b"\x1B[?")
   @ascii.write_uint_ascii(buffer, self.conformance_level.code().to_uint64())
   for feature in self.features {
     buffer.write_byte(b';')
@@ -164,11 +169,12 @@ pub fn PrimaryDeviceAttributes::encode(self : PrimaryDeviceAttributes) -> Bytes 
 }
 
 ///|
+#derive(Eq, Debug)
 struct SecondaryDeviceAttributes {
   device_type : DeviceType
   firmware_version : UInt16
   rom_cartridge : UInt16
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn SecondaryDeviceAttributes::new(
@@ -210,7 +216,7 @@ pub fn SecondaryDeviceAttributes::encode(
   self : SecondaryDeviceAttributes,
 ) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[>")
+  buffer.write_bytesview(b"\x1B[>")
   @ascii.write_uint_ascii(buffer, self.device_type.code().to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, self.firmware_version.to_uint64())
@@ -221,9 +227,10 @@ pub fn SecondaryDeviceAttributes::encode(
 }
 
 ///|
+#derive(Eq, Debug)
 struct TertiaryDeviceAttributes {
   unit_id : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TertiaryDeviceAttributes::new(
@@ -248,19 +255,20 @@ pub fn TertiaryDeviceAttributes::default() -> TertiaryDeviceAttributes {
 pub fn TertiaryDeviceAttributes::encode(
   self : TertiaryDeviceAttributes,
 ) -> Bytes {
-  let buffer = Buffer(size_hint=15)
-  buffer.write_bytes(b"\x1BP!|")
+  let buffer = Buffer(capacity=15)
+  buffer.write_bytesview(b"\x1BP!|")
   @ascii.write_hex8(buffer, self.unit_id)
-  buffer.write_bytes(b"\x1B\\")
+  buffer.write_bytesview(b"\x1B\\")
   buffer.contents()
 }
 
 ///|
+#derive(Eq, Debug)
 struct DeviceAttributes {
   primary : PrimaryDeviceAttributes
   secondary : SecondaryDeviceAttributes
   tertiary : TertiaryDeviceAttributes
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn DeviceAttributes::new(

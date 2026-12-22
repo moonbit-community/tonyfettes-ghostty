@@ -1,17 +1,20 @@
 ///|
+#derive(Eq, Debug)
 pub enum KittyClipboardLocation {
   KittyClipboardPrimary
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyClipboardOperation {
   KittyClipboardRead
   KittyClipboardWalias
   KittyClipboardWdata
   KittyClipboardWrite
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KittyClipboardStatus {
   KittyClipboardData
   KittyClipboardDone
@@ -21,14 +24,15 @@ pub(all) enum KittyClipboardStatus {
   KittyClipboardEnosys
   KittyClipboardEperm
   KittyClipboardOk
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 struct KittyClipboardOsc {
   metadata_unvalidated : Bytes
   payload_unvalidated : Bytes?
   terminator : Terminator
-} derive(Eq, Debug)
+}
 
 ///|
 fn KittyClipboardOsc::new(

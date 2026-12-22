@@ -29,11 +29,12 @@
 /// Mirrors upstream's `simd.vt.DecodeResult`. `#valtype` so it is returned by
 /// value with no heap box — the ground path calls this once per run, which is
 /// many short calls on escape-dense input.
+#derive(Eq, Debug)
 #valtype
 pub struct DecodeResult {
   consumed : Int32
   decoded : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Decode `input` into `output` up to (but not including) the first ESC byte,

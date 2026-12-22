@@ -21,6 +21,7 @@ pub fn status_line_type_from_int(UInt16) -> StatusLineType?
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum C0 {
   Nul
   Soh
@@ -35,10 +36,11 @@ pub(all) enum C0 {
   Cr
   So
   Si
-} derive(Eq, @debug.Debug)
+}
 pub fn C0::code(Self) -> Byte
 pub fn C0::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CursorStyle {
   Default
   BlinkingBlock
@@ -47,10 +49,11 @@ pub(all) enum CursorStyle {
   SteadyUnderline
   BlinkingBar
   SteadyBar
-} derive(Eq, @debug.Debug)
+}
 pub fn CursorStyle::equal(Self, Self) -> Bool
 pub fn CursorStyle::ordinal(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ModifyKeyFormat {
   Legacy
   CursorKeys
@@ -58,38 +61,42 @@ pub(all) enum ModifyKeyFormat {
   OtherKeysNone
   OtherKeysNumericExcept
   OtherKeysNumeric
-} derive(Eq, @debug.Debug)
+}
 pub fn ModifyKeyFormat::equal(Self, Self) -> Bool
 pub fn ModifyKeyFormat::ordinal(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ProtectedMode {
   Off
   Iso
   Dec
-} derive(Eq, @debug.Debug)
+}
 pub fn ProtectedMode::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RenditionAspect {
   Default
   Bold
   DefaultFg
   DefaultBg
-} derive(Eq, @debug.Debug)
+}
 pub fn RenditionAspect::code(Self) -> UInt16
 pub fn RenditionAspect::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StatusDisplay {
   Main
   StatusLine
-} derive(Eq, @debug.Debug)
+}
 pub fn StatusDisplay::equal(Self, Self) -> Bool
 pub fn StatusDisplay::ordinal(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StatusLineType {
   None
   Indicator
   HostWritable
-} derive(Eq, @debug.Debug)
+}
 pub fn StatusLineType::code(Self) -> UInt16
 pub fn StatusLineType::equal(Self, Self) -> Bool
 

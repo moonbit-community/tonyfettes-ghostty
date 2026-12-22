@@ -41,7 +41,8 @@ pub fn terminal_system_set_log((SystemLogLevel, Bytes, Bytes) -> Unit) -> Unit
 // Errors
 
 // Types and methods
-type BuildInfo derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type BuildInfo
 pub fn BuildInfo::equal(Self, Self) -> Bool
 pub fn BuildInfo::kitty_graphics(Self) -> Bool
 pub fn BuildInfo::optimize(Self) -> OptimizeMode
@@ -50,7 +51,8 @@ pub fn BuildInfo::tmux_control_mode(Self) -> Bool
 pub fn BuildInfo::version(Self) -> BuildVersion
 pub fn BuildInfo::version_string(Self) -> String
 
-type BuildVersion derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type BuildVersion
 pub fn BuildVersion::build(Self) -> String?
 pub fn BuildVersion::equal(Self, Self) -> Bool
 pub fn BuildVersion::major(Self) -> UInt32
@@ -59,11 +61,12 @@ pub fn BuildVersion::patch(Self) -> UInt32
 pub fn BuildVersion::pre(Self) -> String?
 pub fn BuildVersion::string(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Format {
   Plain
   Vt
   Html
-} derive(Eq, @debug.Debug)
+}
 pub fn Format::equal(Self, Self) -> Bool
 
 type Formatter
@@ -73,14 +76,16 @@ pub fn Formatter::new_terminal(StreamTerminal, FormatterOptions) -> Self
 type FormatterOptions
 pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : @selection.Selection?, extra? : FormatterTerminalExtra) -> Self
 
-type FormatterScreenExtra derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type FormatterScreenExtra
 pub fn FormatterScreenExtra::all() -> Self
 pub fn FormatterScreenExtra::equal(Self, Self) -> Bool
 pub fn FormatterScreenExtra::new(cursor? : Bool, style? : Bool, hyperlink? : Bool, protection? : Bool, kitty_keyboard? : Bool, charsets? : Bool) -> Self
 pub fn FormatterScreenExtra::none() -> Self
 pub fn FormatterScreenExtra::styles() -> Self
 
-type FormatterTerminalExtra derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type FormatterTerminalExtra
 pub fn FormatterTerminalExtra::all() -> Self
 pub fn FormatterTerminalExtra::equal(Self, Self) -> Bool
 pub fn FormatterTerminalExtra::new(palette? : Bool, modes? : Bool, scrolling_region? : Bool, tabstops? : Bool, pwd? : Bool, keyboard? : Bool, screen? : FormatterScreenExtra) -> Self
@@ -95,20 +100,23 @@ pub fn KittyGraphics::supports_file_medium(Self) -> Bool
 pub fn KittyGraphics::supports_shared_memory_medium(Self) -> Bool
 pub fn KittyGraphics::supports_temporary_file_medium(Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum KittyGraphicsCompression {
   None
   ZlibDeflate
-} derive(Eq, @debug.Debug)
+}
 pub fn KittyGraphicsCompression::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum KittyGraphicsFormat {
   Rgb
   Rgba
   Png
-} derive(Eq, @debug.Debug)
+}
 pub fn KittyGraphicsFormat::equal(Self, Self) -> Bool
 
-type KittyImage derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyImage
 pub fn KittyImage::compression(Self) -> KittyGraphicsCompression
 pub fn KittyImage::data(Self) -> Bytes
 pub fn KittyImage::equal(Self, Self) -> Bool
@@ -118,7 +126,8 @@ pub fn KittyImage::id(Self) -> UInt32
 pub fn KittyImage::number(Self) -> UInt32
 pub fn KittyImage::width(Self) -> UInt32
 
-type KittyKeyboardState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyKeyboardState
 pub fn KittyKeyboardState::current(Self) -> @stream.KittyKeyboardFlags
 pub fn KittyKeyboardState::equal(Self, Self) -> Bool
 pub fn KittyKeyboardState::new() -> Self
@@ -150,7 +159,8 @@ pub fn KittyPlacement::x_offset(Self) -> UInt32
 pub fn KittyPlacement::y_offset(Self) -> UInt32
 pub fn KittyPlacement::z(Self) -> Int32
 
-type KittyPlacementGridSize derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyPlacementGridSize
 pub fn KittyPlacementGridSize::cols(Self) -> UInt32
 pub fn KittyPlacementGridSize::equal(Self, Self) -> Bool
 pub fn KittyPlacementGridSize::rows(Self) -> UInt32
@@ -158,51 +168,58 @@ pub fn KittyPlacementGridSize::rows(Self) -> UInt32
 type KittyPlacementIterator
 pub fn KittyPlacementIterator::next(Self) -> KittyPlacement?
 
+#derive(Eq, @debug.Debug)
 pub(all) enum KittyPlacementLayer {
   All
   BelowBackground
   BelowText
   AboveText
-} derive(Eq, @debug.Debug)
+}
 pub fn KittyPlacementLayer::equal(Self, Self) -> Bool
 
-type KittyPlacementPixelSize derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyPlacementPixelSize
 pub fn KittyPlacementPixelSize::equal(Self, Self) -> Bool
 pub fn KittyPlacementPixelSize::height(Self) -> UInt32
 pub fn KittyPlacementPixelSize::width(Self) -> UInt32
 
-type KittyPlacementRenderInfo derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyPlacementRenderInfo
 pub fn KittyPlacementRenderInfo::equal(Self, Self) -> Bool
 pub fn KittyPlacementRenderInfo::grid_size(Self) -> KittyPlacementGridSize
 pub fn KittyPlacementRenderInfo::pixel_size(Self) -> KittyPlacementPixelSize
 pub fn KittyPlacementRenderInfo::source_rect(Self) -> KittyPlacementSourceRect
 pub fn KittyPlacementRenderInfo::viewport_position(Self) -> KittyPlacementViewportPosition?
 
-type KittyPlacementSourceRect derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyPlacementSourceRect
 pub fn KittyPlacementSourceRect::equal(Self, Self) -> Bool
 pub fn KittyPlacementSourceRect::height(Self) -> UInt32
 pub fn KittyPlacementSourceRect::width(Self) -> UInt32
 pub fn KittyPlacementSourceRect::x(Self) -> UInt32
 pub fn KittyPlacementSourceRect::y(Self) -> UInt32
 
-type KittyPlacementViewportPosition derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type KittyPlacementViewportPosition
 pub fn KittyPlacementViewportPosition::col(Self) -> Int32
 pub fn KittyPlacementViewportPosition::equal(Self, Self) -> Bool
 pub fn KittyPlacementViewportPosition::row(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum OptimizeMode {
   Debug
   ReleaseSafe
   ReleaseSmall
   ReleaseFast
-} derive(Eq, @debug.Debug)
+}
 pub fn OptimizeMode::equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum RenderDirty {
   False
   Partial
   Full
-} derive(Eq)
+}
 pub fn RenderDirty::equal(Self, Self) -> Bool
 
 type RenderRowCells
@@ -325,22 +342,25 @@ pub fn StreamTerminal::untrack_pin(Self, @pagelist.Pin) -> Unit
 pub fn StreamTerminal::untrack_selection(Self, @selection.Selection) -> Unit
 pub fn StreamTerminal::width_px(Self) -> UInt32
 
-type SystemImage derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type SystemImage
 pub fn SystemImage::data(Self) -> Bytes
 pub fn SystemImage::equal(Self, Self) -> Bool
 pub fn SystemImage::height(Self) -> UInt32
 pub fn SystemImage::new(UInt32, UInt32, Bytes) -> Self
 pub fn SystemImage::width(Self) -> UInt32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SystemLogLevel {
   Error
   Warning
   Info
   Debug
-} derive(Eq, @debug.Debug)
+}
 pub fn SystemLogLevel::equal(Self, Self) -> Bool
 
-type TerminalInputFlags derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalInputFlags
 pub fn TerminalInputFlags::apply_modify_key_format(Self, @ansi.ModifyKeyFormat) -> Unit
 pub fn TerminalInputFlags::equal(Self, Self) -> Bool
 pub fn TerminalInputFlags::full_reset(Self) -> Unit
@@ -349,18 +369,20 @@ pub fn TerminalInputFlags::mouse_shift_capture(Self) -> Bool?
 pub fn TerminalInputFlags::new() -> Self
 pub fn TerminalInputFlags::set_mouse_shift_capture(Self, Bool) -> Unit
 
-type TerminalSurfaceTypeInfo derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TerminalSurfaceTypeInfo
 pub fn TerminalSurfaceTypeInfo::equal(Self, Self) -> Bool
 pub fn TerminalSurfaceTypeInfo::mapping(Self) -> TerminalSurfaceTypeMapping
 pub fn TerminalSurfaceTypeInfo::moonbit_surface(Self) -> String
 pub fn TerminalSurfaceTypeInfo::note(Self) -> String?
 pub fn TerminalSurfaceTypeInfo::upstream_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TerminalSurfaceTypeMapping {
   Direct
   Native
   Absorbed
-} derive(Eq, @debug.Debug)
+}
 pub fn TerminalSurfaceTypeMapping::equal(Self, Self) -> Bool
 
 // Type aliases

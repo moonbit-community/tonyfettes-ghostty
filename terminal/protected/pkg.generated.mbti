@@ -11,7 +11,8 @@ import {
 // Errors
 
 // Types and methods
-type ScreenProtectedState derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type ScreenProtectedState
 pub fn ScreenProtectedState::cursor_protected(Self) -> Bool
 pub fn ScreenProtectedState::equal(Self, Self) -> Bool
 pub fn ScreenProtectedState::mode(Self) -> @ansi.ProtectedMode

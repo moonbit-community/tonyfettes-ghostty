@@ -29,7 +29,7 @@ test "parse octant digit maps all bit positions" {
 
 ///|
 test "parse octants accepts exact upstream range count" {
-  let source = StringBuilder(size_hint=4096)
+  let source = StringBuilder(capacity=4096)
   for index in 0..<OctantsLen {
     source.write_string(index.to_string())
     source.write_string("-1\n")

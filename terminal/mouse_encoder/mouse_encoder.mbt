@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 struct MouseEncoderSize {
   screen_width : UInt32
   screen_height : UInt32
@@ -8,7 +9,7 @@ struct MouseEncoderSize {
   padding_bottom : UInt32
   padding_right : UInt32
   padding_left : UInt32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn MouseEncoderSize::new(
@@ -78,6 +79,7 @@ pub fn MouseEncoderSize::padding_left(self : MouseEncoderSize) -> UInt32 {
 }
 
 ///|
+#derive(Eq, Debug)
 struct MouseEncoder {
   mut event : @input.MouseEvent
   mut format : @input.MouseFormat
@@ -85,7 +87,7 @@ struct MouseEncoder {
   mut any_button_pressed : Bool
   mut track_last_cell : Bool
   mut last_cell : @point.Coordinate?
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn MouseEncoder::new() -> MouseEncoder {
@@ -338,7 +340,7 @@ fn encode_mouse_x10(button_code : Int32, cell : @point.Coordinate) -> Bytes {
 ///|
 fn encode_mouse_utf8(button_code : Int32, cell : @point.Coordinate) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[M")
+  buffer.write_bytesview(b"\x1B[M")
   buffer.write_byte((32 + button_code).to_byte())
   write_codepoint_utf8(buffer, 33 + cell.x().to_int())
   write_codepoint_utf8(buffer, 33 + cell.y().reinterpret_as_int())
@@ -352,7 +354,7 @@ fn encode_mouse_sgr(
   action : @input.MouseAction,
 ) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[<")
+  buffer.write_bytesview(b"\x1B[<")
   @ascii.write_uint_ascii(buffer, button_code.to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, (cell.x().to_int() + 1).to_uint64())
@@ -368,7 +370,7 @@ fn encode_mouse_sgr(
 ///|
 fn encode_mouse_urxvt(button_code : Int32, cell : @point.Coordinate) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[")
+  buffer.write_bytesview(b"\x1B[")
   @ascii.write_uint_ascii(buffer, (32 + button_code).to_uint64())
   buffer.write_byte(b';')
   @ascii.write_uint_ascii(buffer, (cell.x().to_int() + 1).to_uint64())
@@ -388,7 +390,7 @@ fn encode_mouse_sgr_pixels(
   action : @input.MouseAction,
 ) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(b"\x1B[<")
+  buffer.write_bytesview(b"\x1B[<")
   @ascii.write_uint_ascii(buffer, button_code.to_uint64())
   buffer.write_byte(b';')
   write_signed_ascii(buffer, pixels.x)

@@ -1,9 +1,10 @@
 ///|
+#derive(Eq, Debug)
 struct TerminalMetadataState {
   mut title : String?
   mut pwd : String?
   mut shell_redraws_prompt : @osc.SemanticPromptRedraw
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalMetadataState::new() -> TerminalMetadataState {

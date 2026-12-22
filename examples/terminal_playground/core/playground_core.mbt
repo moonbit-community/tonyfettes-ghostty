@@ -37,7 +37,7 @@ fn PlaygroundLog::clear(self : PlaygroundLog) -> Unit {
 
 ///|
 fn PlaygroundLog::write_pty(self : PlaygroundLog, data : Bytes) -> Unit {
-  self.pty.write_bytes(data)
+  self.pty.write_bytesview(data)
 }
 
 ///|
@@ -99,6 +99,7 @@ fn PlaygroundSession::full_reset(self : PlaygroundSession) -> Unit {
 let sessions : Array[PlaygroundSession?] = []
 
 ///|
+#export_name("playground_new")
 pub fn playground_new(columns : Int32, rows : Int32) -> Int32 {
   let session = PlaygroundSession::new()
   ignore(
@@ -113,6 +114,7 @@ pub fn playground_new(columns : Int32, rows : Int32) -> Int32 {
 }
 
 ///|
+#export_name("playground_free")
 pub fn playground_free(handle : Int32) -> Unit {
   match session_index(handle) {
     Some(index) =>
@@ -128,6 +130,7 @@ pub fn playground_free(handle : Int32) -> Unit {
 }
 
 ///|
+#export_name("playground_reset")
 pub fn playground_reset(handle : Int32) -> Unit {
   match session(handle) {
     Some(session) => session.full_reset()
@@ -136,6 +139,7 @@ pub fn playground_reset(handle : Int32) -> Unit {
 }
 
 ///|
+#export_name("playground_resize")
 pub fn playground_resize(
   handle : Int32,
   columns : Int32,
@@ -156,6 +160,7 @@ pub fn playground_resize(
 }
 
 ///|
+#export_name("playground_apply_text")
 pub fn playground_apply_text(handle : Int32, input : String) -> Unit {
   match session(handle) {
     Some(session) => session.terminal.next_slice(bytes_from_string(input))
@@ -164,6 +169,7 @@ pub fn playground_apply_text(handle : Int32, input : String) -> Unit {
 }
 
 ///|
+#export_name("playground_scroll_delta")
 pub fn playground_scroll_delta(handle : Int32, delta : Int32) -> Unit {
   match session(handle) {
     Some(session) => session.terminal.scroll_viewport_delta(delta)
@@ -172,6 +178,7 @@ pub fn playground_scroll_delta(handle : Int32, delta : Int32) -> Unit {
 }
 
 ///|
+#export_name("playground_render_html")
 pub fn playground_render_html(handle : Int32) -> String {
   with_session_string(handle, fn(session) {
     formatted_terminal(session.terminal, Html)
@@ -179,6 +186,7 @@ pub fn playground_render_html(handle : Int32) -> String {
 }
 
 ///|
+#export_name("playground_render_plain")
 pub fn playground_render_plain(handle : Int32) -> String {
   with_session_string(handle, fn(session) {
     formatted_terminal(session.terminal, Plain)
@@ -186,6 +194,7 @@ pub fn playground_render_plain(handle : Int32) -> String {
 }
 
 ///|
+#export_name("playground_render_vt")
 pub fn playground_render_vt(handle : Int32) -> String {
   with_session_string(handle, fn(session) {
     formatted_terminal(session.terminal, Vt)
@@ -193,6 +202,7 @@ pub fn playground_render_vt(handle : Int32) -> String {
 }
 
 ///|
+#export_name("playground_state_json")
 pub fn playground_state_json(handle : Int32) -> String {
   with_session_string(handle, fn(session) {
     let scrollbar = session.terminal.scrollbar()
@@ -235,6 +245,7 @@ pub fn playground_state_json(handle : Int32) -> String {
 }
 
 ///|
+#export_name("playground_cell_json")
 pub fn playground_cell_json(handle : Int32, row : Int32, col : Int32) -> String {
   with_session_string(handle, fn(session) {
     if row < 0 || col < 0 {
@@ -257,6 +268,7 @@ pub fn playground_cell_json(handle : Int32, row : Int32, col : Int32) -> String 
 }
 
 ///|
+#export_name("playground_kitty_json")
 pub fn playground_kitty_json(handle : Int32) -> String {
   with_session_string(handle, fn(session) {
     let graphics = session.terminal.kitty_graphics()
@@ -278,11 +290,13 @@ pub fn playground_kitty_json(handle : Int32) -> String {
 }
 
 ///|
+#export_name("playground_pty_output")
 pub fn playground_pty_output(handle : Int32) -> String {
   with_session_string(handle, fn(session) { session.log.pty_text() })
 }
 
 ///|
+#export_name("playground_clear_pty_output")
 pub fn playground_clear_pty_output(handle : Int32) -> Unit {
   match session(handle) {
     Some(session) => session.log.pty.reset()
@@ -390,7 +404,7 @@ fn formatted_terminal(
 
 ///|
 fn bytes_from_string(value : String) -> Bytes {
-  let buffer = Buffer(size_hint=value.length())
+  let buffer = Buffer(capacity=value.length())
   buffer.write_string_utf8(value)
   buffer.contents()
 }

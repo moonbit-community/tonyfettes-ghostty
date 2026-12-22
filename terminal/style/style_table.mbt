@@ -5,7 +5,8 @@
 /// and leaving room for the eventual packed `u64` cell where the id occupies 16
 /// bits. `pub` (not `pub(all)`) so other packages can carry/read it but only
 /// `StyleTable` mints one.
-struct StyleId(UInt16) derive(Eq, Debug, Hash)
+#derive(Eq, Debug, Hash)
+struct StyleId(UInt16)
 
 ///|
 /// The default style id. A fresh cell starts here and resolving it always yields

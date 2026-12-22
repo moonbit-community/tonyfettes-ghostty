@@ -6,7 +6,8 @@
 /// `packed == 0`. Being a scalar (not a `#valtype` enum) lets it sit inline in
 /// a `#valtype` `CellStyle`; its representation stays internal to this package,
 /// reached only through the constructors and accessors below.
-struct StyleColor(UInt32) derive(Eq, Debug, Hash)
+#derive(Eq, Debug, Hash)
+struct StyleColor(UInt32)
 
 ///|
 const StyleColorTagShift : Int32 = 24
@@ -160,13 +161,14 @@ fn underline_decode(bits : UInt32) -> @sgr.SgrUnderline {
 // than an array of pointers to boxed records.
 
 ///|
+#derive(Eq, Debug, Hash)
 #valtype
 pub struct CellStyle {
   priv fg_color : StyleColor
   priv bg_color : StyleColor
   priv underline_color : StyleColor
   priv flags : UInt32
-} derive(Eq, Debug, Hash)
+}
 
 ///|
 fn CellStyle::has_flag(self : CellStyle, mask : UInt32) -> Bool {

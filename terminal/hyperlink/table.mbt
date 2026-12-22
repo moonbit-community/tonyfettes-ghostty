@@ -4,11 +4,12 @@
 /// table rather than the cell, since the cell carries only a presence bit (the
 /// id is kept in the grid's per-row `link_ids` side array). Mirrors upstream
 /// Ghostty's split between `hyperlink.zig` and the cell in `page.zig`.
+#derive(Eq, Debug, Hash)
 struct CellHyperlink {
   uri : String
   explicit_id : String?
   implicit_id : Int32?
-} derive(Eq, Debug, Hash)
+}
 
 ///|
 pub fn CellHyperlink::explicit(uri : String, id : String) -> CellHyperlink {
@@ -40,7 +41,8 @@ pub fn CellHyperlink::implicit_id(self : CellHyperlink) -> Int32? {
 /// `CellHyperlink`. `0` means "no hyperlink", so the common (linkless) cell needs
 /// no table entry and no lookup — only a presence check (`!is_none()`). Real ids
 /// start at 1. Mirrors the `StyleId`/`StyleTable` design; see [[StyleTable]].
-struct HyperlinkId(UInt16) derive(Eq, Debug, Hash)
+#derive(Eq, Debug, Hash)
+struct HyperlinkId(UInt16)
 
 ///|
 /// The id meaning "this cell has no hyperlink".

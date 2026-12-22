@@ -11,13 +11,15 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum CursorVisualStyle {
   Block
   Bar
   Underline
-} derive(Eq, @debug.Debug)
+}
 pub fn CursorVisualStyle::equal(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TerminalCursorState {
   mut rows : UInt16
   mut columns : UInt16
@@ -29,7 +31,7 @@ pub(all) struct TerminalCursorState {
   mut bottom_margin : UInt16
   mut left_margin : UInt16
   mut right_margin : UInt16
-} derive(Eq, @debug.Debug)
+}
 pub fn TerminalCursorState::apply_cursor_style(Self, @ansi.CursorStyle) -> Bool
 pub fn TerminalCursorState::bottom_margin(Self) -> UInt16
 pub fn TerminalCursorState::equal(Self, Self) -> Bool

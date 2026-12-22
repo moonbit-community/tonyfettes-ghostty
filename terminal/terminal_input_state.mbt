@@ -5,10 +5,11 @@ const KittyKeyboardStackLen : Int32 = 8
 const KittyKeyboardFlagsMask : Byte = 0x1F
 
 ///|
+#derive(Eq, Debug)
 struct TerminalInputFlags {
   mut mouse_shift_capture : Bool?
   mut modify_other_keys_2 : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TerminalInputFlags::new() -> TerminalInputFlags {
@@ -60,10 +61,11 @@ pub fn TerminalInputFlags::full_reset(self : TerminalInputFlags) -> Unit {
 }
 
 ///|
+#derive(Eq, Debug)
 struct KittyKeyboardState {
   mut flags : Array[@stream.KittyKeyboardFlags]
   mut idx : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn KittyKeyboardState::new() -> KittyKeyboardState {
