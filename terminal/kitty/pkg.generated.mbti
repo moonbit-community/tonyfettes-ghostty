@@ -18,6 +18,7 @@ pub(all) enum ApcCommand {
 type ApcHandler
 pub fn ApcHandler::end(Self) -> ApcCommand?
 pub fn ApcHandler::feed(Self, Byte) -> Unit
+pub fn ApcHandler::feed_slice(Self, BytesView) -> Unit
 pub fn ApcHandler::new() -> Self
 pub fn ApcHandler::start(Self) -> Unit
 

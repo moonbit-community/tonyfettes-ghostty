@@ -482,6 +482,22 @@ test "stream/apc passthrough emits lifecycle" {
 }
 
 ///|
+test "stream/apc slice fast path matches byte-by-byte stream" {
+  let payload = b"\x1B_Ga=q;QU\nFB\xA0QQ==\x1B\\ok\x1B_abc\x18def"
+  let (slice_stream, slice_actions) = new_stream()
+  slice_stream.next_slice(payload)
+
+  let (byte_stream, byte_actions) = new_stream()
+  for b in payload {
+    byte_stream.next(b)
+  }
+
+  guard slice_actions == byte_actions else {
+    fail("expected APC slice fast path to match byte-by-byte stream")
+  }
+}
+
+///|
 test "stream/esc configure charset subset" {
   let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B(B\x1B)A\x1B*0\x1B+B\x1B-B")

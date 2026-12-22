@@ -300,14 +300,14 @@ priv struct KittyGraphicsPair {
 }
 
 ///|
-fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
+fn parse_command_bytes(buffer : BytesView) -> Command? {
   let mut state = KittyGraphicsParseState::ControlKey
   let mut current_key : Byte = 0
   let mut temp : Array[Byte] = []
   let pairs : Array[KittyGraphicsPair] = []
-  let data : Array[Byte] = []
+  let mut data_start = buffer.length()
 
-  for byte in buffer {
+  for index, byte in buffer {
     match state {
       ControlKey =>
         if byte == b'=' {
@@ -321,7 +321,8 @@ fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
           }
         } else if byte == b';' {
           state = Data
-          temp = []
+          data_start = index + 1
+          break
         } else {
           temp.push(byte)
           if temp.length() > 11 {
@@ -341,8 +342,9 @@ fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
           guard finish_kitty_graphics_pair(pairs, current_key, temp) else {
             return None
           }
-          temp = []
           state = Data
+          data_start = index + 1
+          break
         } else {
           temp.push(byte)
           if temp.length() > 11 {
@@ -355,10 +357,11 @@ fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
           temp = []
           state = ControlKey
         } else if byte == b';' {
-          temp = []
           state = Data
+          data_start = index + 1
+          break
         }
-      Data => data.push(byte)
+      Data => break
     }
   }
 
@@ -378,7 +381,7 @@ fn parse_command_bytes(buffer : Array[Byte]) -> Command? {
     Some(value) => value
     None => return None
   }
-  let payload = match decode_kitty_graphics_base64(data) {
+  let payload = match decode_kitty_graphics_base64(buffer[data_start:]) {
     Some(value) => value
     None => return None
   }
@@ -891,118 +894,13 @@ fn kitty_graphics_pair_u8(
 }
 
 ///|
-fn decode_kitty_graphics_base64(data : Array[Byte]) -> Bytes? {
+fn decode_kitty_graphics_base64(data : BytesView) -> Bytes? {
   if data.length() == 0 {
     return Some(b"")
   }
-
-  let decoded : Array[Byte] = []
-  let mut quartet : Array[Int32] = []
-  let mut saw_padding = false
-
-  for byte in data {
-    if saw_padding {
-      return None
-    }
-
-    let value = if byte == b'=' {
-      -1
-    } else {
-      match kitty_graphics_base64_value(byte) {
-        Some(v) => v
-        None => return None
-      }
-    }
-
-    quartet.push(value)
-    if quartet.length() == 4 {
-      let written = match
-        decode_kitty_graphics_base64_quartet(decoded, quartet) {
-        Some(value) => value
-        None => return None
-      }
-      if written < 3 {
-        saw_padding = true
-      }
-      quartet = []
-    }
-  }
-
-  match quartet.length() {
-    0 => Some(Bytes::from_array(decoded))
-    2 => {
-      if quartet[0] < 0 || quartet[1] < 0 {
-        return None
-      }
-      decoded.push(((quartet[0] << 2) | (quartet[1] >> 4)).to_byte())
-      Some(Bytes::from_array(decoded))
-    }
-    3 => {
-      if quartet[0] < 0 || quartet[1] < 0 || quartet[2] < 0 {
-        return None
-      }
-      decoded.push(((quartet[0] << 2) | (quartet[1] >> 4)).to_byte())
-      decoded.push((((quartet[1] & 0x0F) << 4) | (quartet[2] >> 2)).to_byte())
-      Some(Bytes::from_array(decoded))
-    }
-    _ => None
-  }
-}
-
-///|
-fn decode_kitty_graphics_base64_quartet(
-  decoded : Array[Byte],
-  quartet : Array[Int32],
-) -> Int32? {
-  let a = quartet[0]
-  let b = quartet[1]
-  let c = quartet[2]
-  let d = quartet[3]
-  if a < 0 || b < 0 {
-    return None
-  }
-
-  decoded.push(((a << 2) | (b >> 4)).to_byte())
-  if c == -1 {
-    if d != -1 {
-      return None
-    }
-    return Some(1)
-  }
-  if c < 0 {
-    return None
-  }
-
-  decoded.push((((b & 0x0F) << 4) | (c >> 2)).to_byte())
-  if d == -1 {
-    return Some(2)
-  }
-  if d < 0 {
-    return None
-  }
-
-  decoded.push((((c & 0x03) << 6) | d).to_byte())
-  Some(3)
-}
-
-///|
-fn kitty_graphics_base64_value(byte : Byte) -> Int32? {
-  if byte >= b'A' && byte <= b'Z' {
-    return Some(byte.to_int() - b'A'.to_int())
-  }
-  if byte >= b'a' && byte <= b'z' {
-    return Some(26 + byte.to_int() - b'a'.to_int())
-  }
-  if byte >= b'0' && byte <= b'9' {
-    return Some(52 + byte.to_int() - b'0'.to_int())
-  }
-  if byte == b'+' {
-    return Some(62)
-  }
-  if byte == b'/' {
-    return Some(63)
-  }
-  None
+  let text = @utf8.decode(data) catch { _ => return None }
+  let decoded = @base64.decode(text) catch { _ => return None }
+  Some(decoded)
 }
 
 ///|

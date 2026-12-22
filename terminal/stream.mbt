@@ -31,6 +31,19 @@ impl @vt.StreamHandler for TerminalStreamHandler with fn set_attribute(
 }
 
 ///|
+impl @vt.StreamHandler for TerminalStreamHandler with fn apc_put(self, byte) {
+  self.apc_handler.feed(byte)
+}
+
+///|
+impl @vt.StreamHandler for TerminalStreamHandler with fn apc_put_slice(
+  self,
+  data,
+) {
+  self.apc_handler.feed_slice(data)
+}
+
+///|
 /// A stateful VT byte stream that decodes incoming bytes and applies parsed
 /// actions to a `Terminal`.
 ///

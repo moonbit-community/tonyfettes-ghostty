@@ -116,11 +116,7 @@ test "kitty graphics command/response and access helpers" {
 
 ///|
 test "kitty graphics command/parses transmission display and delete controls" {
-  guard parse_command_bytes(
-      kitty_graphics_bytes_array(
-        b"a=q,t=s,f=100,S=12,O=3,i=7,I=8,p=4,o=z;QUFBQQ==",
-      ),
-    )
+  guard parse_command_bytes(b"a=q,t=s,f=100,S=12,O=3,i=7,I=8,p=4,o=z;QUFBQQ==")
     is Some(query) else {
     fail("expected kitty query parse")
   }
@@ -139,9 +135,7 @@ test "kitty graphics command/parses transmission display and delete controls" {
   guard query.data == b"AAAA" else { fail("expected decoded query payload") }
 
   guard parse_command_bytes(
-      kitty_graphics_bytes_array(
-        b"a=p,i=9,p=2,x=4,y=5,w=6,h=7,X=8,Y=9,c=10,r=11,C=1,U=1,P=12,Q=13,H=-2,V=-3,z=-4",
-      ),
+      b"a=p,i=9,p=2,x=4,y=5,w=6,h=7,X=8,Y=9,c=10,r=11,C=1,U=1,P=12,Q=13,H=-2,V=-3,z=-4",
     )
     is Some(display_command) else {
     fail("expected kitty display parse")
@@ -167,8 +161,7 @@ test "kitty graphics command/parses transmission display and delete controls" {
     fail("expected parsed display fields")
   }
 
-  guard parse_command_bytes(kitty_graphics_bytes_array(b"a=d,d=N,I=5,p=2"))
-    is Some(delete_command) else {
+  guard parse_command_bytes(b"a=d,d=N,I=5,p=2") is Some(delete_command) else {
     fail("expected kitty newest-delete parse")
   }
   guard delete_command.control is Delete(Newest(value)) &&
@@ -467,59 +460,30 @@ test "kitty graphics command/helper parsers cover invalid inputs" {
 
 ///|
 test "kitty graphics command/base64 and top-level parser edge cases" {
-  let decoded = kitty_graphics_bytes_array(b"")
-  guard decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"")) ==
-    Some(b"") &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QQ")) ==
-    Some(b"A") &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QUE")) ==
-    Some(b"AA") &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QUFB")) ==
-    Some(b"AAA") &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QQ==")) ==
-    Some(b"A") &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"Q=")) == None &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QQ=")) == None &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QQ=Q")) == None &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"QQ==$")) == None &&
-    decode_kitty_graphics_base64(kitty_graphics_bytes_array(b"Q")) == None else {
+  guard decode_kitty_graphics_base64(b"") == Some(b"") &&
+    decode_kitty_graphics_base64(b"QQ") == Some(b"A") &&
+    decode_kitty_graphics_base64(b"QUE") == Some(b"AA") &&
+    decode_kitty_graphics_base64(b"QUFB") == Some(b"AAA") &&
+    decode_kitty_graphics_base64(b"QQ==") == Some(b"A") &&
+    decode_kitty_graphics_base64(b"Q=") == None &&
+    decode_kitty_graphics_base64(b"QQ=") == None &&
+    decode_kitty_graphics_base64(b"QQ=Q") == None &&
+    decode_kitty_graphics_base64(b"QQ==$") == None &&
+    decode_kitty_graphics_base64(b"Q") == None &&
+    decode_kitty_graphics_base64(b"QU FB") == None &&
+    decode_kitty_graphics_base64(b"\xFF\xFE\xFD\xFC") == None else {
     fail("expected base64 decode branches")
   }
-  ignore(decoded)
 
-  let quartet_decoded : Array[Byte] = []
-  guard decode_kitty_graphics_base64_quartet(quartet_decoded, [16, 16, -1, -1]) ==
-    Some(1) &&
-    quartet_decoded == [65] else {
-    fail("expected quartet decode with double padding")
-  }
-  guard decode_kitty_graphics_base64_quartet([], [-1, 0, 0, 0]) == None &&
-    decode_kitty_graphics_base64_quartet([], [16, 16, -1, 0]) == None &&
-    decode_kitty_graphics_base64_quartet([], [16, 16, -2, 0]) == None &&
-    decode_kitty_graphics_base64_quartet([], [16, 16, 16, -1]) == Some(2) &&
-    decode_kitty_graphics_base64_quartet([], [16, 16, 16, -2]) == None else {
-    fail("expected quartet decode rejection")
-  }
-  guard kitty_graphics_base64_value(b'+') == Some(62) &&
-    kitty_graphics_base64_value(b'/') == Some(63) &&
-    kitty_graphics_base64_value(b'a') == Some(26) &&
-    kitty_graphics_base64_value(b'0') == Some(52) &&
-    kitty_graphics_base64_value(b'?') == None else {
-    fail("expected base64 alphabet mapping")
-  }
-
-  guard parse_command_bytes([]) is None &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=,i=1")) is None &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=;")) is None &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=")) is None &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=t,q=9")) is None &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=123456789012;"))
-    is Some(long_value_command) &&
+  guard parse_command_bytes(b"") is None &&
+    parse_command_bytes(b"a=,i=1") is None &&
+    parse_command_bytes(b"a=;") is None &&
+    parse_command_bytes(b"a=") is None &&
+    parse_command_bytes(b"a=t,q=9") is None &&
+    parse_command_bytes(b"a=123456789012;") is Some(long_value_command) &&
     long_value_command.control is Transmit(_) &&
-    parse_command_bytes(kitty_graphics_bytes_array(b"a=t;*")) is None &&
-    parse_command_bytes(
-      kitty_graphics_bytes_array(b"abcdefghijkl=t,f=24,s=1,v=1;QUFB"),
-    )
+    parse_command_bytes(b"a=t;*") is None &&
+    parse_command_bytes(b"abcdefghijkl=t,f=24,s=1,v=1;QUFB")
     is Some(ignored_key_command) &&
     ignored_key_command.control is Transmit(transmission) &&
     transmission.format == Rgb &&
@@ -528,17 +492,14 @@ test "kitty graphics command/base64 and top-level parser edge cases" {
     fail("expected top-level parser branches")
   }
 
-  guard parse_command_bytes(
-      kitty_graphics_bytes_array(b"a=t,i=1,i=2,s=1,v=1;QUFB"),
-    )
+  guard parse_command_bytes(b"a=t,i=1,i=2,s=1,v=1;QUFB")
     is Some(duplicate_key_command) &&
     duplicate_key_command.control is Transmit(duplicate_transmission) &&
     duplicate_transmission.image_id == 2U else {
     fail("expected repeated key override")
   }
 
-  guard parse_command_bytes(kitty_graphics_bytes_array(b"a=f"))
-    is Some(unsupported_action_command) &&
+  guard parse_command_bytes(b"a=f") is Some(unsupported_action_command) &&
     unsupported_action_command.control is Unsupported(b'f') &&
     build_kitty_graphics_control([
       kitty_graphics_pair(b'a', b"q"),

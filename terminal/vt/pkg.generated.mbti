@@ -1054,4 +1054,6 @@ pub(open) trait StreamHandler {
   fn vt(Self, StreamAction) -> Unit
   fn print(Self, UInt32) -> Unit
   fn set_attribute(Self, SgrAttribute) -> Unit = _
+  fn apc_put(Self, Byte) -> Unit = _
+  fn apc_put_slice(Self, BytesView) -> Unit = _
 }
