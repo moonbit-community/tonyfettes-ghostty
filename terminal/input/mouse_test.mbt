@@ -1,15 +1,15 @@
 ///|
 test "mouse/event sends motion" {
-  guard !@input.mouse_event_sends_motion(None) else {
+  guard !@input.MouseEvent::None.sends_motion() else {
     fail("none should not send motion")
   }
-  guard !@input.mouse_event_sends_motion(Normal) else {
+  guard !@input.MouseEvent::Normal.sends_motion() else {
     fail("normal should not send motion")
   }
-  guard @input.mouse_event_sends_motion(Button) else {
+  guard @input.MouseEvent::Button.sends_motion() else {
     fail("button should send motion")
   }
-  guard @input.mouse_event_sends_motion(Any) else {
+  guard @input.MouseEvent::Any.sends_motion() else {
     fail("any should send motion")
   }
 }

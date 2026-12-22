@@ -7,9 +7,7 @@ import {
 }
 
 // Values
-pub fn mouse_event_sends_motion(MouseEvent) -> Bool
-
-pub fn paste_is_safe(Bytes) -> Bool
+pub fn paste_is_safe(BytesView) -> Bool
 
 // Errors
 
@@ -252,7 +250,7 @@ pub(all) enum KeyModSide {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct KeyMods(UInt16)
+type KeyMods
 pub fn KeyMods::alt(Self) -> Bool
 pub fn KeyMods::alt_side(Self) -> KeyModSide
 pub fn KeyMods::binding(Self) -> Self
@@ -316,14 +314,14 @@ pub fn MouseEncoder::set_format(Self, MouseFormat) -> Unit
 pub fn MouseEncoder::set_size(Self, MouseEncoderSize) -> Unit
 pub fn MouseEncoder::set_track_last_cell(Self, Bool) -> Unit
 pub fn MouseEncoder::size(Self) -> MouseEncoderSize
-pub fn MouseEncoder::sync(Self, MouseEvent, MouseFormat) -> Unit
+pub fn MouseEncoder::sync(Self, event~ : MouseEvent, format~ : MouseFormat) -> Unit
 pub fn MouseEncoder::track_last_cell(Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type MouseEncoderSize
 pub fn MouseEncoderSize::cell_height(Self) -> UInt32
 pub fn MouseEncoderSize::cell_width(Self) -> UInt32
-pub fn MouseEncoderSize::new(UInt32, UInt32, UInt32, UInt32, padding_top? : UInt32, padding_bottom? : UInt32, padding_right? : UInt32, padding_left? : UInt32) -> Self?
+pub fn MouseEncoderSize::new(screen_width~ : UInt32, screen_height~ : UInt32, cell_width~ : UInt32, cell_height~ : UInt32, padding_top? : UInt32, padding_bottom? : UInt32, padding_right? : UInt32, padding_left? : UInt32) -> Self?
 pub fn MouseEncoderSize::padding_bottom(Self) -> UInt32
 pub fn MouseEncoderSize::padding_left(Self) -> UInt32
 pub fn MouseEncoderSize::padding_right(Self) -> UInt32
@@ -339,6 +337,7 @@ pub(all) enum MouseEvent {
   Button
   Any
 }
+pub fn MouseEvent::sends_motion(Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseFormat {
@@ -358,10 +357,7 @@ pub fn MouseInputEvent::new(action? : MouseAction, button? : MouseButton, mods? 
 pub fn MouseInputEvent::position(Self) -> MousePosition
 
 #derive(Eq, @debug.Debug)
-pub(all) struct MousePosition {
-  x : Float
-  y : Float
-}
+type MousePosition
 pub fn MousePosition::new(Float, Float) -> Self
 pub fn MousePosition::x(Self) -> Float
 pub fn MousePosition::y(Self) -> Float
@@ -376,7 +372,7 @@ pub(all) enum OptionAsAlt {
 
 #derive(Eq, @debug.Debug)
 type PasteOptions
-pub fn PasteOptions::encode(Self, Bytes) -> Bytes
+pub fn PasteOptions::encode(Self, BytesView) -> Bytes
 pub fn PasteOptions::new(Bool) -> Self
 
 // Type aliases

@@ -25,7 +25,7 @@ pub fn PasteOptions::new(bracketed : Bool) -> PasteOptions {
 }
 
 ///|
-pub fn PasteOptions::encode(self : PasteOptions, data : Bytes) -> Bytes {
+pub fn PasteOptions::encode(self : PasteOptions, data : BytesView) -> Bytes {
   let buffer = Buffer()
   if self.bracketed {
     buffer.write_bytesview(BracketedPasteStart)
@@ -40,7 +40,7 @@ pub fn PasteOptions::encode(self : PasteOptions, data : Bytes) -> Bytes {
 }
 
 ///|
-pub fn paste_is_safe(data : Bytes) -> Bool {
+pub fn paste_is_safe(data : BytesView) -> Bool {
   !contains_byte(data, PasteNewline) && !contains_bracketed_paste_end(data)
 }
 
@@ -79,7 +79,7 @@ fn should_strip_paste_byte(byte : Byte) -> Bool {
 }
 
 ///|
-fn contains_byte(data : Bytes, needle : Byte) -> Bool {
+fn contains_byte(data : BytesView, needle : Byte) -> Bool {
   for byte in data {
     if byte == needle {
       return true
@@ -89,7 +89,7 @@ fn contains_byte(data : Bytes, needle : Byte) -> Bool {
 }
 
 ///|
-fn contains_bracketed_paste_end(data : Bytes) -> Bool {
+fn contains_bracketed_paste_end(data : BytesView) -> Bool {
   let needle_length = BracketedPasteEnd.length()
   if data.length() < needle_length {
     return false
@@ -108,7 +108,7 @@ fn contains_bracketed_paste_end(data : Bytes) -> Bool {
 }
 
 ///|
-fn bytes_equal_at(haystack : Bytes, start : Int32, needle : Bytes) -> Bool {
+fn bytes_equal_at(haystack : BytesView, start : Int32, needle : Bytes) -> Bool {
   let mut index = 0
   while index < needle.length() {
     if haystack[start + index] != needle[index] {
