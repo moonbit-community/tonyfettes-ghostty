@@ -21,7 +21,7 @@ test "render row iterator/empty state is inert" {
 test "render row iterator/update tracks partial dirty rows" {
   let terminal = @terminal.Terminal::new()
   let terminal_stream = terminal.vt_stream()
-  terminal.resize(5, 2, 0U, 0U)
+  terminal.resize(columns=5, rows=2, cell_width_px=0U, cell_height_px=0U)
 
   let state = @terminal.RenderState::new()
   state.update(terminal)
@@ -68,7 +68,7 @@ test "render row iterator/update tracks partial dirty rows" {
 test "render row cells/select and next resolve style and content colors" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(3, 1, 0U, 0U)
+  terminal.resize(columns=3, rows=1, cell_width_px=0U, cell_height_px=0U)
 
   stream.next_slice(b"\x1B[31mR\x1B[44mB\x1B[48;5;4m\x1B[K")
 
@@ -127,7 +127,7 @@ test "render row cells/select and next resolve style and content colors" {
 test "render row cells/resolve direct rgb colors" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(5, 1, 0U, 0U)
+  terminal.resize(columns=5, rows=1, cell_width_px=0U, cell_height_px=0U)
 
   stream.next_slice(b"\x1B[38;2;1;2;3mX\x1B[48;2;4;5;6m\x1B[K")
 
@@ -158,7 +158,7 @@ test "render row cells/resolve direct rgb colors" {
 test "render state/viewport movement without cursor change still forces full" {
   let terminal = @terminal.Terminal::new()
   let terminal_stream = terminal.vt_stream()
-  terminal.resize(5, 2, 0U, 0U)
+  terminal.resize(columns=5, rows=2, cell_width_px=0U, cell_height_px=0U)
 
   terminal_stream.next_slice(b"hello\x1BD\x1BD\x1BD")
   terminal.scroll_viewport_top()

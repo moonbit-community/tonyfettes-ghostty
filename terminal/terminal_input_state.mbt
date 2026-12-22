@@ -5,33 +5,23 @@ const KittyKeyboardStackLen : Int32 = 8
 const KittyKeyboardFlagsMask : Byte = 0x1F
 
 ///|
-#derive(Eq, Debug)
-struct TerminalInputFlags {
+priv struct TerminalInputFlags {
   mut mouse_shift_capture : Bool?
   mut modify_other_keys_2 : Bool
 }
 
 ///|
-pub fn TerminalInputFlags::new() -> TerminalInputFlags {
+fn TerminalInputFlags::new() -> TerminalInputFlags {
   { mouse_shift_capture: None, modify_other_keys_2: false, }
 }
 
 ///|
-pub fn TerminalInputFlags::mouse_shift_capture(
-  self : TerminalInputFlags,
-) -> Bool? {
-  self.mouse_shift_capture
-}
-
-///|
-pub fn TerminalInputFlags::modify_other_keys_2(
-  self : TerminalInputFlags,
-) -> Bool {
+fn TerminalInputFlags::modify_other_keys_2(self : TerminalInputFlags) -> Bool {
   self.modify_other_keys_2
 }
 
 ///|
-pub fn TerminalInputFlags::set_mouse_shift_capture(
+fn TerminalInputFlags::set_mouse_shift_capture(
   self : TerminalInputFlags,
   enabled : Bool,
 ) -> Unit {
@@ -39,7 +29,7 @@ pub fn TerminalInputFlags::set_mouse_shift_capture(
 }
 
 ///|
-pub fn TerminalInputFlags::apply_modify_key_format(
+fn TerminalInputFlags::apply_modify_key_format(
   self : TerminalInputFlags,
   format : @vt.ModifyKeyFormat,
 ) -> Unit {
@@ -55,32 +45,31 @@ pub fn TerminalInputFlags::apply_modify_key_format(
 }
 
 ///|
-pub fn TerminalInputFlags::full_reset(self : TerminalInputFlags) -> Unit {
+fn TerminalInputFlags::full_reset(self : TerminalInputFlags) -> Unit {
   self.mouse_shift_capture = None
   self.modify_other_keys_2 = false
 }
 
 ///|
-#derive(Eq, Debug)
-struct KittyKeyboardState {
+priv struct KittyKeyboardState {
   mut flags : Array[@vt.KittyKeyboardFlags]
   mut idx : Int32
 }
 
 ///|
-pub fn KittyKeyboardState::new() -> KittyKeyboardState {
+fn KittyKeyboardState::new() -> KittyKeyboardState {
   { flags: empty_kitty_keyboard_stack(), idx: 0, }
 }
 
 ///|
-pub fn KittyKeyboardState::current(
+fn KittyKeyboardState::current(
   self : KittyKeyboardState,
 ) -> @vt.KittyKeyboardFlags {
   self.flags[self.idx]
 }
 
 ///|
-pub fn KittyKeyboardState::set(
+fn KittyKeyboardState::set(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
@@ -88,7 +77,7 @@ pub fn KittyKeyboardState::set(
 }
 
 ///|
-pub fn KittyKeyboardState::set_or(
+fn KittyKeyboardState::set_or(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
@@ -98,7 +87,7 @@ pub fn KittyKeyboardState::set_or(
 }
 
 ///|
-pub fn KittyKeyboardState::set_not(
+fn KittyKeyboardState::set_not(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
@@ -108,7 +97,7 @@ pub fn KittyKeyboardState::set_not(
 }
 
 ///|
-pub fn KittyKeyboardState::push(
+fn KittyKeyboardState::push(
   self : KittyKeyboardState,
   flags : @vt.KittyKeyboardFlags,
 ) -> Unit {
@@ -117,10 +106,7 @@ pub fn KittyKeyboardState::push(
 }
 
 ///|
-pub fn KittyKeyboardState::pop(
-  self : KittyKeyboardState,
-  count : UInt16,
-) -> Unit {
+fn KittyKeyboardState::pop(self : KittyKeyboardState, count : UInt16) -> Unit {
   if count.to_int() >= KittyKeyboardStackLen {
     self.reset()
     return
@@ -135,7 +121,7 @@ pub fn KittyKeyboardState::pop(
 }
 
 ///|
-pub fn KittyKeyboardState::reset(self : KittyKeyboardState) -> Unit {
+fn KittyKeyboardState::reset(self : KittyKeyboardState) -> Unit {
   self.flags = empty_kitty_keyboard_stack()
   self.idx = 0
 }

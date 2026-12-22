@@ -66,7 +66,7 @@ test "stream terminal/returns query replies and host effects" {
     xtversion="ghostty 1.2.3",
   )
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 9U, 18U)
+  terminal.resize(columns=80, rows=24, cell_width_px=9U, cell_height_px=18U)
 
   stream.next(0x07)
   assert_eq(terminal.take_effects(), [RingBell])
@@ -141,7 +141,7 @@ test "stream terminal/resize updates dimensions and reports size" {
   terminal.mode_set(SynchronizedOutput, true)
   terminal.mode_set(InBandSizeReports, true)
 
-  terminal.resize(100, 40, 9U, 18U)
+  terminal.resize(columns=100, rows=40, cell_width_px=9U, cell_height_px=18U)
   guard terminal.columns() == 100 &&
     terminal.rows() == 40 &&
     terminal.width_px() == 900U &&
@@ -161,14 +161,14 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   let terminal = @terminal.Terminal::new()
 
   let zero_cols_rejected = try {
-    terminal.resize(0, 24, 9U, 18U)
+    terminal.resize(columns=0, rows=24, cell_width_px=9U, cell_height_px=18U)
     false
   } catch {
     InvalidDimensions(columns=0, rows=24) => true
     _ => false
   }
   let zero_rows_rejected = try {
-    terminal.resize(80, 0, 9U, 18U)
+    terminal.resize(columns=80, rows=0, cell_width_px=9U, cell_height_px=18U)
     false
   } catch {
     InvalidDimensions(columns=80, rows=0) => true
@@ -177,7 +177,12 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   guard zero_cols_rejected && zero_rows_rejected else {
     fail("expected resize invalid-dimensions error")
   }
-  terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF)
+  terminal.resize(
+    columns=100,
+    rows=40,
+    cell_width_px=0xFFFFFFFF,
+    cell_height_px=0xFFFFFFFF,
+  )
   assert_eq(terminal.take_effects(), [])
   guard terminal.width_px() == 0xFFFFFFFF && terminal.height_px() == 0xFFFFFFFF else {
     fail("expected saturated pixel dimensions")
@@ -189,7 +194,7 @@ test "stream terminal/scrollback viewport tracks active screen rows" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
 
-  terminal.resize(5, 2, 0U, 0U)
+  terminal.resize(columns=5, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   guard terminal.active_screen() == Primary else {
@@ -265,7 +270,7 @@ test "stream terminal/semantic_prompt_row_range covers prompt and output zones" 
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
 
-  terminal.resize(80, 5, 0U, 0U)
+  terminal.resize(columns=80, rows=5, cell_width_px=0U, cell_height_px=0U)
 
   // Row 0: prompt start.
   stream.next_slice(b"\x1B]133;A\x07prompt>")
@@ -279,15 +284,19 @@ test "stream terminal/semantic_prompt_row_range covers prompt and output zones" 
   // Row 3: second prompt.
   stream.next_slice(b"\x1B]133;A\x07$ ")
 
-  guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
+  guard terminal.semantic_prompt_row_range(0) ==
+    Some(@terminal.RowRange::new(start=0, end=0)) else {
     fail("expected prompt row to map to its own zone")
   }
   // Rows 1 and 2 are both None — one output zone.
-  guard terminal.semantic_prompt_row_range(1) == Some((1, 2)) &&
-    terminal.semantic_prompt_row_range(2) == Some((1, 2)) else {
+  guard terminal.semantic_prompt_row_range(1) ==
+    Some(@terminal.RowRange::new(start=1, end=2)) &&
+    terminal.semantic_prompt_row_range(2) ==
+    Some(@terminal.RowRange::new(start=1, end=2)) else {
     fail("expected output rows to share the same zone")
   }
-  guard terminal.semantic_prompt_row_range(3) == Some((3, 3)) else {
+  guard terminal.semantic_prompt_row_range(3) ==
+    Some(@terminal.RowRange::new(start=3, end=3)) else {
     fail("expected second prompt row to map to its own zone")
   }
 }
@@ -325,7 +334,7 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   let stream = terminal.vt_stream()
 
   // 3 rows: row 0 = Prompt, row 1 = PromptContinuation, row 2 = output (None).
-  terminal.resize(80, 3, 0U, 0U)
+  terminal.resize(columns=80, rows=3, cell_width_px=0U, cell_height_px=0U)
 
   // Row 0: prompt start; \r\n with cursor_content=Prompt triggers
   // apply_semantic_after_newline → row 1 = PromptContinuation.
@@ -337,11 +346,14 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   stream.next_slice(b"\x1B]133;C\x07output")
 
   // Rows 0 and 1 share one prompt zone.
-  guard terminal.semantic_prompt_row_range(0) == Some((0, 1)) &&
-    terminal.semantic_prompt_row_range(1) == Some((0, 1)) else {
+  guard terminal.semantic_prompt_row_range(0) ==
+    Some(@terminal.RowRange::new(start=0, end=1)) &&
+    terminal.semantic_prompt_row_range(1) ==
+    Some(@terminal.RowRange::new(start=0, end=1)) else {
     fail("expected prompt and continuation to share zone")
   }
-  guard terminal.semantic_prompt_row_range(2) == Some((2, 2)) else {
+  guard terminal.semantic_prompt_row_range(2) ==
+    Some(@terminal.RowRange::new(start=2, end=2)) else {
     fail("expected output row to be its own zone")
   }
 }
@@ -350,11 +362,12 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
 test "stream terminal/semantic_prompt_row_range is screen-local" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 0U, 0U)
+  terminal.resize(columns=80, rows=5, cell_width_px=0U, cell_height_px=0U)
 
   // Primary screen sees an OSC 133 prompt → it has a semantic zone.
   stream.next_slice(b"\x1B]133;A\x07prompt>")
-  guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
+  guard terminal.semantic_prompt_row_range(0) ==
+    Some(@terminal.RowRange::new(start=0, end=0)) else {
     fail("expected primary prompt zone")
   }
 
@@ -375,7 +388,8 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
   guard terminal.active_screen() == Primary else {
     fail("expected primary screen after 1049l")
   }
-  guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
+  guard terminal.semantic_prompt_row_range(0) ==
+    Some(@terminal.RowRange::new(start=0, end=0)) else {
     fail("expected primary semantic zone to survive the alt-screen round trip")
   }
 }
@@ -384,13 +398,14 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
 test "stream terminal/clearing alternate screen resets its semantic state" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 5, 0U, 0U)
+  terminal.resize(columns=80, rows=5, cell_width_px=0U, cell_height_px=0U)
 
   // Enter the alternate screen and let it emit its own OSC 133 prompt: the
   // alternate screen legitimately has a semantic zone of its own.
   stream.next_slice(b"\x1B[?1049h")
   stream.next_slice(b"\x1B]133;A\x07prompt>")
-  guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
+  guard terminal.semantic_prompt_row_range(0) ==
+    Some(@terminal.RowRange::new(start=0, end=0)) else {
     fail("expected alternate screen to track its own prompt zone")
   }
 

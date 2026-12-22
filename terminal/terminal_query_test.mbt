@@ -24,13 +24,13 @@ test "stream terminal query/exposes cursor and scrollbar state" {
     fail("expected default scrollbar snapshot")
   }
 
-  terminal.resize(4, 2, 0U, 0U)
+  terminal.resize(columns=4, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"abcd")
   guard terminal.cursor_pending_wrap() else {
     fail("expected pending wrap query after right-edge write")
   }
 
-  terminal.resize(5, 2, 0U, 0U)
+  terminal.resize(columns=5, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   let bottom = terminal.scrollbar()
@@ -149,9 +149,7 @@ test "stream terminal query/exposes current and default palette snapshots" {
   let custom = @color.default_palette()
   custom[0] = @color.RGB::new(0x12, 0x34, 0x56)
 
-  guard terminal.set_default_palette(Some(custom)) else {
-    fail("expected default palette update")
-  }
+  terminal.set_default_palette(custom)
   guard terminal.palette_dirty() else {
     fail("expected default palette update to mark palette dirty")
   }
@@ -168,16 +166,19 @@ test "stream terminal query/exposes current and default palette snapshots" {
     fail("expected current palette override without losing defaults")
   }
 
-  guard !terminal.set_default_palette(Some([@color.RGB::new(1, 2, 3)])) else {
-    fail("expected invalid palette length to be rejected")
+  let rejected = try {
+    terminal.set_default_palette([@color.RGB::new(1, 2, 3)])
+    false
+  } catch {
+    InvalidLength(expected=256, actual=1) => true
+    _ => false
   }
+  guard rejected else { fail("expected invalid palette length to be rejected") }
   guard terminal.default_palette()[0] == @color.RGB::new(0x12, 0x34, 0x56) else {
     fail("expected invalid palette update to leave defaults untouched")
   }
 
-  guard terminal.set_default_palette(None) else {
-    fail("expected palette reset to builtin defaults")
-  }
+  terminal.reset_default_palette()
   guard terminal.default_palette()[0] == @color.default_palette()[0] else {
     fail("expected builtin default palette after reset")
   }

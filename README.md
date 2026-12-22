@@ -62,7 +62,7 @@ Minimal usage:
 ///|
 fn render_plain(input : Bytes) -> String raise @terminal.ResizeError {
   let terminal = @terminal.Terminal::new()
-  terminal.resize(80, 24, 8U, 16U)
+  terminal.resize(columns=80, rows=24, cell_width_px=8U, cell_height_px=16U)
   let stream = terminal.vt_stream()
   stream.next_slice(input)
   let formatter = @terminal.Formatter::new(

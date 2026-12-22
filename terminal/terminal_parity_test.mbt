@@ -127,7 +127,7 @@ test "stream terminal parity/replaces host config with default fallback paths" {
 
   terminal.set_enquiry(b"OK")
   terminal.set_xtversion("myterm 1.0")
-  terminal.resize(80, 24, 8U, 16U)
+  terminal.resize(columns=80, rows=24, cell_width_px=8U, cell_height_px=16U)
   terminal.set_color_scheme(Some(Light))
   terminal.set_device_attributes(Some(attributes))
   stream.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
@@ -155,7 +155,7 @@ test "stream terminal parity/replaces host config with default fallback paths" {
 test "stream terminal parity/size reports follow terminal geometry" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(80, 24, 8U, 16U)
+  terminal.resize(columns=80, rows=24, cell_width_px=8U, cell_height_px=16U)
 
   stream.next_slice(b"\x1B[14t\x1B[16t\x1B[18t")
   assert_eq(terminal.take_effects(), [
@@ -279,11 +279,11 @@ test "stream terminal parity/print_slice matches byte-by-byte next" {
     b"\x1B]133;A\x07prompt>\x1B]133;B\x07cmd\x1B]133;C\x07out\r\n"
 
   let slice_term = @terminal.Terminal::new()
-  slice_term.resize(12, 6, 8U, 16U)
+  slice_term.resize(columns=12, rows=6, cell_width_px=8U, cell_height_px=16U)
   slice_term.vt_stream().next_slice(payload)
 
   let byte_term = @terminal.Terminal::new()
-  byte_term.resize(12, 6, 8U, 16U)
+  byte_term.resize(columns=12, rows=6, cell_width_px=8U, cell_height_px=16U)
   let byte_stream = byte_term.vt_stream()
   for b in payload {
     byte_stream.next(b)
@@ -312,7 +312,7 @@ test "stream terminal parity/same-size resize updates pixels and modes without r
   terminal.mode_set(InBandSizeReports, true)
   ignore(terminal.take_effects())
 
-  terminal.resize(80, 24, 10U, 20U)
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
   assert_eq(terminal.cursor_x(), 5)
   assert_eq(terminal.cursor_y(), 0)
   assert_eq(terminal.width_px(), 800U)

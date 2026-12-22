@@ -87,10 +87,10 @@ let sessions : Array[PlaygroundSession?] = []
 pub fn playground_new(columns : Int32, rows : Int32) -> Int32 {
   let session = PlaygroundSession::new()
   session.terminal.resize(
-    clamp_columns(columns),
-    clamp_rows(rows),
-    DefaultCellWidthPx,
-    DefaultCellHeightPx,
+    columns=clamp_columns(columns),
+    rows=clamp_rows(rows),
+    cell_width_px=DefaultCellWidthPx,
+    cell_height_px=DefaultCellHeightPx,
   ) catch {
     _ => ()
   }
@@ -131,10 +131,10 @@ pub fn playground_resize(
     Some(session) =>
       try {
         session.terminal.resize(
-          clamp_columns(columns),
-          clamp_rows(rows),
-          DefaultCellWidthPx,
-          DefaultCellHeightPx,
+          columns=clamp_columns(columns),
+          rows=clamp_rows(rows),
+          cell_width_px=DefaultCellWidthPx,
+          cell_height_px=DefaultCellHeightPx,
         )
         session.log.apply(session.terminal.take_effects())
         0

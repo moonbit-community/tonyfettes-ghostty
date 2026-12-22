@@ -157,7 +157,7 @@ test "render state/full reset reusing intern ids still forces damage" {
 test "render state/cursor viewport follows terminal viewport" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(5, 2, 0U, 0U)
+  terminal.resize(columns=5, rows=2, cell_width_px=0U, cell_height_px=0U)
 
   let state = @terminal.RenderState::new()
   stream.next_slice(b"a\r\nb\r\nc\x1B[2;1H")

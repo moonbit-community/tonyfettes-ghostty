@@ -1,5 +1,5 @@
 ///|
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum RenderDirty {
   False
   Partial

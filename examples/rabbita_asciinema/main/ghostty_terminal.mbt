@@ -83,10 +83,10 @@ fn GhosttyTerminal::new(
     xtversion="ghostty-rabbita-asciinema",
   )
   terminal.resize(
-    clamp_columns(cols),
-    clamp_rows(rows),
-    DefaultCellWidthPx,
-    DefaultCellHeightPx,
+    columns=clamp_columns(cols),
+    rows=clamp_rows(rows),
+    cell_width_px=DefaultCellWidthPx,
+    cell_height_px=DefaultCellHeightPx,
   ) catch {
     _ => ()
   }
@@ -112,10 +112,10 @@ fn GhosttyTerminal::reset(
   self.stream = self.terminal.vt_stream()
   self.log.clear()
   self.terminal.resize(
-    clamp_columns(cols),
-    clamp_rows(rows),
-    DefaultCellWidthPx,
-    DefaultCellHeightPx,
+    columns=clamp_columns(cols),
+    rows=clamp_rows(rows),
+    cell_width_px=DefaultCellWidthPx,
+    cell_height_px=DefaultCellHeightPx,
   ) catch {
     _ => ()
   }
@@ -130,10 +130,10 @@ fn GhosttyTerminal::resize(
   rows~ : Int32,
 ) -> Unit {
   self.terminal.resize(
-    clamp_columns(cols),
-    clamp_rows(rows),
-    DefaultCellWidthPx,
-    DefaultCellHeightPx,
+    columns=clamp_columns(cols),
+    rows=clamp_rows(rows),
+    cell_width_px=DefaultCellWidthPx,
+    cell_height_px=DefaultCellHeightPx,
   ) catch {
     _ => ()
   }

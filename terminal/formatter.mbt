@@ -116,7 +116,7 @@ pub fn FormatterOptions::new(
   emit : Format,
   unwrap~ : Bool = false,
   trim~ : Bool = true,
-  selection~ : Selection? = None,
+  selection? : Selection,
   extra~ : FormatterTerminalExtra = FormatterTerminalExtra::styles(),
 ) -> FormatterOptions {
   { emit, unwrap, trim, selection, extra, }

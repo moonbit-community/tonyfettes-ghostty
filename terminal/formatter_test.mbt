@@ -104,16 +104,16 @@ test "formatter/plain selection restricts output" {
 
   let selection = terminal
     .selection(
-      Active(@screen.Coordinate::new(6, 0U)),
-      Active(@screen.Coordinate::new(10, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(6, 0U)),
+      end=Active(@screen.Coordinate::new(10, 0U)),
+      rectangle=false,
     )
     .unwrap()
   let formatter = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(selection),
+      selection~,
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -127,13 +127,13 @@ test "formatter/plain selection restricts output" {
 test "formatter/plain tracked selection follows active row into scrollback" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(3, 2, 0U, 0U)
+  terminal.resize(columns=3, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"abc\r\ndef")
   let selection = terminal
     .selection(
-      Active(@screen.Coordinate::new(0, 0U)),
-      Active(@screen.Coordinate::new(2, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(0, 0U)),
+      end=Active(@screen.Coordinate::new(2, 0U)),
+      rectangle=false,
     )
     .unwrap()
 
@@ -142,7 +142,7 @@ test "formatter/plain tracked selection follows active row into scrollback" {
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(selection),
+      selection~,
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -177,15 +177,13 @@ test "formatter/plain styles constructor stays text-only and blank selection is 
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(
-        terminal
+      selection=terminal
         .selection(
-          Active(@screen.Coordinate::new(0, 0U)),
-          Active(@screen.Coordinate::new(0, 0U)),
-          false,
+          start=Active(@screen.Coordinate::new(0, 0U)),
+          end=Active(@screen.Coordinate::new(0, 0U)),
+          rectangle=false,
         )
         .unwrap(),
-      ),
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -201,9 +199,9 @@ test "formatter/plain stale pin selection formats empty" {
   stream.next_slice(b"abc")
   let selection = terminal
     .selection(
-      Active(@screen.Coordinate::new(0, 0U)),
-      Active(@screen.Coordinate::new(2, 0U)),
-      false,
+      start=Active(@screen.Coordinate::new(0, 0U)),
+      end=Active(@screen.Coordinate::new(2, 0U)),
+      rectangle=false,
     )
     .unwrap()
   terminal.reset()
@@ -212,7 +210,7 @@ test "formatter/plain stale pin selection formats empty" {
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(selection),
+      selection~,
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -225,22 +223,20 @@ test "formatter/plain stale pin selection formats empty" {
 test "formatter/plain orders reversed and rectangle selections" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(4, 2, 0U, 0U)
+  terminal.resize(columns=4, rows=2, cell_width_px=0U, cell_height_px=0U)
   stream.next_slice(b"abcd\r\nwxyz")
 
   let reversed = @terminal.Formatter::new(
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(
-        terminal
+      selection=terminal
         .selection(
-          Active(@screen.Coordinate::new(1, 0U)),
-          Active(@screen.Coordinate::new(0, 0U)),
-          false,
+          start=Active(@screen.Coordinate::new(1, 0U)),
+          end=Active(@screen.Coordinate::new(0, 0U)),
+          rectangle=false,
         )
         .unwrap(),
-      ),
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -252,15 +248,13 @@ test "formatter/plain orders reversed and rectangle selections" {
     terminal,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(
-        terminal
+      selection=terminal
         .selection(
-          Active(@screen.Coordinate::new(2, 1U)),
-          Active(@screen.Coordinate::new(1, 0U)),
-          true,
+          start=Active(@screen.Coordinate::new(2, 1U)),
+          end=Active(@screen.Coordinate::new(1, 0U)),
+          rectangle=true,
         )
         .unwrap(),
-      ),
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -280,21 +274,19 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
 
   let wide_tail = @terminal.Terminal::new()
   let wide_tail_stream = wide_tail.vt_stream()
-  wide_tail.resize(2, 2, 0U, 0U)
+  wide_tail.resize(columns=2, rows=2, cell_width_px=0U, cell_height_px=0U)
   wide_tail_stream.next_slice(@utf8.encode("你"))
   let tail_formatter = @terminal.Formatter::new(
     wide_tail,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(
-        wide_tail
+      selection=wide_tail
         .selection(
-          Active(@screen.Coordinate::new(1, 0U)),
-          Active(@screen.Coordinate::new(1, 0U)),
-          false,
+          start=Active(@screen.Coordinate::new(1, 0U)),
+          end=Active(@screen.Coordinate::new(1, 0U)),
+          rectangle=false,
         )
         .unwrap(),
-      ),
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -304,21 +296,19 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
 
   let wide_head = @terminal.Terminal::new()
   let wide_head_stream = wide_head.vt_stream()
-  wide_head.resize(1, 2, 0U, 0U)
+  wide_head.resize(columns=1, rows=2, cell_width_px=0U, cell_height_px=0U)
   wide_head_stream.next_slice(@utf8.encode("你"))
   let head_formatter = @terminal.Formatter::new(
     wide_head,
     @terminal.FormatterOptions::new(
       Plain,
-      selection=Some(
-        wide_head
+      selection=wide_head
         .selection(
-          Active(@screen.Coordinate::new(0, 1U)),
-          Active(@screen.Coordinate::new(0, 1U)),
-          false,
+          start=Active(@screen.Coordinate::new(0, 1U)),
+          end=Active(@screen.Coordinate::new(0, 1U)),
+          rectangle=false,
         )
         .unwrap(),
-      ),
       extra=@terminal.FormatterTerminalExtra::none(),
     ),
   )
@@ -331,7 +321,7 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
 test "formatter/vt emits terminal and screen extras" {
   let terminal = @terminal.Terminal::new()
   let stream = terminal.vt_stream()
-  terminal.resize(4, 3, 0U, 0U)
+  terminal.resize(columns=4, rows=3, cell_width_px=0U, cell_height_px=0U)
 
   terminal.set_pwd("file:///tmp")
   terminal.mode_set(BracketedPaste, true)
@@ -374,7 +364,7 @@ test "formatter/vt emits terminal and screen extras" {
 test "formatter/vt emits style transitions background cells and implicit screen state" {
   let terminal = @terminal.Terminal::new()
   let terminal_stream = terminal.vt_stream()
-  terminal.resize(2, 2, 0U, 0U)
+  terminal.resize(columns=2, rows=2, cell_width_px=0U, cell_height_px=0U)
 
   terminal_stream.next_slice(
     b"\x1B[1;2;3;4:5;5;7;8;9;53;38;2;1;2;3;48;5;4;58;2;4;5;6mZ\x1B[0mQ",
@@ -404,7 +394,7 @@ test "formatter/vt emits style transitions background cells and implicit screen 
 
   let background = @terminal.Terminal::new()
   let background_stream = background.vt_stream()
-  background.resize(2, 1, 0U, 0U)
+  background.resize(columns=2, rows=1, cell_width_px=0U, cell_height_px=0U)
   background_stream.next_slice(b"\x1B[48;2;7;8;9m\x1B[X\x1B[CX")
   let html_formatter = @terminal.Formatter::new(
     background,
@@ -546,7 +536,7 @@ test "formatter/vt and html encode all sgr flags and underline styles" {
 ///|
 test "formatter/vt terminal extra fallbacks and silent default branches" {
   let terminal = @terminal.Terminal::new()
-  terminal.resize(10, 3, 0U, 0U)
+  terminal.resize(columns=10, rows=3, cell_width_px=0U, cell_height_px=0U)
   let stream = terminal.vt_stream()
   stream.next_slice(
     b"\x1B[1;2r\x1B[?69h\x1B[1;9s\x1B[>4;2m\x1B[?5W\x1B(B\x1Bo\x1B~",
