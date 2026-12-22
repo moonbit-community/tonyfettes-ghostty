@@ -34,7 +34,7 @@ priv struct TerminalHostConfig {
   mut color_scheme : @vt.ColorScheme?
   mut device_attributes : @vt.DeviceAttributes?
   mut enquiry : Bytes
-  mut xtversion : String
+  mut xtversion_response : Bytes?
   decode_png : ((Bytes) -> @kitty.DecodedImage?)?
 }
 
@@ -46,5 +46,11 @@ fn TerminalHostConfig::new(
   xtversion~ : String = "",
   decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> TerminalHostConfig {
-  { color_scheme, device_attributes, enquiry, xtversion, decode_png, }
+  {
+    color_scheme,
+    device_attributes,
+    enquiry,
+    xtversion_response: build_xtversion_response(xtversion),
+    decode_png,
+  }
 }

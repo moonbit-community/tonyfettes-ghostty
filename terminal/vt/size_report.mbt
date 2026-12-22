@@ -58,7 +58,7 @@ fn height_pixels(size : Size) -> UInt64 {
 
 ///|
 pub fn encode(style : Style, size : Size) -> Bytes {
-  let buffer = Buffer()
+  let buffer = Buffer(capacity=32)
   buffer.write_bytesview(b"\x1B[")
   match style {
     Mode2048 => {
