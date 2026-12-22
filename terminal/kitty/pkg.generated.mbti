@@ -1,0 +1,145 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "tonyfettes/ghostty/terminal/kitty"
+
+import {
+  "moonbitlang/core/debug",
+  "tonyfettes/ghostty/terminal/screen",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) enum ApcCommand {
+  Kitty(Command)
+}
+
+type ApcHandler
+pub fn ApcHandler::end(Self) -> ApcCommand?
+pub fn ApcHandler::feed(Self, Byte) -> Unit
+pub fn ApcHandler::new() -> Self
+pub fn ApcHandler::start(Self) -> Unit
+
+type Command
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Compression {
+  None
+  ZlibDeflate
+}
+
+type CursorAdvance
+pub fn CursorAdvance::cols(Self) -> UInt32
+pub fn CursorAdvance::index_rows(Self) -> Int32
+pub fn CursorAdvance::pin(Self) -> @screen.PageListPin
+
+#derive(Eq, @debug.Debug)
+type DecodedImage
+pub fn DecodedImage::data(Self) -> Bytes
+pub fn DecodedImage::height(Self) -> UInt32
+pub fn DecodedImage::new(UInt32, UInt32, Bytes) -> Self
+pub fn DecodedImage::width(Self) -> UInt32
+
+type ExecResult
+pub fn ExecResult::cursor_advance(Self) -> CursorAdvance?
+pub fn ExecResult::response(Self) -> Bytes?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Format {
+  Rgb
+  Rgba
+  Png
+}
+
+type Graphics
+pub fn Graphics::image(Self, UInt32) -> Image?
+pub fn Graphics::image_storage_limit(Self) -> UInt32
+pub fn Graphics::placement_iterator(Self, layer? : PlacementLayer) -> PlacementIterator
+pub fn Graphics::supports_file_medium(Self) -> Bool
+pub fn Graphics::supports_shared_memory_medium(Self) -> Bool
+pub fn Graphics::supports_temporary_file_medium(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+type GridSize
+pub fn GridSize::cols(Self) -> UInt32
+pub fn GridSize::rows(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+type Image
+pub fn Image::compression(Self) -> Compression
+pub fn Image::data(Self) -> Bytes
+pub fn Image::format(Self) -> Format
+pub fn Image::height(Self) -> UInt32
+pub fn Image::id(Self) -> UInt32
+pub fn Image::number(Self) -> UInt32
+pub fn Image::width(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+type PixelSize
+pub fn PixelSize::height(Self) -> UInt32
+pub fn PixelSize::width(Self) -> UInt32
+
+type Placement
+pub fn Placement::columns(Self) -> UInt32
+pub fn Placement::grid_size(Self) -> GridSize
+pub fn Placement::image(Self) -> Image
+pub fn Placement::image_id(Self) -> UInt32
+pub fn Placement::is_virtual(Self) -> Bool
+pub fn Placement::pixel_size(Self) -> PixelSize
+pub fn Placement::placement_id(Self) -> UInt32
+pub fn Placement::rect(Self) -> @screen.Selection?
+pub fn Placement::render_info(Self) -> RenderInfo
+pub fn Placement::rows(Self) -> UInt32
+pub fn Placement::source_height(Self) -> UInt32
+pub fn Placement::source_rect(Self) -> SourceRect
+pub fn Placement::source_width(Self) -> UInt32
+pub fn Placement::source_x(Self) -> UInt32
+pub fn Placement::source_y(Self) -> UInt32
+pub fn Placement::viewport_position(Self) -> ViewportPosition?
+pub fn Placement::x_offset(Self) -> UInt32
+pub fn Placement::y_offset(Self) -> UInt32
+pub fn Placement::z(Self) -> Int32
+
+type PlacementIterator
+pub fn PlacementIterator::next(Self) -> Placement?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PlacementLayer {
+  All
+  BelowBackground
+  BelowText
+  AboveText
+}
+
+#derive(Eq, @debug.Debug)
+type RenderInfo
+pub fn RenderInfo::grid_size(Self) -> GridSize
+pub fn RenderInfo::pixel_size(Self) -> PixelSize
+pub fn RenderInfo::source_rect(Self) -> SourceRect
+pub fn RenderInfo::viewport_position(Self) -> ViewportPosition?
+
+type ScreenMetrics
+pub fn ScreenMetrics::new(grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, width_px~ : UInt32, height_px~ : UInt32) -> Self
+
+#derive(Eq, @debug.Debug)
+type SourceRect
+pub fn SourceRect::height(Self) -> UInt32
+pub fn SourceRect::width(Self) -> UInt32
+pub fn SourceRect::x(Self) -> UInt32
+pub fn SourceRect::y(Self) -> UInt32
+
+type State
+pub fn State::execute(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32, decode_png? : (Bytes) -> DecodedImage?) -> ExecResult
+pub fn State::full_reset(Self, @screen.PageList) -> Unit
+pub fn State::new() -> Self
+pub fn State::view(Self, screen~ : @screen.TerminalScreen, metrics~ : () -> ScreenMetrics) -> Graphics
+
+#derive(Eq, @debug.Debug)
+type ViewportPosition
+pub fn ViewportPosition::col(Self) -> Int32
+pub fn ViewportPosition::row(Self) -> Int32
+
+// Type aliases
+
+// Traits

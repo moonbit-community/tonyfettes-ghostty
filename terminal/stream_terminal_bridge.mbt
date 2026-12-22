@@ -11,7 +11,7 @@ const DefaultMaxScrollback : Int32 = 10_000
 priv struct StreamTerminalBridgeState {
   host : TerminalHostConfig
   mut pending_effects : Array[Effect]?
-  apc_handler : ApcHandler
+  apc_handler : @kitty.ApcHandler
   protected_state : @screen.ScreenProtectedState
   display_state : @screen.TerminalDisplayState
   colors : @color.TerminalColors
@@ -55,7 +55,7 @@ fn StreamTerminalBridgeState::with_host(
   {
     host,
     pending_effects: None,
-    apc_handler: ApcHandler::new(),
+    apc_handler: @kitty.ApcHandler::new(),
     protected_state: @screen.ScreenProtectedState::new(),
     display_state: @screen.TerminalDisplayState::new(),
     colors: @color.TerminalColors::new(),

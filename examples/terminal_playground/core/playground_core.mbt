@@ -640,7 +640,7 @@ fn json_selection_rect(
 ///|
 fn json_kitty_placement(
   terminal : @terminal.StreamTerminal,
-  placement : @terminal.KittyPlacement,
+  placement : @kitty.Placement,
 ) -> Json {
   let pixel_size = placement.pixel_size()
   let grid_size = placement.grid_size()
@@ -684,9 +684,7 @@ fn json_kitty_placement(
 }
 
 ///|
-fn json_viewport_position(
-  value : @terminal.KittyPlacementViewportPosition?,
-) -> Json {
+fn json_viewport_position(value : @kitty.ViewportPosition?) -> Json {
   match value {
     Some(position) => { "row": position.row(), "col": position.col() }
     None => Json::null()
@@ -694,7 +692,7 @@ fn json_viewport_position(
 }
 
 ///|
-fn kitty_image_format_json(value : @terminal.KittyGraphicsFormat) -> Json {
+fn kitty_image_format_json(value : @kitty.Format) -> Json {
   Json::string(
     match value {
       Rgb => "rgb"
@@ -705,9 +703,7 @@ fn kitty_image_format_json(value : @terminal.KittyGraphicsFormat) -> Json {
 }
 
 ///|
-fn kitty_image_compression_json(
-  value : @terminal.KittyGraphicsCompression,
-) -> Json {
+fn kitty_image_compression_json(value : @kitty.Compression) -> Json {
   Json::string(
     match value {
       None => "none"

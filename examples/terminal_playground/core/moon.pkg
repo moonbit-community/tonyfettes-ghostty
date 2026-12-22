@@ -1,6 +1,7 @@
 import {
   "tonyfettes/ghostty/terminal",
   "tonyfettes/ghostty/terminal/color",
+  "tonyfettes/ghostty/terminal/kitty",
   "tonyfettes/ghostty/terminal/screen",
   "tonyfettes/ghostty/terminal/vt",
   "moonbitlang/core/buffer",

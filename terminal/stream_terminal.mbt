@@ -35,7 +35,7 @@ pub fn StreamTerminal::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
-  decode_png? : (Bytes) -> DecodedImage?,
+  decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> StreamTerminal {
   let bridge = StreamTerminalBridgeState::with_host(
     TerminalHostConfig::new(

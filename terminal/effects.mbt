@@ -28,39 +28,6 @@ pub impl Show for ResizeError with fn output(self, logger) {
 }
 
 ///|
-/// Decoded RGBA image returned by a host-supplied PNG decoder.
-#derive(Eq, Debug)
-struct DecodedImage {
-  width : UInt32
-  height : UInt32
-  data : Bytes
-}
-
-///|
-pub fn DecodedImage::new(
-  width : UInt32,
-  height : UInt32,
-  data : Bytes,
-) -> DecodedImage {
-  { width, height, data, }
-}
-
-///|
-pub fn DecodedImage::width(self : DecodedImage) -> UInt32 {
-  self.width
-}
-
-///|
-pub fn DecodedImage::height(self : DecodedImage) -> UInt32 {
-  self.height
-}
-
-///|
-pub fn DecodedImage::data(self : DecodedImage) -> Bytes {
-  self.data
-}
-
-///|
 /// Static and runtime-configurable host identity/decoder settings owned by
 /// `StreamTerminalBridgeState`.
 priv struct TerminalHostConfig {
@@ -68,7 +35,7 @@ priv struct TerminalHostConfig {
   mut device_attributes : @vt.DeviceAttributes?
   mut enquiry : Bytes
   mut xtversion : String
-  decode_png : ((Bytes) -> DecodedImage?)?
+  decode_png : ((Bytes) -> @kitty.DecodedImage?)?
 }
 
 ///|
@@ -77,7 +44,7 @@ fn TerminalHostConfig::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
-  decode_png? : (Bytes) -> DecodedImage?,
+  decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> TerminalHostConfig {
   { color_scheme, device_attributes, enquiry, xtversion, decode_png, }
 }

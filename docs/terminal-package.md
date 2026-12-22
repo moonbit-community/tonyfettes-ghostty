@@ -27,9 +27,9 @@ terminal state → Formatter (plain/VT/HTML) · RenderState
 input events + terminal modes → @input encoders → bytes
 ```
 
-The top-level `terminal` package integrates five focused sub-packages into a
-single host facade (`StreamTerminal`), output helpers (`Formatter`,
-`RenderState`), and Kitty graphics integration.
+The top-level `terminal` package integrates focused sub-packages into a
+single host facade (`StreamTerminal`) and output helpers (`Formatter`,
+`RenderState`).
 
 ## Sub-packages
 
@@ -39,10 +39,12 @@ the source of truth for dependencies:
 | Package | Dependencies | Role |
 |---|---|---|
 | [`color`](../terminal/color/) | *(leaf)* | RGB values, dynamic/palette colors, X11 named-color tables (private case-insensitive map) |
-| [`internal/ascii`](../terminal/internal/ascii/) | *(leaf)* | Internal ASCII parsing and formatting helpers shared across `vt`, `input`, and `terminal` |
+| [`internal/ascii`](../terminal/internal/ascii/) | *(leaf)* | Internal ASCII parsing and formatting helpers shared across `vt`, `input`, `kitty`, and `terminal` |
+| [`internal/wcwidth`](../terminal/internal/wcwidth/) | *(leaf)* | Internal Unicode display-width and emoji-modifier lookup tables |
 | [`vt`](../terminal/vt/) | `color`, `internal/ascii` | Complete VT parser and protocol layer: DEC ANSI parser/table, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape` |
 | [`screen`](../terminal/screen/) | `color`, `vt` | Complete screen model: geometry (`CellCountInt`, `Point`, `Coordinate`), cell/row/grapheme `Page*` values, `CellStyle`/`StyleTable`, hyperlinks, cursor, tab stops, protected/display/metadata/semantic state, `ScreenGridState`, `PageList` (scrollback, viewport, pins, reflow, saved cursor), `Selection` |
 | [`input`](../terminal/input/) | `vt`, `screen`, `internal/ascii` | Host input models and encoders: `KeyEvent`, `MouseInputEvent`, `KeyEncoder`, `MouseEncoder`, focus reports, bracketed paste |
+| [`kitty`](../terminal/kitty/) | `screen`, `internal/ascii` | Kitty graphics protocol: APC handler, command parser, image/placement storage & execution, and read-only `Graphics`/`Placement` query views |
 
 ## The hub: `terminal/` files, grouped by job
 
@@ -56,9 +58,9 @@ and input-encoding code lives in the sub-packages above.
   `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
   the key and mouse encoders.
 - [`effects.mbt`](../terminal/effects.mbt) defines `Effect` (`WritePty`,
-  `RingBell`, `SetTitle`), `ResizeError`, `DecodedImage`, and the internal host
-  configuration (`color_scheme`, `device_attributes`, `enquiry`, `xtversion`,
-  and optional `decode_png`).
+  `RingBell`, `SetTitle`), `ResizeError`, and the internal host configuration
+  (`color_scheme`, `device_attributes`, `enquiry`, `xtversion`, and optional
+  `decode_png` returning `@kitty.DecodedImage?`).
 - [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt)
   holds the terminal bridge state, snapshots, lifecycle, and screen selection,
   with action handling split by concern across:
@@ -67,9 +69,7 @@ and input-encoding code lives in the sub-packages above.
   - [`stream_terminal_modes.mbt`](../terminal/stream_terminal_modes.mbt) (mode toggles, screen switching, margins)
   - [`stream_terminal_colors.mbt`](../terminal/stream_terminal_colors.mbt) (OSC/Kitty color operations)
   - [`stream_terminal_queries.mbt`](../terminal/stream_terminal_queries.mbt) (device/size/title/mode queries and semantic prompts)
-  - [`stream_terminal_kitty.mbt`](../terminal/stream_terminal_kitty.mbt) (APC and Kitty graphics command handling)
-  - [`codepoint_width.mbt`](../terminal/codepoint_width.mbt) (Unicode width tables)
-- [`apc.mbt`](../terminal/apc.mbt) handles the APC lifecycle and payload.
+  - [`stream_terminal_kitty.mbt`](../terminal/stream_terminal_kitty.mbt) (thin glue connecting APC/Kitty execution to `@kitty`)
 
 ### Integrated state
 
@@ -81,7 +81,7 @@ and input-encoding code lives in the sub-packages above.
 - [`selection_reexport.mbt`](../terminal/selection_reexport.mbt) re-exports
   `Selection` from `@screen` through the facade package.
 
-### Output and graphics
+### Output
 
 - [`formatter.mbt`](../terminal/formatter.mbt),
   [`formatter_vt.mbt`](../terminal/formatter_vt.mbt), and
@@ -90,10 +90,6 @@ and input-encoding code lives in the sub-packages above.
 - [`render_state.mbt`](../terminal/render_state.mbt) and
   [`render_row_iterator.mbt`](../terminal/render_row_iterator.mbt) provide
   render snapshots and row iteration.
-- [`kitty_graphics_command.mbt`](../terminal/kitty_graphics_command.mbt),
-  [`kitty_graphics_state.mbt`](../terminal/kitty_graphics_state.mbt), and
-  [`kitty_graphics.mbt`](../terminal/kitty_graphics.mbt) cover graphics command
-  parsing, image/placement state, and terminal integration.
 
 ## Where to start reading
 

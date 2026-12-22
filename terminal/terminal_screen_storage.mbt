@@ -4,7 +4,7 @@ priv struct TerminalScreenStorage {
   cursor : @screen.TerminalCursorState
   saved_cursor : @screen.ScreenSavedCursorState
   scrollback : @screen.PageList
-  kitty_graphics : KittyGraphicsState
+  kitty_graphics : @kitty.State
   // Semantic-prompt state is per-screen: the alternate screen used by
   // fullscreen apps must not inherit the primary screen's OSC 133 zones,
   // and its rows must not be stamped with the primary's leftover prompt
@@ -63,7 +63,7 @@ fn TerminalScreenStorage::new(
     cursor: @screen.TerminalCursorState::new(rows, cols),
     saved_cursor: @screen.ScreenSavedCursorState::new(),
     scrollback,
-    kitty_graphics: KittyGraphicsState::new(),
+    kitty_graphics: @kitty.State::new(),
     semantic: @screen.ScreenSemanticState::new(),
   }
 }

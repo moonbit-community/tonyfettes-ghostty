@@ -88,9 +88,7 @@ test "apc/unsupported action is preserved as typed command" {
 
 ///|
 test "apc/parser helpers preserve upstream defaults" {
-  guard parse_kitty_graphics_command_bytes([
-      b';', b'Q', b'U', b'F', b'B', b'Q', b'Q',
-    ])
+  guard parse_command_bytes([b';', b'Q', b'U', b'F', b'B', b'Q', b'Q'])
     is Some(command) else {
     fail("expected payload-only kitty command")
   }
@@ -103,7 +101,7 @@ test "apc/parser helpers preserve upstream defaults" {
     fail("expected payload-only base64 decode")
   }
 
-  guard parse_kitty_graphics_command_bytes([
+  guard parse_command_bytes([
       b'a', b'=', b'p', b',', b'i', b'=', b'1', b',', b'z', b'=', b'-', b'1', b',',
       b'H', b'=', b'-', b'2', b',', b'V', b'=', b'-', b'3',
     ])
@@ -117,7 +115,7 @@ test "apc/parser helpers preserve upstream defaults" {
     fail("expected signed display fields")
   }
 
-  guard parse_kitty_graphics_command_bytes([
+  guard parse_command_bytes([
       b'h', b'e', b'l', b'l', b'o', b'=', b'w', b'o', b'r', b'l', b'd', b',', b'f',
       b'=', b'2', b'4', b',', b's', b'=', b'1', b',', b'v', b'=', b'2',
     ])
@@ -170,10 +168,7 @@ test "apc/private helper branches and parser states" {
   guard decode_kitty_graphics_base64([b'%']) == None else {
     fail("expected invalid base64 decode to fail")
   }
-  guard parse_kitty_graphics_command_bytes([
-      b'a', b'=', b'd', b',', b'd', b'=', b'r',
-    ])
-    is None else {
+  guard parse_command_bytes([b'a', b'=', b'd', b',', b'd', b'=', b'r']) is None else {
     fail("expected invalid delete selector to fail")
   }
 }
