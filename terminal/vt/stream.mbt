@@ -362,11 +362,23 @@ fn[H : StreamHandler] Stream::consume_all_escapes(
   input : BytesView,
   start : Int32,
 ) -> Int32 {
+  let len = input.length()
   let mut offset = start
-  while offset < input.length() && input[offset] == 0x1B {
-    self.parser.enter_escape()
-    offset += 1
-    offset += self.consume_until_ground(input, offset)
+  while offset < len && input[offset] == 0x1B {
+    if offset + 1 < len && input[offset + 1] == b']' {
+      // Fast-path `ESC ]` directly into `OscString` without clearing unused
+      // CSI/ESC accumulators or routing `']'` through `next_non_utf8`. If the
+      // OSC later terminates with `ESC`, `consume_osc_until_ground` clears the
+      // parser before entering `Escape`.
+      self.parser.state = OscString
+      self.parser.osc_parser.reset()
+      offset += 2
+      offset += self.consume_osc_until_ground(input, offset)
+    } else {
+      self.parser.enter_escape()
+      offset += 1
+      offset += self.consume_until_ground(input, offset)
+    }
   }
   offset - start
 }
@@ -379,22 +391,100 @@ fn[H : StreamHandler] Stream::consume_until_ground(
 ) -> Int32 {
   // Iterate the tail view rather than indexing `input[offset]`: the view
   // iterator carries its own bound, so the byte load is emitted without a
-  // per-byte bounds check. Break out on `SosPmApcString` and hand off after
-  // the loop so `input` is never captured inside the hot non-APC escape loop.
+  // per-byte bounds check. Break out on `OscString` or `SosPmApcString` and
+  // hand off after the loop so `input` is never captured inside the hot
+  // non-string escape loop.
   let mut consumed = 0
   for b in input[start:] {
     match self.parser.state {
-      Ground | SosPmApcString => break
+      Ground | OscString | SosPmApcString => break
       _ => ()
     }
     self.next_non_utf8(b)
     consumed += 1
   }
-  if self.parser.state is SosPmApcString {
-    consumed + self.consume_apc_until_ground(input, start + consumed)
-  } else {
-    consumed
+  match self.parser.state {
+    OscString =>
+      consumed + self.consume_osc_until_ground(input, start + consumed)
+    SosPmApcString =>
+      consumed + self.consume_apc_until_ground(input, start + consumed)
+    _ => consumed
   }
+}
+
+///|
+/// Bulk-consume OSC string bytes until returning to `Ground` (mirroring
+/// upstream `consumeOscString` and its BEL/ESC terminator fast paths). Every
+/// byte >= 0x20 is an `OscPut` byte in `OscString`; only C0 controls (< 0x20)
+/// terminate, abort, or are ignored.
+fn[H : StreamHandler] Stream::consume_osc_until_ground(
+  self : Stream[H],
+  input : BytesView,
+  start : Int32,
+) -> Int32 {
+  let mut offset = start
+  let len = input.length()
+  while offset < len {
+    if self.parser.state is OscString {
+      let run_start = offset
+      for b in input[offset:] {
+        if b < 0x20 {
+          break
+        }
+        offset += 1
+      }
+      if offset > run_start {
+        self.parser.osc_parser.next_slice(input[run_start:offset])
+      }
+      if offset >= len {
+        break
+      }
+      let term = input[offset]
+      if term == 0x07 {
+        if self.parser.osc_parser.end(Some(0x07)) is Some(command) {
+          self.osc_dispatch(command)
+        }
+        self.parser.state = Ground
+        return offset + 1 - start
+      }
+      if term == 0x1B {
+        if self.parser.osc_parser.end(Some(0x1B)) is Some(command) {
+          self.osc_dispatch(command)
+        }
+        self.parser.clear()
+        self.parser.state = Escape
+        offset += 1
+        // Fast-path ST (`ESC \`): `esc_dispatch` for `\` with empty
+        // intermediates is a no-op and returns straight to `Ground`.
+        if offset < len && input[offset] == b'\\' {
+          self.parser.state = Ground
+          return offset + 1 - start
+        }
+        continue
+      }
+      // CAN (0x18) / SUB (0x1A) abort OscString and execute; all other C0
+      // bytes (< 0x20) are ignored in OscString.
+      if term == 0x18 || term == 0x1A {
+        self.next_non_utf8(term)
+        offset += 1
+        if self.parser.state is Ground {
+          return offset - start
+        }
+      } else {
+        offset += 1
+      }
+      continue
+    }
+    if self.parser.state is Ground {
+      return offset - start
+    }
+    if self.parser.state is SosPmApcString {
+      return offset - start + self.consume_apc_until_ground(input, offset)
+    }
+    self.next_non_utf8(input[offset])
+    offset += 1
+  }
+  offset - start
 }
 
 ///|

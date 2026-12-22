@@ -153,10 +153,17 @@ pub fn Parser::reset_ground(self : Parser) -> Unit {
 /// CsiParam ignores unhandled C0 controls and cancels CAN/SUB without Execute.
 /// Dispatch borrowed payloads synchronously before the next parser operation.
 pub fn Parser::next_stream(self : Parser, c : Byte) -> ActionList {
-  if self.state is Escape && c == b'[' {
-    // Entering Escape already cleared all accumulators.
-    self.state = CsiEntry
-    return { exit: None, transition: None, entry: None, }
+  if self.state is Escape {
+    if c == b'[' {
+      // Entering Escape already cleared all accumulators.
+      self.state = CsiEntry
+      return { exit: None, transition: None, entry: None, }
+    }
+    if c == b']' {
+      self.state = OscString
+      self.osc_parser.reset()
+      return { exit: None, transition: None, entry: None, }
+    }
   }
   if self.state is CsiParam {
     if c <= 0x0F {
