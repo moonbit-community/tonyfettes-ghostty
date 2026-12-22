@@ -289,7 +289,7 @@ fn Terminal::cursor_down(
   self.screen.cursor.set_pending_wrap(false)
   let y = self.screen.cursor.y().to_int()
   let bottom = self.screen.cursor.bottom_margin().to_int()
-  let max = if y <= bottom { bottom - y } else { DefaultRows.to_int() - y - 1 }
+  let max = if y <= bottom { bottom - y } else { self.rows().to_int() - y - 1 }
   let count = bounded_count(movement_count_int(movement), max)
   self.screen.cursor.set_cursor_pos(
     (y + count + 1).to_uint16(),
@@ -306,7 +306,7 @@ fn Terminal::cursor_right(
   self.screen.cursor.set_pending_wrap(false)
   let x = self.screen.cursor.x().to_int()
   let right = self.screen.cursor.right_margin().to_int()
-  let max = if x <= right { right - x } else { DefaultColumns.to_int() - x - 1 }
+  let max = if x <= right { right - x } else { self.columns().to_int() - x - 1 }
   let count = bounded_count(movement_count_int(movement), max)
   self.screen.cursor.set_cursor_pos(
     self.screen.cursor.y() + 1,

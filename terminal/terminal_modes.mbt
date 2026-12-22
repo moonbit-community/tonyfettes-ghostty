@@ -128,7 +128,7 @@ fn Terminal::reset_left_and_right_margin(self : Terminal) -> Unit {
   self.screen.cursor.set_left_and_right_margin(
     true,
     1,
-    DefaultColumns,
+    self.columns(),
     self.modes.get(Origin),
   )
   self.screen.cursor.set_cursor_pos(y + 1, x + 1, false)
