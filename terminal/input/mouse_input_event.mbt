@@ -31,15 +31,15 @@ pub(all) struct MousePosition {
 }
 
 ///|
-/// Abstract (no `pub`): a host mouse event built with `new` + the `set_*`
-/// mutators and read through the getters, so callers can't assemble arbitrary
-/// action/button/modifier/position combinations as part of the ABI.
+/// Abstract (no `pub`): an immutable host mouse event consumed by
+/// `MouseEncoder`. Construct via `MouseInputEvent::new(...)` and read through
+/// the getters.
 #derive(Eq, Debug)
 struct MouseInputEvent {
-  mut action : MouseAction
-  mut button : MouseButton?
-  mut mods : KeyMods
-  mut position : MousePosition
+  action : MouseAction
+  button : MouseButton?
+  mods : KeyMods
+  position : MousePosition
 }
 
 ///|
@@ -58,13 +58,13 @@ pub fn MousePosition::y(self : MousePosition) -> Float {
 }
 
 ///|
-pub fn MouseInputEvent::new() -> MouseInputEvent {
-  {
-    action: Press,
-    button: None,
-    mods: KeyMods::new(),
-    position: MousePosition::new(0.0F, 0.0F),
-  }
+pub fn MouseInputEvent::new(
+  action~ : MouseAction = Press,
+  button? : MouseButton,
+  mods~ : KeyMods = KeyMods::new(),
+  position~ : MousePosition = MousePosition::new(0.0F, 0.0F),
+) -> MouseInputEvent {
+  { action, button, mods, position, }
 }
 
 ///|
@@ -73,29 +73,8 @@ pub fn MouseInputEvent::action(self : MouseInputEvent) -> MouseAction {
 }
 
 ///|
-pub fn MouseInputEvent::set_action(
-  self : MouseInputEvent,
-  value : MouseAction,
-) -> Unit {
-  self.action = value
-}
-
-///|
 pub fn MouseInputEvent::button(self : MouseInputEvent) -> MouseButton? {
   self.button
-}
-
-///|
-pub fn MouseInputEvent::set_button(
-  self : MouseInputEvent,
-  value : MouseButton,
-) -> Unit {
-  self.button = Some(value)
-}
-
-///|
-pub fn MouseInputEvent::clear_button(self : MouseInputEvent) -> Unit {
-  self.button = None
 }
 
 ///|
@@ -104,22 +83,6 @@ pub fn MouseInputEvent::mods(self : MouseInputEvent) -> KeyMods {
 }
 
 ///|
-pub fn MouseInputEvent::set_mods(
-  self : MouseInputEvent,
-  value : KeyMods,
-) -> Unit {
-  self.mods = value
-}
-
-///|
 pub fn MouseInputEvent::position(self : MouseInputEvent) -> MousePosition {
   self.position
-}
-
-///|
-pub fn MouseInputEvent::set_position(
-  self : MouseInputEvent,
-  value : MousePosition,
-) -> Unit {
-  self.position = value
 }

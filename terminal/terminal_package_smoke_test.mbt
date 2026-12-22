@@ -1,34 +1,4 @@
 ///|
-fn package_smoke_key_event(
-  key : @input.Key,
-  mods~ : @input.KeyMods = @input.KeyMods::new(),
-  utf8~ : Bytes = b"",
-) -> @input.KeyEvent {
-  let event = @input.KeyEvent::new()
-  event.set_key(key)
-  event.set_mods(mods)
-  event.set_utf8(utf8)
-  event
-}
-
-///|
-fn package_smoke_mouse_event(
-  action : @input.MouseAction,
-  button : @input.MouseButton?,
-  x : Float,
-  y : Float,
-) -> @input.MouseInputEvent {
-  let event = @input.MouseInputEvent::new()
-  event.set_action(action)
-  match button {
-    Some(value) => event.set_button(value)
-    None => event.clear_button()
-  }
-  event.set_position(@input.MousePosition::new(x, y))
-  event
-}
-
-///|
 test "terminal package smoke/terminal render formatter and graphics surface" {
   let terminal = @terminal.StreamTerminal::new()
   terminal.resize(4, 2, 8U, 16U)
@@ -109,7 +79,7 @@ test "terminal package smoke/input helpers and encoders" {
   let key_encoder = @input.KeyEncoder::new()
   terminal.sync_key_encoder(key_encoder)
   guard key_encoder.cursor_key_application() &&
-    key_encoder.encode(package_smoke_key_event(KeyC, utf8=b"c")) == b"c" else {
+    key_encoder.encode(@input.KeyEvent::new(key=KeyC, utf8=b"c")) == b"c" else {
     fail("expected key encoder package smoke path")
   }
 
@@ -119,7 +89,7 @@ test "terminal package smoke/input helpers and encoders" {
     @input.MouseEncoderSize::new(80U, 24U, 8U, 16U).unwrap(),
   )
   let mouse_bytes = mouse_encoder.encode(
-    package_smoke_mouse_event(Press, Some(Left), 0.0F, 0.0F),
+    @input.MouseInputEvent::new(action=Press, button=Left),
   )
   guard mouse_encoder.event() == Any &&
     mouse_encoder.format() == Sgr &&

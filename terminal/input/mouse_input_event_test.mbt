@@ -1,25 +1,27 @@
 ///|
-test "mouse input event/defaults and setters roundtrip" {
-  let event = @input.MouseInputEvent::new()
-  guard event.action() == Press else {
+test "mouse input event/defaults and constructor roundtrip" {
+  let defaults = @input.MouseInputEvent::new()
+  guard defaults.action() == Press else {
     fail("mouse events should default to press")
   }
-  guard event.button() == None else {
+  guard defaults.button() == None else {
     fail("mouse events should start without a button")
   }
-  guard event.mods() == @input.KeyMods::new() else {
+  guard defaults.mods() == @input.KeyMods::new() else {
     fail("mouse events should start with empty modifiers")
   }
-  guard event.position() == @input.MousePosition::new(0.0F, 0.0F) else {
+  guard defaults.position() == @input.MousePosition::new(0.0F, 0.0F) else {
     fail("mouse events should start at the origin")
   }
 
-  let mods = @input.KeyMods::new().with_shift(true).with_ctrl(true)
+  let mods = @input.KeyMods::new(shift=true, ctrl=true)
   let position = @input.MousePosition::new(12.5F, -4.0F)
-  event.set_action(Motion)
-  event.set_button(Left)
-  event.set_mods(mods)
-  event.set_position(position)
+  let event = @input.MouseInputEvent::new(
+    action=Motion,
+    button=Left,
+    mods~,
+    position~,
+  )
 
   guard event.action() == Motion else { fail("expected motion action") }
   guard event.button() == Some(Left) else {
@@ -28,9 +30,9 @@ test "mouse input event/defaults and setters roundtrip" {
   guard event.mods() == mods else { fail("expected stored modifiers") }
   guard event.position() == position else { fail("expected stored position") }
 
-  event.clear_button()
-  guard event.button() == None else {
-    fail("clearing the button should reset the optional button")
+  let no_button = @input.MouseInputEvent::new(action=Motion, mods~, position~)
+  guard no_button.button() == None else {
+    fail("omitting button should leave the optional button unset")
   }
 }
 

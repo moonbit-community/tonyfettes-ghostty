@@ -241,14 +241,7 @@ pub fn KeyEvent::consumed_mods(Self) -> KeyMods
 pub fn KeyEvent::effective_mods(Self) -> KeyMods
 pub fn KeyEvent::key(Self) -> Key
 pub fn KeyEvent::mods(Self) -> KeyMods
-pub fn KeyEvent::new() -> Self
-pub fn KeyEvent::set_action(Self, KeyAction) -> Unit
-pub fn KeyEvent::set_composing(Self, Bool) -> Unit
-pub fn KeyEvent::set_consumed_mods(Self, KeyMods) -> Unit
-pub fn KeyEvent::set_key(Self, Key) -> Unit
-pub fn KeyEvent::set_mods(Self, KeyMods) -> Unit
-pub fn KeyEvent::set_unshifted_codepoint(Self, UInt32) -> Unit
-pub fn KeyEvent::set_utf8(Self, Bytes) -> Unit
+pub fn KeyEvent::new(key? : Key, action? : KeyAction, mods? : KeyMods, consumed_mods? : KeyMods, composing? : Bool, utf8? : Bytes, unshifted_codepoint? : UInt32) -> Self
 pub fn KeyEvent::unshifted_codepoint(Self) -> UInt32
 pub fn KeyEvent::utf8(Self) -> Bytes
 
@@ -267,7 +260,7 @@ pub fn KeyMods::caps_lock(Self) -> Bool
 pub fn KeyMods::ctrl(Self) -> Bool
 pub fn KeyMods::ctrl_side(Self) -> KeyModSide
 pub fn KeyMods::empty(Self) -> Bool
-pub fn KeyMods::new() -> Self
+pub fn KeyMods::new(shift? : Bool, ctrl? : Bool, alt? : Bool, super_? : Bool, caps_lock? : Bool, num_lock? : Bool, shift_side? : KeyModSide, ctrl_side? : KeyModSide, alt_side? : KeyModSide, super_side? : KeyModSide) -> Self
 pub fn KeyMods::num_lock(Self) -> Bool
 pub fn KeyMods::shift(Self) -> Bool
 pub fn KeyMods::shift_side(Self) -> KeyModSide
@@ -360,14 +353,9 @@ pub(all) enum MouseFormat {
 type MouseInputEvent
 pub fn MouseInputEvent::action(Self) -> MouseAction
 pub fn MouseInputEvent::button(Self) -> MouseButton?
-pub fn MouseInputEvent::clear_button(Self) -> Unit
 pub fn MouseInputEvent::mods(Self) -> KeyMods
-pub fn MouseInputEvent::new() -> Self
+pub fn MouseInputEvent::new(action? : MouseAction, button? : MouseButton, mods? : KeyMods, position? : MousePosition) -> Self
 pub fn MouseInputEvent::position(Self) -> MousePosition
-pub fn MouseInputEvent::set_action(Self, MouseAction) -> Unit
-pub fn MouseInputEvent::set_button(Self, MouseButton) -> Unit
-pub fn MouseInputEvent::set_mods(Self, KeyMods) -> Unit
-pub fn MouseInputEvent::set_position(Self, MousePosition) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub(all) struct MousePosition {

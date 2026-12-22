@@ -11,15 +11,12 @@ fn make_mouse_event(
   y : Float,
   mods~ : @input.KeyMods = @input.KeyMods::new(),
 ) -> @input.MouseInputEvent {
-  let event = @input.MouseInputEvent::new()
-  event.set_action(action)
-  match button {
-    Some(value) => event.set_button(value)
-    None => event.clear_button()
-  }
-  event.set_mods(mods)
-  event.set_position(@input.MousePosition::new(x, y))
-  event
+  @input.MouseInputEvent::new(
+    action~,
+    button?,
+    mods~,
+    position=@input.MousePosition::new(x, y),
+  )
 }
 
 ///|

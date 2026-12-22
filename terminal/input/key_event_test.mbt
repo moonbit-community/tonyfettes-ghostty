@@ -118,33 +118,63 @@ test "key/codepoint covers printable and non-printable keys" {
 }
 
 ///|
-test "key event/defaults and setters roundtrip" {
-  let event = @input.KeyEvent::new()
-  guard event.action() == Press else {
+test "key mods/constructor labels match builder helpers" {
+  let constructed = @input.KeyMods::new(
+    shift=true,
+    ctrl=true,
+    alt=true,
+    super_=true,
+    caps_lock=true,
+    num_lock=true,
+    shift_side=Right,
+    ctrl_side=Right,
+    alt_side=Right,
+    super_side=Right,
+  )
+  let chained = @input.KeyMods::new()
+    .with_shift(true)
+    .with_ctrl(true)
+    .with_alt(true)
+    .with_super_(true)
+    .with_caps_lock(true)
+    .with_num_lock(true)
+    .with_shift_side(Right)
+    .with_ctrl_side(Right)
+    .with_alt_side(Right)
+    .with_super_side(Right)
+  assert_eq(constructed, chained)
+}
+
+///|
+test "key event/defaults and constructor roundtrip" {
+  let defaults = @input.KeyEvent::new()
+  guard defaults.action() == Press else {
     fail("new key events should default to press")
   }
-  guard event.key() == Unidentified else {
+  guard defaults.key() == Unidentified else {
     fail("new key events should default to unidentified")
   }
-  guard event.mods() == @input.KeyMods::new() else {
+  guard defaults.mods() == @input.KeyMods::new() else {
     fail("new key events should start with empty modifiers")
   }
-  guard event.consumed_mods() == @input.KeyMods::new() else {
+  guard defaults.consumed_mods() == @input.KeyMods::new() else {
     fail("new key events should start with empty consumed modifiers")
   }
-  guard !event.composing() else { fail("new key events should not compose") }
-  assert_eq(event.utf8(), b"")
-  assert_eq(event.unshifted_codepoint(), 0U)
+  guard !defaults.composing() else { fail("new key events should not compose") }
+  assert_eq(defaults.utf8(), b"")
+  assert_eq(defaults.unshifted_codepoint(), 0U)
 
-  let mods = @input.KeyMods::new().with_alt(true).with_super_(true)
-  let consumed = @input.KeyMods::new().with_alt(true)
-  event.set_action(Repeat)
-  event.set_key(KeyZ)
-  event.set_mods(mods)
-  event.set_consumed_mods(consumed)
-  event.set_composing(true)
-  event.set_utf8(b"test")
-  event.set_unshifted_codepoint(b'z'.to_uint())
+  let mods = @input.KeyMods::new(alt=true, super_=true)
+  let consumed = @input.KeyMods::new(alt=true)
+  let event = @input.KeyEvent::new(
+    action=Repeat,
+    key=KeyZ,
+    mods~,
+    consumed_mods=consumed,
+    composing=true,
+    utf8=b"test",
+    unshifted_codepoint=b'z'.to_uint(),
+  )
 
   guard event.action() == Repeat else { fail("expected repeat action") }
   guard event.key() == KeyZ else { fail("expected key z") }
@@ -159,17 +189,16 @@ test "key event/defaults and setters roundtrip" {
 
 ///|
 test "key event/effective mods only remove consumed text modifiers" {
-  let event = @input.KeyEvent::new()
-  let mods = @input.KeyMods::new().with_shift(true).with_ctrl(true)
-  event.set_mods(mods)
-  event.set_consumed_mods(@input.KeyMods::new().with_shift(true))
+  let mods = @input.KeyMods::new(shift=true, ctrl=true)
+  let consumed = @input.KeyMods::new(shift=true)
+  let without_text = @input.KeyEvent::new(mods~, consumed_mods=consumed)
 
-  guard event.effective_mods() == mods else {
+  guard without_text.effective_mods() == mods else {
     fail("empty utf8 should preserve the original modifier set")
   }
 
-  event.set_utf8(b"A")
-  let effective = event.effective_mods()
+  let with_text = @input.KeyEvent::new(mods~, consumed_mods=consumed, utf8=b"A")
+  let effective = with_text.effective_mods()
   guard !effective.shift() else {
     fail("expected consumed shift to be removed once utf8 text exists")
   }
