@@ -20,7 +20,6 @@ test "selection/preserves endpoints and rectangle flag" {
     fail("expected selection rectangle flag to be preserved")
   }
   terminal.untrack_selection(selection)
-  terminal.deinit()
 }
 
 ///|
@@ -33,8 +32,6 @@ test "selection/untrack invalidates public pin handle" {
   guard terminal.point_from_pin(pin, Active) == None else {
     fail("expected untracked pin handle to stop resolving")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -75,7 +72,6 @@ test "selection/pin handles keep their screen owner across alt screen" {
   }
 
   terminal.untrack_selection(alternate)
-  terminal.deinit()
 }
 
 ///|
@@ -92,7 +88,6 @@ test "selection/supports non-rectangular selections" {
     fail("expected line selection to remain non-rectangular")
   }
   terminal.untrack_selection(selection)
-  terminal.deinit()
 }
 
 ///|
@@ -109,5 +104,4 @@ test "selection/rejects points outside the page list" {
   }) else {
     fail("expected out-of-range selection point to be rejected")
   }
-  terminal.deinit()
 }

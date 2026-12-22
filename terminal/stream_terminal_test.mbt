@@ -49,8 +49,6 @@ test "stream terminal/applies bytes across split escape writes" {
     expect_terminal_cell(terminal, 0, 9).codepoint() == b'd'.to_uint() else {
     fail("expected split escape sequence to preserve parser state")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -91,8 +89,6 @@ test "stream terminal/returns query replies and host effects" {
     WritePty(b"ghostty"),
   ])
   assert_eq(terminal.take_effects(), [])
-
-  terminal.deinit()
 }
 
 ///|
@@ -117,8 +113,6 @@ test "stream terminal/uses default fallbacks and palette dirtiness" {
   guard !terminal.palette_dirty() else {
     fail("expected public palette dirty clear")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -134,8 +128,6 @@ test "stream terminal/default secondary and tertiary device attributes" {
     WritePty(b"\x1B[>1;0;0c"),
     WritePty(b"\x1BP!|00000000\x1B\\"),
   ])
-
-  terminal.deinit()
 }
 
 ///|
@@ -157,8 +149,6 @@ test "stream terminal/resize updates dimensions and reports size" {
     fail("expected resize to disable synchronized output")
   }
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B[48;40;100;720;900t")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -187,8 +177,6 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   guard terminal.width_px() == 0xFFFFFFFF && terminal.height_px() == 0xFFFFFFFF else {
     fail("expected saturated pixel dimensions")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -219,8 +207,6 @@ test "stream terminal/scrollback viewport tracks active screen rows" {
 
   terminal.scroll_viewport_delta(-2)
   expect_row_text(terminal, 0, b"hello")
-
-  terminal.deinit()
 }
 
 ///|
@@ -232,8 +218,6 @@ test "stream terminal/semantic_prompt_row_range returns None without OSC 133" {
     terminal.semantic_prompt_row_range(1) == None else {
     fail("expected None when no OSC 133 seen")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -267,8 +251,6 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
     terminal.screen_cell_grapheme_codepoints_snapshot(0, 1) == [] else {
     fail("expected adjacent plain cell to have no grapheme extras")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -300,8 +282,6 @@ test "stream terminal/semantic_prompt_row_range covers prompt and output zones" 
   guard terminal.semantic_prompt_row_range(3) == Some((3, 3)) else {
     fail("expected second prompt row to map to its own zone")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -328,8 +308,6 @@ test "stream terminal/mode 2027 still combines zero-width codepoints" {
     terminal.screen_cell_grapheme_codepoints_snapshot(0, 1) == [0x301U] else {
     fail("expected combining codepoint appended when mode 2027 is off")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -356,8 +334,6 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   guard terminal.semantic_prompt_row_range(2) == Some((2, 2)) else {
     fail("expected output row to be its own zone")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -391,8 +367,6 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
   guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
     fail("expected primary semantic zone to survive the alt-screen round trip")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -420,8 +394,6 @@ test "stream terminal/clearing alternate screen resets its semantic state" {
     terminal.semantic_prompt_row_range(4) == None else {
     fail("expected cleared alternate screen to carry no semantic zone")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -440,8 +412,6 @@ test "stream terminal/copied default cell is not reported as styled" {
   guard !plain.has_styling() && bold.has_styling() else {
     fail("expected copied default cell unstyled and bold cell styled")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -463,8 +433,6 @@ test "stream terminal/grapheme_codepoints visible through row iterator" {
     cells.cell_grapheme_codepoints() == [0x303U] else {
     fail("expected grapheme codepoints accessible through render row iterator")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -488,8 +456,6 @@ test "stream terminal/emoji skin-tone modifier combines onto base emoji" {
   guard expect_terminal_cell(terminal, 0, 2).codepoint() == b'X'.to_uint() else {
     fail("expected the skin-tone modifier not to occupy its own cell")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -510,6 +476,4 @@ test "stream terminal/emoji variation selector does not widen a narrow base" {
   guard expect_terminal_cell(terminal, 0, 1).codepoint() == b'X'.to_uint() else {
     fail("expected X adjacent to the narrow base")
   }
-
-  terminal.deinit()
 }

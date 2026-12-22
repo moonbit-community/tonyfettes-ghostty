@@ -53,8 +53,6 @@ test "stream terminal query/exposes cursor and scrollbar state" {
     alternate.len() == 2U else {
     fail("expected zero-scrollback alternate-screen scrollbar snapshot")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -85,8 +83,6 @@ test "stream terminal query/exposes visibility mouse and kitty keyboard state" {
   guard terminal.kitty_keyboard_flags().0 == 3 else {
     fail("expected kitty keyboard flag query")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -139,8 +135,6 @@ test "stream terminal query/exposes current and default colors" {
   expect_rgb(terminal.foreground_color(), None)
   expect_rgb(terminal.background_color(), None)
   expect_rgb(terminal.cursor_color(), None)
-
-  terminal.deinit()
 }
 
 ///|
@@ -181,6 +175,4 @@ test "stream terminal query/exposes current and default palette snapshots" {
   guard terminal.default_palette()[0] == @color.default_palette()[0] else {
     fail("expected builtin default palette after reset")
   }
-
-  terminal.deinit()
 }

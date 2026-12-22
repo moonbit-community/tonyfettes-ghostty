@@ -1,4 +1,27 @@
 ///|
+fn GhosttyTerminal::plain_viewport(self : GhosttyTerminal) -> String {
+  let out = Buffer()
+  let rows = self.rows()
+  let cols = self.cols()
+  for row in 0..<rows {
+    if row > 0 {
+      out.write_byte(b'\n')
+    }
+    for col in 0..<cols {
+      let cell = self.terminal.screen_cell_snapshot(
+        row.to_uint16(),
+        col.to_uint16(),
+      )
+      match cell {
+        Some(cell) => out.write_string_utf8(self.cell_text(row, col, cell))
+        None => out.write_byte(b' ')
+      }
+    }
+  }
+  @utf8.decode_lossy(out.contents())
+}
+
+///|
 test "ghostty terminal adapter writes output into viewport" {
   let terminal = GhosttyTerminal::new(cols=12, rows=3)
   terminal.write_text("hello")
@@ -6,7 +29,6 @@ test "ghostty terminal adapter writes output into viewport" {
   guard plain.has_prefix("hello") else {
     fail("expected written output in viewport")
   }
-  terminal.deinit()
 }
 
 ///|
@@ -24,7 +46,6 @@ test "ghostty terminal adapter resizes and resets" {
   guard terminal.plain_viewport().has_prefix("   ") else {
     fail("expected reset blank viewport")
   }
-  terminal.deinit()
 }
 
 ///|
@@ -42,7 +63,6 @@ test "ghostty terminal adapter captures title bell and pty replies" {
   }
   assert_eq(terminal.cursor_x(), 0)
   assert_eq(terminal.cursor_y(), 0)
-  terminal.deinit()
 }
 
 ///|
@@ -54,7 +74,6 @@ test "ghostty terminal adapter renders styled html" {
   guard html.contains("text-decoration-line") else {
     fail("expected underline style")
   }
-  terminal.deinit()
 }
 
 ///|
@@ -73,7 +92,6 @@ test "ghostty terminal adapter renders hyperlinks and fallback cells" {
   guard fallback.contains("terminal-cell") else {
     fail("expected fallback cell")
   }
-  terminal.deinit()
 }
 
 ///|
@@ -128,7 +146,6 @@ test "ghostty terminal adapter direct cell style branches" {
   ignore(terminal.cell_text(0, 0, grapheme))
   ignore(terminal.cell_text(999, 999, grapheme))
   assert_eq(codepoints_to_string([0U, b'A'.to_uint()]), " A")
-  terminal.deinit()
 }
 
 ///|

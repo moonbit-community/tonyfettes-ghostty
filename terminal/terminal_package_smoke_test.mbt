@@ -91,8 +91,6 @@ test "terminal package smoke/terminal render formatter and graphics surface" {
   guard empty_placements else {
     fail("expected kitty graphics package smoke defaults")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -128,6 +126,4 @@ test "terminal package smoke/input helpers and encoders" {
     mouse_bytes == b"\x1B[<0;1;1M" else {
     fail("expected mouse encoder package smoke path")
   }
-
-  terminal.deinit()
 }

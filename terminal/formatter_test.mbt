@@ -53,8 +53,6 @@ test "formatter/plain formats content and reflects terminal changes" {
   guard formatter.format() == b"Hello\nWorld" else {
     fail("expected formatter to observe later terminal writes")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -67,8 +65,6 @@ test "formatter/plain preserves combining marks" {
   guard formatter.format() == @utf8.encode("e\u{0301}\u{0300}X") else {
     fail("expected formatter to emit base codepoint and all combining marks")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -82,8 +78,6 @@ test "formatter/plain keeps space-based grapheme out of blank trimming" {
   guard formatter.format() == @utf8.encode(" \u{0301}X") else {
     fail("expected space+combining-mark grapheme to survive blank trimming")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -96,8 +90,6 @@ test "formatter/plain owned bytes keep exact formatted length" {
   guard output == b"Hello" && output.length() == 5 else {
     fail("expected owned formatter output to preserve exact size")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -124,8 +116,6 @@ test "formatter/plain selection restricts output" {
   guard formatter.format() == b"World" else {
     fail("expected formatter selection to stay inclusive")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -156,7 +146,6 @@ test "formatter/plain tracked selection follows active row into scrollback" {
   }
 
   terminal.untrack_selection(selection)
-  terminal.deinit()
 }
 
 ///|
@@ -196,8 +185,6 @@ test "formatter/plain styles constructor stays text-only and blank selection is 
   guard stale_formatter.format() == b"" else {
     fail("expected blank active-screen selection to format as empty")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -224,8 +211,6 @@ test "formatter/plain stale pin selection formats empty" {
   guard formatter.format() == b"" else {
     fail("expected stale pin selection to format as empty")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -273,8 +258,6 @@ test "formatter/plain orders reversed and rectangle selections" {
   guard rectangle.format() == b"bc\nxy" else {
     fail("expected rectangle selection to normalize both axes")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -284,7 +267,6 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   guard plain_formatter(spaced).format() == b"a b" else {
     fail("expected interior spaces to stay preserved")
   }
-  spaced.deinit()
 
   let wide_tail = @terminal.StreamTerminal::new()
   wide_tail.resize(2, 2, 0U, 0U)
@@ -308,7 +290,6 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   guard tail_formatter.format() == @utf8.encode("你") else {
     fail("expected wide-tail selection to include the full codepoint")
   }
-  wide_tail.deinit()
 
   let wide_head = @terminal.StreamTerminal::new()
   wide_head.resize(1, 2, 0U, 0U)
@@ -332,7 +313,6 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   guard head_formatter.format() == b"" else {
     fail("expected spacer-head selection to stay empty")
   }
-  wide_head.deinit()
 }
 
 ///|
@@ -375,8 +355,6 @@ test "formatter/vt emits terminal and screen extras" {
     bytes_contains(output, b"A") else {
     fail("expected vt formatter extras to preserve current terminal state")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -425,9 +403,6 @@ test "formatter/vt emits style transitions background cells and implicit screen 
     bytes_contains(html_output, b"X") else {
     fail("expected html formatter to preserve background-only cells")
   }
-
-  background.deinit()
-  terminal.deinit()
 }
 
 ///|
@@ -460,8 +435,6 @@ test "formatter/vt emits implicit hyperlink and alternate charset invocations" {
       "expected vt formatter to preserve implicit hyperlink and charset state",
     )
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -492,6 +465,4 @@ test "formatter/html escapes text styles and hyperlinks" {
     bytes_contains(output, b"&#233;") else {
     fail("expected html formatter to escape text and hyperlink attributes")
   }
-
-  terminal.deinit()
 }

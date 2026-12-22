@@ -61,8 +61,6 @@ test "render row iterator/update tracks partial dirty rows" {
   guard rows.next() && rows.y() == Some(1) && rows.dirty() == Some(false) else {
     fail("expected second row to remain clean")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -121,8 +119,6 @@ test "render row cells/select and next resolve style and content colors" {
   guard !cells.next() else {
     fail("expected row-cell iteration to stop at row end")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -153,8 +149,6 @@ test "render row cells/resolve direct rgb colors" {
     cells.background_color() == Some(@color.RGB::new(4, 5, 6)) else {
     fail("expected background-rgb content resolution")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -180,8 +174,6 @@ test "render state/viewport movement without cursor change still forces full" {
   guard state.cursor_viewport() == None && state.dirty() == Full else {
     fail("expected viewport-origin change to require full redraw")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -211,6 +203,4 @@ test "render row iterator/resolves a cell hyperlink from the snapshot alone" {
   guard !cells.cell().unwrap().has_hyperlink() && cells.cell_hyperlink() == None else {
     fail("expected an unlinked cell to resolve to no hyperlink")
   }
-
-  terminal.deinit()
 }

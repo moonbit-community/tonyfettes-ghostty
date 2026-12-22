@@ -37,7 +37,6 @@ test "scrollback/lines scroll into history in order" {
   assert_eq(view_cp0(term, 0), b'A'.to_uint())
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
   assert_eq(view_cp0(term, 2), b'C'.to_uint())
-  term.deinit()
 }
 
 ///|
@@ -56,7 +55,6 @@ test "scrollback/active screen edits do not corrupt history" {
   term.scroll_viewport_bottom()
   assert_eq(view_cp0(term, 0), b'1'.to_uint())
   assert_eq(view_cp0(term, 2), b'3'.to_uint())
-  term.deinit()
 }
 
 ///|
@@ -80,7 +78,6 @@ test "scrollback/multi-line scroll up preserves order and clears tail" {
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
   assert_eq(view_cp0(term, 2), b'C'.to_uint())
   assert_eq(view_cp0(term, 3), b'D'.to_uint())
-  term.deinit()
 }
 
 ///|
@@ -90,7 +87,6 @@ test "scrollback/alternate screen accumulates no history" {
   term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF")
   // The alternate screen has no scrollback; scrolling there must not grow it.
   assert_eq(term.scrollback_rows(), 0U)
-  term.deinit()
 }
 
 ///|
@@ -107,7 +103,6 @@ test "scrollback/wide character survives scroll into history" {
   guard term.screen_cell_snapshot(0, 1).unwrap().wide() == SpacerTail else {
     fail("expected spacer tail after wide cell in scrollback")
   }
-  term.deinit()
 }
 
 ///|
@@ -129,7 +124,6 @@ test "scrollback/trailing spacer head survives scroll into history" {
   guard term.screen_cell_snapshot(0, 1).unwrap().wide() == SpacerHead else {
     fail("trailing SpacerHead was cleared in the captured scrollback row")
   }
-  term.deinit()
 }
 
 ///|
@@ -146,7 +140,6 @@ test "scrollback/reflow on resize preserves history content" {
   assert_eq(view_cp0(term, 2), b'C'.to_uint())
   term.scroll_viewport_bottom()
   assert_eq(view_cp0(term, 2), b'E'.to_uint())
-  term.deinit()
 }
 
 ///|
@@ -170,7 +163,6 @@ test "scrollback/wrapped origin survives row resize then column reflow" {
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
   assert_eq(view_cp0(term, 2), b'C'.to_uint())
   assert_eq(view_cp0(term, 3), b'D'.to_uint())
-  term.deinit()
 }
 
 ///|
@@ -192,5 +184,4 @@ test "scrollback/primary and alternate keep independent wrapped origins" {
   assert_eq(view_cp0(term, 1), b'Z'.to_uint())
   assert_eq(view_cp0(term, 2), b'W'.to_uint())
   term.next_slice(b"\x1b[?47l")
-  term.deinit()
 }

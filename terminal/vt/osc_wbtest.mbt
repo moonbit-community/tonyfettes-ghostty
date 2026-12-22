@@ -2006,22 +2006,22 @@ test "osc/color palette set parses rgb payload" {
 }
 
 ///|
-test "osc/parser deinit resets state and start has no command" {
+test "osc/parser reset restores start state and start has no command" {
   let parser = OscParser::new()
   guard parser.end(Some(0x07)) == None else {
     fail("expected empty parser to produce no command")
   }
 
   feed_bytes(parser, b"0;stale")
-  parser.deinit()
+  parser.reset()
   guard parser.end(Some(0x07)) == None else {
-    fail("expected deinit to restore start state")
+    fail("expected reset to restore start state")
   }
 
   feed_bytes(parser, b"2;fresh")
   guard parser.end(Some(0x07)) is Some(ChangeWindowTitle(title)) &&
     title == "fresh" else {
-    fail("expected parser to be reusable after deinit")
+    fail("expected parser to be reusable after reset")
   }
 }
 

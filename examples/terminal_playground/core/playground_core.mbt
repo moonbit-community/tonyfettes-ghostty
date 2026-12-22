@@ -71,11 +71,6 @@ fn PlaygroundSession::new() -> PlaygroundSession {
 }
 
 ///|
-fn PlaygroundSession::deinit(self : PlaygroundSession) -> Unit {
-  self.terminal.deinit()
-}
-
-///|
 fn PlaygroundSession::full_reset(self : PlaygroundSession) -> Unit {
   self.terminal.reset()
   self.log.clear()
@@ -106,10 +101,7 @@ pub fn playground_free(handle : Int32) -> Unit {
   match session_index(handle) {
     Some(index) =>
       match sessions.get(index) {
-        Some(Some(session)) => {
-          session.deinit()
-          sessions[index] = None
-        }
+        Some(Some(_)) => sessions[index] = None
         _ => ()
       }
     None => ()

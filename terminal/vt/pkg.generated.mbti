@@ -666,14 +666,12 @@ pub(all) enum MouseShape {
 pub fn MouseShape::from_string(String) -> Self?
 
 type OscParser
-pub fn OscParser::deinit(Self) -> Unit
 pub fn OscParser::end(Self, Byte?) -> Command?
 pub fn OscParser::new() -> Self
 pub fn OscParser::next(Self, Byte) -> Unit
 pub fn OscParser::reset(Self) -> Unit
 
 type Parser
-pub fn Parser::deinit(Self) -> Unit
 pub fn Parser::enter_escape(Self) -> Unit
 pub fn Parser::is_ground(Self) -> Bool
 pub fn Parser::new() -> Self
@@ -912,7 +910,6 @@ pub(all) enum StatusLineType {
 pub fn StatusLineType::code(Self) -> UInt16
 
 type Stream[H]
-pub fn[H : StreamHandler] Stream::deinit(Self[H]) -> Unit
 pub fn[H] Stream::handler(Self[H]) -> H
 pub fn[H] Stream::new(H) -> Self[H]
 pub fn[H : StreamHandler] Stream::next(Self[H], Byte) -> Unit
@@ -1057,5 +1054,4 @@ pub(open) trait StreamHandler {
   fn vt(Self, StreamAction) -> Unit
   fn print(Self, UInt32) -> Unit
   fn set_attribute(Self, SgrAttribute) -> Unit = _
-  fn deinit(Self) -> Unit
 }

@@ -36,21 +36,6 @@ test "parser/ground print and execute smoke" {
 }
 
 ///|
-test "parser/deinit delegates to embedded osc parser" {
-  let parser = Parser::new()
-  for byte in b"\x1b]0;abc" {
-    ignore(parser.next(byte))
-  }
-  parser.deinit()
-
-  let actions = parser.next(0x07)
-  expect_action_none(
-    actions.exit(),
-    "expected parser deinit to reset embedded osc parser",
-  )
-}
-
-///|
 test "parser/esc dispatch with intermediate" {
   let parser = Parser::new()
   expect_no_actions(parser.next(0x1B))

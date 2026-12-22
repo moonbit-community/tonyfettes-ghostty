@@ -229,7 +229,6 @@ pub fn StreamTerminal::default_background_color(Self) -> @color.RGB?
 pub fn StreamTerminal::default_cursor_color(Self) -> @color.RGB?
 pub fn StreamTerminal::default_foreground_color(Self) -> @color.RGB?
 pub fn StreamTerminal::default_palette(Self) -> Array[@color.RGB]
-pub fn StreamTerminal::deinit(Self) -> Unit
 pub fn StreamTerminal::foreground_color(Self) -> @color.RGB?
 pub fn StreamTerminal::height_px(Self) -> UInt32
 pub fn StreamTerminal::kitty_graphics(Self) -> KittyGraphics

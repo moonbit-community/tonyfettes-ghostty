@@ -187,7 +187,6 @@ pub(open) trait StreamHandler {
   /// one StreamSetAttribute event to vt; overrides replace that delivery.
   /// Unknown attributes own their parameter snapshots and may be retained.
   fn set_attribute(Self, SgrAttribute) -> Unit = _
-  fn deinit(Self) -> Unit
 }
 
 ///|
@@ -234,12 +233,6 @@ pub fn[H] Stream::new(handler : H) -> Stream[H] {
 /// bridge reaching its `StreamTerminalBridgeState`) read it back through here.
 pub fn[H] Stream::handler(self : Stream[H]) -> H {
   self.handler
-}
-
-///|
-pub fn[H : StreamHandler] Stream::deinit(self : Stream[H]) -> Unit {
-  self.parser.deinit()
-  H::deinit(self.handler)
 }
 
 ///|

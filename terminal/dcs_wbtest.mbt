@@ -57,11 +57,6 @@ fn DcsHandler::set_max_bytes(self : DcsHandler, value : Int32) -> Unit {
 }
 
 ///|
-fn DcsHandler::deinit(self : DcsHandler) -> Unit {
-  self.discard()
-}
-
-///|
 fn DcsHandler::hook(self : DcsHandler, dcs : @vt.Dcs) -> DcsCommand? {
   guard self.state == Inactive else {
     abort("DCS hook requires inactive state")
@@ -376,9 +371,9 @@ test "dcs/xtgettcap respects max bytes" {
 ///|
 test "dcs/private helper and deferred branches" {
   let handler = DcsHandler::new()
-  handler.deinit()
+  handler.discard()
   guard handler.state == Inactive else {
-    fail("expected deinit to discard state")
+    fail("expected discard to keep inactive state")
   }
 
   guard handler.put(b'A') == None else {

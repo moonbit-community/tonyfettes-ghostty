@@ -61,7 +61,6 @@ test "player helpers handle themes timing and resize parsing" {
   }
   let terminal = GhosttyTerminal::new(cols=2, rows=1)
   apply_event(terminal, { delay_ms: 0, kind: Unknown("z"), data: "", })
-  terminal.deinit()
   assert_eq(format_time(1234), "1.2s")
 }
 
@@ -99,9 +98,6 @@ test "player can load casts jump through timeline and apply metadata events" {
   })
   guard !bad.player.playing else { fail("expected failed load to stop") }
   guard bad.player.last_error is Some(_) else { fail("expected parse error") }
-
-  loaded.terminal.deinit()
-  model.terminal.deinit()
 }
 
 ///|
@@ -207,8 +203,6 @@ test "player update handles playback control and status branches" {
   guard !no_event.player.playing else { fail("expected completion") }
 
   ignore(subscriptions(dispatch, no_event))
-
-  no_event.terminal.deinit()
 }
 
 ///|
@@ -251,7 +245,6 @@ test "player view renders controls metadata and errors" {
   ignore(theme_button(dispatch, Light))
   ignore(speed_button(dispatch, 4))
   ignore(error_view({ ..empty, last_error: None, }))
-  model.terminal.deinit()
 }
 
 ///|

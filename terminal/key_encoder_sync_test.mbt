@@ -23,5 +23,4 @@ test "key encoder/sync_key_encoder follows upstream terminal-derived defaults" {
     encoder.backarrow_key_mode() else {
     fail("expected sync_key_encoder to reset and copy the upstream option set")
   }
-  terminal.deinit()
 }

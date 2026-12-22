@@ -219,11 +219,6 @@ impl @vt.StreamHandler for BridgeStreamRecorder with fn print(self, codepoint) {
 }
 
 ///|
-impl @vt.StreamHandler for BridgeStreamRecorder with fn deinit(_self) {
-  ()
-}
-
-///|
 fn ascii_string(byte : Byte, count : Int32) -> String {
   let out = StringBuilder(capacity=count)
   let ch = byte.to_int().unsafe_to_char()
@@ -239,7 +234,6 @@ fn apply_stream_bytes(state : StreamTerminalBridgeState, bytes : Bytes) -> Bool 
   let recorder : BridgeStreamRecorder = { actions, }
   let stream = @vt.Stream::new(recorder)
   stream.next_slice(bytes)
-  stream.deinit()
   for action in actions {
     if !state.apply(action) {
       return false

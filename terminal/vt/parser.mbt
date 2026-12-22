@@ -125,11 +125,6 @@ pub fn Parser::new() -> Parser {
 }
 
 ///|
-pub fn Parser::deinit(self : Parser) -> Unit {
-  self.osc_parser.deinit()
-}
-
-///|
 /// Whether the parser is at the ground state. Read-only boundary accessor so
 /// the stream layer can drive its ground-state fast path without access to the
 /// private parser-state machine.

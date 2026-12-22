@@ -17,17 +17,11 @@ impl @vt.StreamHandler for ScreenSemanticPromptRecorder with fn print(
 }
 
 ///|
-impl @vt.StreamHandler for ScreenSemanticPromptRecorder with fn deinit(_self) {
-  ()
-}
-
-///|
 fn expect_screen_semantic_prompt(bytes : Bytes) -> @vt.SemanticPrompt raise {
   let actions : Array[@vt.StreamAction] = []
   let recorder : ScreenSemanticPromptRecorder = { actions, }
   let stream = @vt.Stream::new(recorder)
   stream.next_slice(bytes)
-  stream.deinit()
 
   guard actions.length() == 1 else {
     fail("expected exactly one semantic prompt action")

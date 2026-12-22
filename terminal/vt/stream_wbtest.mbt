@@ -14,11 +14,6 @@ impl StreamHandler for WhiteboxRecorder with fn print(self, codepoint) {
 }
 
 ///|
-impl StreamHandler for WhiteboxRecorder with fn deinit(_self) {
-  ()
-}
-
-///|
 fn new_whitebox_stream() -> (Stream[WhiteboxRecorder], Array[StreamAction]) {
   let actions : Array[StreamAction] = []
   let recorder : WhiteboxRecorder = { actions, }
