@@ -566,6 +566,7 @@ fn StreamTerminalBridgeState::default_palette(
 ///|
 fn StreamTerminalBridgeState::reset(self : StreamTerminalBridgeState) -> Unit {
   self.full_reset()
+  self.pending_effects = None
 }
 
 ///|
@@ -660,7 +661,7 @@ fn StreamTerminalBridgeState::resize(
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> Array[Effect] raise ResizeError {
+) -> Unit raise ResizeError {
   if columns == 0 || rows == 0 {
     raise InvalidDimensions(columns~, rows~)
   }
@@ -674,16 +675,12 @@ fn StreamTerminalBridgeState::resize(
   self.height_px = saturated_dimension(rows, cell_height_px)
   self.modes = self.modes.set(SynchronizedOutput, false)
   if self.modes.get(InBandSizeReports) {
-    [
-      Write(
-        @vt.encode(
-          Mode2048,
-          @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
-        ),
+    self.write_pty(
+      @vt.encode(
+        Mode2048,
+        @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
       ),
-    ]
-  } else {
-    []
+    )
   }
 }
 

@@ -62,8 +62,8 @@ Minimal usage:
 ///|
 fn render_plain(input : Bytes) -> String raise @terminal.ResizeError {
   let terminal = @terminal.StreamTerminal::new()
-  ignore(terminal.resize(80, 24, 8U, 16U))
-  ignore(terminal.next_slice(input))
+  terminal.resize(80, 24, 8U, 16U)
+  terminal.next_slice(input)
   let formatter = @terminal.Formatter::new_terminal(
     terminal,
     @terminal.FormatterOptions::new(

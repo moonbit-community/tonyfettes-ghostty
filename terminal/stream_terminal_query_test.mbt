@@ -21,14 +21,14 @@ test "stream terminal query/exposes cursor and scrollbar state" {
     fail("expected default scrollbar snapshot")
   }
 
-  ignore(terminal.resize(4, 2, 0U, 0U))
-  ignore(terminal.next_slice(b"abcd"))
+  terminal.resize(4, 2, 0U, 0U)
+  terminal.next_slice(b"abcd")
   guard terminal.cursor_pending_wrap() else {
     fail("expected pending wrap query after right-edge write")
   }
 
-  ignore(terminal.resize(5, 2, 0U, 0U))
-  ignore(terminal.next_slice(b"hello\x1BD\x1BD\x1BD"))
+  terminal.resize(5, 2, 0U, 0U)
+  terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   let bottom = terminal.scrollbar()
   guard bottom.total() == 5U && bottom.offset() == 3U && bottom.len() == 2U else {
@@ -81,7 +81,7 @@ test "stream terminal query/exposes visibility mouse and kitty keyboard state" {
     fail("expected mouse tracking aggregate clear")
   }
 
-  ignore(terminal.next_slice(b"\x1B[>3u"))
+  terminal.next_slice(b"\x1B[>3u")
   guard terminal.kitty_keyboard_flags().0 == 3 else {
     fail("expected kitty keyboard flag query")
   }
@@ -118,10 +118,8 @@ test "stream terminal query/exposes current and default colors" {
   expect_rgb(terminal.default_background_color(), Some(default_bg))
   expect_rgb(terminal.default_cursor_color(), Some(default_cursor))
 
-  ignore(
-    terminal.next_slice(
-      b"\x1B]10;rgb:00/00/00\x07\x1B]11;rgb:01/02/03\x07\x1B]12;rgb:04/05/06\x07",
-    ),
+  terminal.next_slice(
+    b"\x1B]10;rgb:00/00/00\x07\x1B]11;rgb:01/02/03\x07\x1B]12;rgb:04/05/06\x07",
   )
   expect_rgb(terminal.foreground_color(), Some(@color.RGB::new(0, 0, 0)))
   expect_rgb(terminal.background_color(), Some(@color.RGB::new(1, 2, 3)))
@@ -137,7 +135,7 @@ test "stream terminal query/exposes current and default colors" {
   expect_rgb(terminal.default_background_color(), None)
   expect_rgb(terminal.default_cursor_color(), None)
 
-  ignore(terminal.next_slice(b"\x1B]110;\x07\x1B]111;\x07\x1B]112;\x07"))
+  terminal.next_slice(b"\x1B]110;\x07\x1B]111;\x07\x1B]112;\x07")
   expect_rgb(terminal.foreground_color(), None)
   expect_rgb(terminal.background_color(), None)
   expect_rgb(terminal.cursor_color(), None)
@@ -164,7 +162,7 @@ test "stream terminal query/exposes current and default palette snapshots" {
     fail("expected default palette snapshot")
   }
 
-  ignore(terminal.next_slice(b"\x1B]4;0;rgb:ff/ff/ff\x07"))
+  terminal.next_slice(b"\x1B]4;0;rgb:ff/ff/ff\x07")
   guard terminal.palette()[0] == @color.RGB::new(0xFF, 0xFF, 0xFF) &&
     terminal.default_palette()[0] == @color.RGB::new(0x12, 0x34, 0x56) else {
     fail("expected current palette override without losing defaults")

@@ -35,8 +35,9 @@ test "stream terminal/applies bytes across split escape writes" {
     fail("expected default public state")
   }
 
-  assert_eq(terminal.next_slice(b"Hello \x1B"), [])
-  assert_eq(terminal.next_slice(b"[1mBold\x1B[0m"), [])
+  terminal.next_slice(b"Hello \x1B")
+  terminal.next_slice(b"[1mBold\x1B[0m")
+  assert_eq(terminal.take_effects(), [])
 
   let row = terminal.screen_row_snapshot(0).unwrap()
   guard row.styled() && row.dirty() else {
@@ -65,17 +66,18 @@ test "stream terminal/returns query replies and host effects" {
     enquiry=b"ghostty",
     xtversion="ghostty 1.2.3",
   )
-  ignore(terminal.resize(80, 24, 9U, 18U))
+  terminal.resize(80, 24, 9U, 18U)
 
-  assert_eq(terminal.next(0x07), [RingBell])
-  let effects = terminal.next_slice(
+  terminal.next(0x07)
+  assert_eq(terminal.take_effects(), [RingBell])
+  terminal.next_slice(
     b"\x1B]2;Hello World\x1B\\\x1B[?7$p\x1B[c\x1B[>c\x1B[=c\x1B[14t\x1B[16t\x1B[18t\x1B[>q\x1B[?996n\x05",
   )
 
   guard terminal.title() == Some("Hello World") else {
     fail("expected title state")
   }
-  assert_eq(effects, [
+  assert_eq(terminal.take_effects(), [
     SetTitle("Hello World"),
     Write(b"\x1B[?7;1$y"),
     Write(b"\x1B[?64;22;52c"),
@@ -88,6 +90,7 @@ test "stream terminal/returns query replies and host effects" {
     Write(b"\x1B[?997;2n"),
     Write(b"ghostty"),
   ])
+  assert_eq(terminal.take_effects(), [])
 
   terminal.deinit()
 }
@@ -96,11 +99,11 @@ test "stream terminal/returns query replies and host effects" {
 test "stream terminal/uses default fallbacks and palette dirtiness" {
   let terminal = @terminal.StreamTerminal::new()
 
-  let effects = terminal.next_slice(
+  terminal.next_slice(
     b"\x1B[c\x1B[18t\x1B[?996n\x1B[>q\x05\x1B]21;5=rgb:01/02/03\x07A",
   )
 
-  assert_eq(effects, [
+  assert_eq(terminal.take_effects(), [
     Write(b"\x1B[?62;22c"),
     Write(b"\x1B[8;24;80t"),
     Write(b"\x1BP>|libghostty\x1B\\"),
@@ -124,9 +127,9 @@ test "stream terminal/default secondary and tertiary device attributes" {
 
   // No device_attributes config is set, so each query takes the cached default
   // reply branch: Primary (`c`), Secondary (`>c`), and Tertiary (`=c`).
-  let effects = terminal.next_slice(b"\x1B[c\x1B[>c\x1B[=c")
+  terminal.next_slice(b"\x1B[c\x1B[>c\x1B[=c")
 
-  assert_eq(effects, [
+  assert_eq(terminal.take_effects(), [
     Write(b"\x1B[?62;22c"),
     Write(b"\x1B[>1;0;0c"),
     Write(b"\x1BP!|00000000\x1B\\"),
@@ -142,7 +145,7 @@ test "stream terminal/resize updates dimensions and reports size" {
   terminal.mode_set(SynchronizedOutput, true)
   terminal.mode_set(InBandSizeReports, true)
 
-  let effects = terminal.resize(100, 40, 9U, 18U)
+  terminal.resize(100, 40, 9U, 18U)
   guard terminal.columns() == 100 &&
     terminal.rows() == 40 &&
     terminal.width_px() == 900U &&
@@ -153,7 +156,7 @@ test "stream terminal/resize updates dimensions and reports size" {
   guard !terminal.mode_get(SynchronizedOutput) else {
     fail("expected resize to disable synchronized output")
   }
-  assert_eq(effects, [Write(b"\x1B[48;40;100;720;900t")])
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[48;40;100;720;900t")])
 
   terminal.deinit()
 }
@@ -163,14 +166,14 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   let terminal = @terminal.StreamTerminal::new()
 
   let zero_cols_rejected = try {
-    ignore(terminal.resize(0, 24, 9U, 18U))
+    terminal.resize(0, 24, 9U, 18U)
     false
   } catch {
     InvalidDimensions(columns=0, rows=24) => true
     _ => false
   }
   let zero_rows_rejected = try {
-    ignore(terminal.resize(80, 0, 9U, 18U))
+    terminal.resize(80, 0, 9U, 18U)
     false
   } catch {
     InvalidDimensions(columns=80, rows=0) => true
@@ -179,7 +182,8 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   guard zero_cols_rejected && zero_rows_rejected else {
     fail("expected resize invalid-dimensions error")
   }
-  assert_eq(terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF), [])
+  terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF)
+  assert_eq(terminal.take_effects(), [])
   guard terminal.width_px() == 0xFFFFFFFF && terminal.height_px() == 0xFFFFFFFF else {
     fail("expected saturated pixel dimensions")
   }
@@ -191,8 +195,8 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
 test "stream terminal/scrollback viewport tracks active screen rows" {
   let terminal = @terminal.StreamTerminal::new()
 
-  ignore(terminal.resize(5, 2, 0U, 0U))
-  ignore(terminal.next_slice(b"hello\x1BD\x1BD\x1BD"))
+  terminal.resize(5, 2, 0U, 0U)
+  terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   guard terminal.active_screen() == Primary else {
     fail("expected primary screen by default")
@@ -238,7 +242,7 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
 
   // 'e' (U+0065) followed by combining acute accent (U+0301) → é
   // The accent (U+0301) is zero-width and should be combined onto 'e'.
-  ignore(terminal.next_slice(@utf8.encode("e\u{0301}")))
+  terminal.next_slice(@utf8.encode("e\u{0301}"))
   let cell = expect_terminal_cell(terminal, 0, 0)
   guard cell.codepoint() == 0x65U &&
     cell.has_grapheme() &&
@@ -249,7 +253,7 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
   }
 
   // Second combining codepoint appended to same base cell
-  ignore(terminal.next_slice(@utf8.encode("\u{0300}")))
+  terminal.next_slice(@utf8.encode("\u{0300}"))
   let cell2 = expect_terminal_cell(terminal, 0, 0)
   guard cell2.codepoint() == 0x65U &&
     terminal.screen_cell_grapheme_codepoints_snapshot(0, 0) == [0x301U, 0x300U] else {
@@ -257,7 +261,7 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
   }
 
   // A new printable character at the next column has no grapheme extras
-  ignore(terminal.next_slice(b"a"))
+  terminal.next_slice(b"a")
   let cell3 = expect_terminal_cell(terminal, 0, 1)
   guard !cell3.has_grapheme() &&
     terminal.screen_cell_grapheme_codepoints_snapshot(0, 1) == [] else {
@@ -271,19 +275,19 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
 test "stream terminal/semantic_prompt_row_range covers prompt and output zones" {
   let terminal = @terminal.StreamTerminal::new()
 
-  ignore(terminal.resize(80, 5, 0U, 0U))
+  terminal.resize(80, 5, 0U, 0U)
 
   // Row 0: prompt start.
-  ignore(terminal.next_slice(b"\x1B]133;A\x07prompt>"))
+  terminal.next_slice(b"\x1B]133;A\x07prompt>")
   // Switch to output mode (cursor.x != 0 so no row override), then \r\n
   // advances to row 1 with cursor_content=Output — apply_semantic_after_newline
   // returns early and row 1 keeps its initial None state.
-  ignore(terminal.next_slice(b"\x1B]133;C\x07\r\n"))
+  terminal.next_slice(b"\x1B]133;C\x07\r\n")
   // Rows 1 and 2: output, each \r\n keeps cursor_content=Output → rows stay None.
-  ignore(terminal.next_slice(b"output line 1\r\n"))
-  ignore(terminal.next_slice(b"output line 2\r\n"))
+  terminal.next_slice(b"output line 1\r\n")
+  terminal.next_slice(b"output line 2\r\n")
   // Row 3: second prompt.
-  ignore(terminal.next_slice(b"\x1B]133;A\x07$ "))
+  terminal.next_slice(b"\x1B]133;A\x07$ ")
 
   guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
     fail("expected prompt row to map to its own zone")
@@ -308,7 +312,7 @@ test "stream terminal/mode 2027 still combines zero-width codepoints" {
   // still attach to its base cell — upstream Ghostty appends it in the 2027
   // grapheme-segmentation path just as in the legacy path.
   terminal.mode_set(GraphemeCluster, true)
-  ignore(terminal.next_slice(@utf8.encode("e\u{0301}")))
+  terminal.next_slice(@utf8.encode("e\u{0301}"))
   let cell = expect_terminal_cell(terminal, 0, 0)
   guard cell.codepoint() == b'e'.to_uint() &&
     cell.has_grapheme() &&
@@ -318,7 +322,7 @@ test "stream terminal/mode 2027 still combines zero-width codepoints" {
 
   // Same behavior with mode 2027 disabled.
   terminal.mode_set(GraphemeCluster, false)
-  ignore(terminal.next_slice(@utf8.encode("e\u{0301}")))
+  terminal.next_slice(@utf8.encode("e\u{0301}"))
   let cell2 = expect_terminal_cell(terminal, 0, 1)
   guard cell2.has_grapheme() &&
     terminal.screen_cell_grapheme_codepoints_snapshot(0, 1) == [0x301U] else {
@@ -333,16 +337,16 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   let terminal = @terminal.StreamTerminal::new()
 
   // 3 rows: row 0 = Prompt, row 1 = PromptContinuation, row 2 = output (None).
-  ignore(terminal.resize(80, 3, 0U, 0U))
+  terminal.resize(80, 3, 0U, 0U)
 
   // Row 0: prompt start; \r\n with cursor_content=Prompt triggers
   // apply_semantic_after_newline → row 1 = PromptContinuation.
-  ignore(terminal.next_slice(b"\x1B]133;A\x07line1\r\n"))
+  terminal.next_slice(b"\x1B]133;A\x07line1\r\n")
   // Row 1: explicit continuation marker.
-  ignore(terminal.next_slice(b"\x1B]133;A;k=c\x07line2\r\n"))
+  terminal.next_slice(b"\x1B]133;A;k=c\x07line2\r\n")
   // Row 2: output at column 0 — EndInputStartOutput with x=0 overrides row 2
   // back to None.
-  ignore(terminal.next_slice(b"\x1B]133;C\x07output"))
+  terminal.next_slice(b"\x1B]133;C\x07output")
 
   // Rows 0 and 1 share one prompt zone.
   guard terminal.semantic_prompt_row_range(0) == Some((0, 1)) &&
@@ -359,10 +363,10 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
 ///|
 test "stream terminal/semantic_prompt_row_range is screen-local" {
   let terminal = @terminal.StreamTerminal::new()
-  ignore(terminal.resize(80, 5, 0U, 0U))
+  terminal.resize(80, 5, 0U, 0U)
 
   // Primary screen sees an OSC 133 prompt → it has a semantic zone.
-  ignore(terminal.next_slice(b"\x1B]133;A\x07prompt>"))
+  terminal.next_slice(b"\x1B]133;A\x07prompt>")
   guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
     fail("expected primary prompt zone")
   }
@@ -370,7 +374,7 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
   // Enter the alternate screen (fullscreen app). It received no OSC 133, so it
   // must not inherit the primary screen's terminal-wide semantic state: every
   // row query is None rather than a leaked full-screen output zone.
-  ignore(terminal.next_slice(b"\x1B[?1049h"))
+  terminal.next_slice(b"\x1B[?1049h")
   guard terminal.active_screen() == Alternate else {
     fail("expected alternate screen after 1049h")
   }
@@ -380,7 +384,7 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
   }
 
   // Returning to the primary screen restores its semantic state intact.
-  ignore(terminal.next_slice(b"\x1B[?1049l"))
+  terminal.next_slice(b"\x1B[?1049l")
   guard terminal.active_screen() == Primary else {
     fail("expected primary screen after 1049l")
   }
@@ -394,12 +398,12 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
 ///|
 test "stream terminal/clearing alternate screen resets its semantic state" {
   let terminal = @terminal.StreamTerminal::new()
-  ignore(terminal.resize(80, 5, 0U, 0U))
+  terminal.resize(80, 5, 0U, 0U)
 
   // Enter the alternate screen and let it emit its own OSC 133 prompt: the
   // alternate screen legitimately has a semantic zone of its own.
-  ignore(terminal.next_slice(b"\x1B[?1049h"))
-  ignore(terminal.next_slice(b"\x1B]133;A\x07prompt>"))
+  terminal.next_slice(b"\x1B[?1049h")
+  terminal.next_slice(b"\x1B]133;A\x07prompt>")
   guard terminal.semantic_prompt_row_range(0) == Some((0, 0)) else {
     fail("expected alternate screen to track its own prompt zone")
   }
@@ -407,8 +411,8 @@ test "stream terminal/clearing alternate screen resets its semantic state" {
   // Leave and re-enter: ?1049h clears the alternate screen, which wipes its
   // per-row markers. The reused, now-blank alternate session must not keep the
   // previous session's seen()=true and report a phantom output zone.
-  ignore(terminal.next_slice(b"\x1B[?1049l"))
-  ignore(terminal.next_slice(b"\x1B[?1049h"))
+  terminal.next_slice(b"\x1B[?1049l")
+  terminal.next_slice(b"\x1B[?1049h")
   guard terminal.active_screen() == Alternate else {
     fail("expected alternate screen after re-entry")
   }
@@ -425,7 +429,7 @@ test "stream terminal/copied default cell is not reported as styled" {
   let terminal = @terminal.StreamTerminal::new()
 
   // Plain default text followed by a bold cell.
-  ignore(terminal.next_slice(b"A\x1B[1mB\x1B[0m"))
+  terminal.next_slice(b"A\x1B[1mB\x1B[0m")
 
   // has_styling() compares the style value (`!is_default()`), not object
   // identity, so it must be false for the unstyled cell (regression: an
@@ -446,7 +450,7 @@ test "stream terminal/grapheme_codepoints visible through row iterator" {
   let render = @terminal.RenderState::new()
 
   // Write 'n' + combining tilde (U+0303) → ñ
-  ignore(terminal.next_slice(@utf8.encode("n\u{0303}")))
+  terminal.next_slice(@utf8.encode("n\u{0303}"))
   render.update(terminal)
 
   let iter = render.row_iterator()
@@ -470,7 +474,7 @@ test "stream terminal/emoji skin-tone modifier combines onto base emoji" {
   // 👍 (U+1F44D, wide) + 🏽 (U+1F3FD, skin-tone modifier). wcwidth reports the
   // modifier as wide, but it must extend the base emoji's grapheme cluster, not
   // land in its own cell.
-  ignore(terminal.next_slice(@utf8.encode("👍🏽")))
+  terminal.next_slice(@utf8.encode("👍🏽"))
   let cell = expect_terminal_cell(terminal, 0, 0)
   guard cell.codepoint() == 0x1F44DU &&
     cell.has_grapheme() &&
@@ -480,7 +484,7 @@ test "stream terminal/emoji skin-tone modifier combines onto base emoji" {
 
   // The modifier consumed no cell of its own: the next character lands at
   // column 2 (after the wide emoji + its spacer tail), not column 4.
-  ignore(terminal.next_slice(b"X"))
+  terminal.next_slice(b"X")
   guard expect_terminal_cell(terminal, 0, 2).codepoint() == b'X'.to_uint() else {
     fail("expected the skin-tone modifier not to occupy its own cell")
   }
@@ -496,7 +500,7 @@ test "stream terminal/emoji variation selector does not widen a narrow base" {
   // the cluster render width-2, but we do not re-width an already-placed narrow
   // cell; dropping the selector keeps the grid cell and the emitted text the
   // same width, so a formatter round-trip cannot overlap the next column.
-  ignore(terminal.next_slice(@utf8.encode("\u{2764}\u{FE0F}X")))
+  terminal.next_slice(@utf8.encode("\u{2764}\u{FE0F}X"))
   let base = expect_terminal_cell(terminal, 0, 0)
   guard base.codepoint() == 0x2764U && !base.has_grapheme() else {
     fail("expected the width-changing VS16 to be dropped on a narrow base")

@@ -27,7 +27,8 @@ fn expect_ascii_text(
 test "stream terminal parity/vt_write" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"Hello"), [])
+  terminal.next_slice(b"Hello")
+  assert_eq(terminal.take_effects(), [])
 
   expect_ascii_text(terminal, 0, 0, b"Hello")
   guard terminal.cursor_x() == 5 && terminal.cursor_y() == 0 else {
@@ -41,8 +42,9 @@ test "stream terminal parity/vt_write" {
 test "stream terminal parity/vt_write split escape sequence" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"Hello \x1B"), [])
-  assert_eq(terminal.next_slice(b"[1mBold\x1B[0m"), [])
+  terminal.next_slice(b"Hello \x1B")
+  terminal.next_slice(b"[1mBold\x1B[0m")
+  assert_eq(terminal.take_effects(), [])
 
   expect_ascii_text(terminal, 0, 0, b"Hello Bold")
   let row = terminal.screen_row_snapshot(0).unwrap()
@@ -58,7 +60,8 @@ test "stream terminal parity/vt_write split escape sequence" {
 test "stream terminal parity/write effect" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x1B[?7$p"), [Write(b"\x1B[?7;1$y")])
+  terminal.next_slice(b"\x1B[?7$p")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[?7;1$y")])
 
   terminal.deinit()
 }
@@ -67,8 +70,10 @@ test "stream terminal parity/write effect" {
 test "stream terminal parity/ring_bell effect" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x07"), [RingBell])
-  assert_eq(terminal.next_slice(b"\x07\x07"), [RingBell, RingBell])
+  terminal.next_slice(b"\x07")
+  assert_eq(terminal.take_effects(), [RingBell])
+  terminal.next_slice(b"\x07\x07")
+  assert_eq(terminal.take_effects(), [RingBell, RingBell])
 
   terminal.deinit()
 }
@@ -77,7 +82,8 @@ test "stream terminal parity/ring_bell effect" {
 test "stream terminal parity/enquiry config" {
   let terminal = @terminal.StreamTerminal::new(enquiry=b"OK")
 
-  assert_eq(terminal.next(0x05), [Write(b"OK")])
+  terminal.next(0x05)
+  assert_eq(terminal.take_effects(), [Write(b"OK")])
 
   terminal.deinit()
 }
@@ -86,7 +92,8 @@ test "stream terminal parity/enquiry config" {
 test "stream terminal parity/xtversion config" {
   let terminal = @terminal.StreamTerminal::new(xtversion="myterm 1.0")
 
-  assert_eq(terminal.next_slice(b"\x1B[>q"), [Write(b"\x1BP>|myterm 1.0\x1B\\")])
+  terminal.next_slice(b"\x1B[>q")
+  assert_eq(terminal.take_effects(), [Write(b"\x1BP>|myterm 1.0\x1B\\")])
 
   terminal.deinit()
 }
@@ -95,7 +102,8 @@ test "stream terminal parity/xtversion config" {
 test "stream terminal parity/xtversion without config reports default" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x1B[>q"), [Write(b"\x1BP>|libghostty\x1B\\")])
+  terminal.next_slice(b"\x1B[>q")
+  assert_eq(terminal.take_effects(), [Write(b"\x1BP>|libghostty\x1B\\")])
 
   terminal.deinit()
 }
@@ -104,8 +112,10 @@ test "stream terminal parity/xtversion without config reports default" {
 test "stream terminal parity/set_title effect" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x1B]2;Hello\x1B\\"), [SetTitle("Hello")])
-  assert_eq(terminal.next_slice(b"\x1B]2;World\x1B\\"), [SetTitle("World")])
+  terminal.next_slice(b"\x1B]2;Hello\x1B\\")
+  assert_eq(terminal.take_effects(), [SetTitle("Hello")])
+  terminal.next_slice(b"\x1B]2;World\x1B\\")
+  assert_eq(terminal.take_effects(), [SetTitle("World")])
   guard terminal.title() == Some("World") else {
     fail("expected title state parity")
   }
@@ -124,10 +134,11 @@ test "stream terminal parity/replaces host config with default fallback paths" {
 
   terminal.set_enquiry(b"OK")
   terminal.set_xtversion("myterm 1.0")
-  ignore(terminal.resize(80, 24, 8U, 16U))
+  terminal.resize(80, 24, 8U, 16U)
   terminal.set_color_scheme(Some(Light))
   terminal.set_device_attributes(Some(attributes))
-  assert_eq(terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c"), [
+  terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
+  assert_eq(terminal.take_effects(), [
     Write(b"OK"),
     Write(b"\x1BP>|myterm 1.0\x1B\\"),
     Write(b"\x1B[8;24;80t"),
@@ -139,7 +150,8 @@ test "stream terminal parity/replaces host config with default fallback paths" {
   terminal.set_xtversion("")
   terminal.set_color_scheme(None)
   terminal.set_device_attributes(None)
-  assert_eq(terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c"), [
+  terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
+  assert_eq(terminal.take_effects(), [
     Write(b"\x1BP>|libghostty\x1B\\"),
     Write(b"\x1B[8;24;80t"),
     Write(b"\x1B[?62;22c"),
@@ -151,9 +163,10 @@ test "stream terminal parity/replaces host config with default fallback paths" {
 ///|
 test "stream terminal parity/size reports follow terminal geometry" {
   let terminal = @terminal.StreamTerminal::new()
-  ignore(terminal.resize(80, 24, 8U, 16U))
+  terminal.resize(80, 24, 8U, 16U)
 
-  assert_eq(terminal.next_slice(b"\x1B[14t\x1B[16t\x1B[18t"), [
+  terminal.next_slice(b"\x1B[14t\x1B[16t\x1B[18t")
+  assert_eq(terminal.take_effects(), [
     Write(b"\x1B[4;384;640t"),
     Write(b"\x1B[6;16;8t"),
     Write(b"\x1B[8;24;80t"),
@@ -175,7 +188,8 @@ test "stream terminal parity/metadata mode and reset controls" {
   terminal.set_pwd("/workspace")
   terminal.mode_set(CursorVisible, false)
   terminal.mode_set(BracketedPaste, true)
-  assert_eq(terminal.next_slice(b"Hello"), [])
+  terminal.next_slice(b"Hello")
+  assert_eq(terminal.take_effects(), [])
 
   guard terminal.title() == Some("Hello") &&
     terminal.pwd() == Some("/workspace") &&
@@ -209,7 +223,8 @@ test "stream terminal parity/device_attributes config primary" {
   )
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
-  assert_eq(terminal.next_slice(b"\x1B[c"), [Write(b"\x1B[?64;22;52c")])
+  terminal.next_slice(b"\x1B[c")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[?64;22;52c")])
 
   terminal.deinit()
 }
@@ -223,7 +238,8 @@ test "stream terminal parity/device_attributes config secondary" {
   )
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
-  assert_eq(terminal.next_slice(b"\x1B[>c"), [Write(b"\x1B[>1;10;0c")])
+  terminal.next_slice(b"\x1B[>c")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[>1;10;0c")])
 
   terminal.deinit()
 }
@@ -237,7 +253,8 @@ test "stream terminal parity/device_attributes config tertiary" {
   )
   let terminal = @terminal.StreamTerminal::new(device_attributes=attributes)
 
-  assert_eq(terminal.next_slice(b"\x1B[=c"), [Write(b"\x1BP!|AABBCCDD\x1B\\")])
+  terminal.next_slice(b"\x1B[=c")
+  assert_eq(terminal.take_effects(), [Write(b"\x1BP!|AABBCCDD\x1B\\")])
 
   terminal.deinit()
 }
@@ -246,7 +263,8 @@ test "stream terminal parity/device_attributes config tertiary" {
 test "stream terminal parity/device_attributes without config uses default" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x1B[c"), [Write(b"\x1B[?62;22c")])
+  terminal.next_slice(b"\x1B[c")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[?62;22c")])
 
   terminal.deinit()
 }
@@ -255,9 +273,8 @@ test "stream terminal parity/device_attributes without config uses default" {
 test "stream terminal parity/get title set via vt_write" {
   let terminal = @terminal.StreamTerminal::new()
 
-  assert_eq(terminal.next_slice(b"\x1B]2;VT Title\x1B\\"), [
-    SetTitle("VT Title"),
-  ])
+  terminal.next_slice(b"\x1B]2;VT Title\x1B\\")
+  assert_eq(terminal.take_effects(), [SetTitle("VT Title")])
 
   guard terminal.title() == Some("VT Title") else {
     fail("expected title snapshot parity")

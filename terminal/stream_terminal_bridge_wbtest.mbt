@@ -1730,7 +1730,7 @@ test "stream terminal bridge/applies query responses and host effects" {
     xtversion="ghostty 1.2.3",
   )
   let state = StreamTerminalBridgeState::with_host(host)
-  ignore(state.resize(80, 24, 9U, 18U))
+  state.resize(80, 24, 9U, 18U)
 
   guard state.apply(StreamBell) else {
     fail("expected bell effect path to be handled")
@@ -2184,7 +2184,7 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
 test "stream terminal bridge/semantic_prompt_row_range row layout" {
   let state = StreamTerminalBridgeState::new()
 
-  ignore(state.resize(80, 5, 0U, 0U))
+  state.resize(80, 5, 0U, 0U)
 
   guard apply_stream_bytes(state, b"\x1B]133;A\x07prompt>") else { fail("A") }
   guard apply_stream_bytes(state, b"\x1B]133;C\x07\r\n") else { fail("C") }

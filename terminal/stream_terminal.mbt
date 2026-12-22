@@ -60,20 +60,19 @@ pub fn StreamTerminal::deinit(self : StreamTerminal) -> Unit {
 }
 
 ///|
-pub fn StreamTerminal::next(
-  self : StreamTerminal,
-  byte : Byte,
-) -> Array[Effect] {
+pub fn StreamTerminal::next(self : StreamTerminal, byte : Byte) -> Unit {
   self.stream.next(byte)
-  self.bridge().take_effects()
 }
 
 ///|
-pub fn StreamTerminal::next_slice(
-  self : StreamTerminal,
-  input : Bytes,
-) -> Array[Effect] {
+pub fn StreamTerminal::next_slice(self : StreamTerminal, input : Bytes) -> Unit {
   self.stream.next_slice(input)
+}
+
+///|
+/// Drain and return all host effects queued since the last `take_effects` call
+/// (by `next`, `next_slice`, or `resize`).
+pub fn StreamTerminal::take_effects(self : StreamTerminal) -> Array[Effect] {
   self.bridge().take_effects()
 }
 
@@ -237,7 +236,7 @@ pub fn StreamTerminal::resize(
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> Array[Effect] raise ResizeError {
+) -> Unit raise ResizeError {
   self.bridge().resize(columns, rows, cell_width_px, cell_height_px)
 }
 

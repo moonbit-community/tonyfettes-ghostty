@@ -238,15 +238,15 @@ pub fn StreamTerminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn StreamTerminal::mode_set(Self, @vt.Mode, Bool) -> Unit
 pub fn StreamTerminal::mouse_tracking(Self) -> Bool
 pub fn StreamTerminal::new(color_scheme? : @vt.ColorScheme, device_attributes? : @vt.DeviceAttributes, enquiry? : Bytes, xtversion? : String, decode_png? : (Bytes) -> DecodedImage?) -> Self
-pub fn StreamTerminal::next(Self, Byte) -> Array[Effect]
-pub fn StreamTerminal::next_slice(Self, Bytes) -> Array[Effect]
+pub fn StreamTerminal::next(Self, Byte) -> Unit
+pub fn StreamTerminal::next_slice(Self, Bytes) -> Unit
 pub fn StreamTerminal::palette(Self) -> Array[@color.RGB]
 pub fn StreamTerminal::palette_dirty(Self) -> Bool
 pub fn StreamTerminal::pin(Self, @screen.Point) -> @screen.Pin?
 pub fn StreamTerminal::point_from_pin(Self, @screen.Pin, @screen.Tag) -> @screen.Coordinate?
 pub fn StreamTerminal::pwd(Self) -> String?
 pub fn StreamTerminal::reset(Self) -> Unit
-pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Array[Effect] raise ResizeError
+pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Unit raise ResizeError
 pub fn StreamTerminal::rows(Self) -> UInt16
 pub fn StreamTerminal::screen_cell_grapheme_codepoints_snapshot(Self, UInt16, UInt16) -> ReadOnlyArray[UInt32]
 pub fn StreamTerminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @screen.CellHyperlink?
@@ -273,6 +273,7 @@ pub fn StreamTerminal::set_xtversion(Self, String) -> Unit
 pub fn StreamTerminal::size(Self) -> @vt.Size
 pub fn StreamTerminal::sync_key_encoder(Self, @input.KeyEncoder) -> Unit
 pub fn StreamTerminal::sync_mouse_encoder(Self, @input.MouseEncoder) -> Unit
+pub fn StreamTerminal::take_effects(Self) -> Array[Effect]
 pub fn StreamTerminal::take_scrollback_cleared(Self) -> Bool
 pub fn StreamTerminal::title(Self) -> String?
 pub fn StreamTerminal::total_rows(Self) -> UInt32

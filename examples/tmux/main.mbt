@@ -559,16 +559,9 @@ fn new_terminal(rows : Int32, cols : Int32) -> @terminal.StreamTerminal {
   )
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
-  ignore(
-    terminal.resize(
-      cols.to_uint16(),
-      rows.to_uint16(),
-      CellWidthPx,
-      CellHeightPx,
-    ) catch {
-      _ => []
-    },
-  )
+  terminal.resize(cols.to_uint16(), rows.to_uint16(), CellWidthPx, CellHeightPx) catch {
+    _ => ()
+  }
   terminal
 }
 
@@ -608,26 +601,23 @@ async fn Pane::new(
 async fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
-  let effects = self.terminal.resize(
+  self.terminal.resize(
     cols.to_uint16(),
     rows.to_uint16(),
     CellWidthPx,
     CellHeightPx,
   ) catch {
-    _ => []
+    _ => ()
   }
   self.pty.resize(cols~, rows~) catch {
     _ => ()
   }
-  self.apply_effects(effects)
+  self.flush_effects()
 }
 
 ///|
-async fn Pane::apply_effects(
-  self : Pane,
-  effects : Array[@terminal.Effect],
-) -> Unit {
-  for effect in effects {
+async fn Pane::flush_effects(self : Pane) -> Unit {
+  for effect in self.terminal.take_effects() {
     match effect {
       Write(data) => self.pty.write(data) catch { _ => () }
       RingBell | SetTitle(_) => ()
@@ -1429,7 +1419,8 @@ async fn handle_pane_output(
   if index >= 0 && index < state.panes.length() {
     let pane = state.panes[index]
     if !pane.closed {
-      pane.apply_effects(pane.terminal.next_slice(bytes))
+      pane.terminal.next_slice(bytes)
+      pane.flush_effects()
     }
   }
 }

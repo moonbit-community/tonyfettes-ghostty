@@ -88,16 +88,15 @@ let sessions : Array[PlaygroundSession?] = []
 #export_name("playground_new")
 pub fn playground_new(columns : Int32, rows : Int32) -> Int32 {
   let session = PlaygroundSession::new()
-  session.log.apply(
-    session.terminal.resize(
-      clamp_columns(columns),
-      clamp_rows(rows),
-      DefaultCellWidthPx,
-      DefaultCellHeightPx,
-    ) catch {
-      _ => []
-    },
-  )
+  session.terminal.resize(
+    clamp_columns(columns),
+    clamp_rows(rows),
+    DefaultCellWidthPx,
+    DefaultCellHeightPx,
+  ) catch {
+    _ => ()
+  }
+  session.log.apply(session.terminal.take_effects())
   store_session(session)
 }
 
@@ -135,20 +134,17 @@ pub fn playground_resize(
 ) -> Int32 {
   match session(handle) {
     Some(session) =>
-      try
+      try {
         session.terminal.resize(
           clamp_columns(columns),
           clamp_rows(rows),
           DefaultCellWidthPx,
           DefaultCellHeightPx,
         )
-      catch {
+        session.log.apply(session.terminal.take_effects())
+        0
+      } catch {
         _ => -2
-      } noraise {
-        effects => {
-          session.log.apply(effects)
-          0
-        }
       }
     None => -2
   }
@@ -158,8 +154,10 @@ pub fn playground_resize(
 #export_name("playground_apply_text")
 pub fn playground_apply_text(handle : Int32, input : String) -> Unit {
   match session(handle) {
-    Some(session) =>
-      session.log.apply(session.terminal.next_slice(bytes_from_string(input)))
+    Some(session) => {
+      session.terminal.next_slice(bytes_from_string(input))
+      session.log.apply(session.terminal.take_effects())
+    }
     None => ()
   }
 }

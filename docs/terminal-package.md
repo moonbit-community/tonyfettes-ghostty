@@ -21,7 +21,7 @@ StreamTerminal::next_slice                 terminal/stream_terminal.mbt
     ▼
 StreamTerminalHandler → bridge            terminal/stream_terminal_dispatch.mbt
     ├── terminal state ──────────────────▶ @screen (grid, pagelist, styles, cursor…)
-    └── host effects ────────────────────▶ Array[Effect] (Write, RingBell, SetTitle)
+    └── host effects ────────────────────▶ take_effects() -> Array[Effect] (Write, RingBell, SetTitle)
 
 terminal state → Formatter (plain/VT/HTML) · RenderState
 input events + terminal modes → @input encoders → bytes

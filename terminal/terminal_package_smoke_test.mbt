@@ -31,9 +31,9 @@ fn package_smoke_mouse_event(
 ///|
 test "terminal package smoke/terminal render formatter and graphics surface" {
   let terminal = @terminal.StreamTerminal::new()
-  ignore(terminal.resize(4, 2, 8U, 16U))
+  terminal.resize(4, 2, 8U, 16U)
 
-  ignore(terminal.next_slice(b"AB\r\nCD"))
+  terminal.next_slice(b"AB\r\nCD")
 
   let selection = terminal
     .selection(
