@@ -13,6 +13,13 @@ pub fn default_palette() -> Array[RGB]
 pub suberror ColorParseError {
   InvalidFormat
 }
+pub impl Show for ColorParseError
+
+#derive(Eq, @debug.Debug)
+pub suberror PaletteError {
+  InvalidLength(expected~ : Int32, actual~ : Int32)
+}
+pub impl Show for PaletteError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -30,23 +37,6 @@ pub(all) enum Dynamic {
 }
 pub fn Dynamic::code(Self) -> UInt16
 pub fn Dynamic::next(Self) -> Self?
-
-#derive(Eq, @debug.Debug)
-type DynamicPalette
-pub fn DynamicPalette::change_default(Self, Array[RGB]) -> Unit
-pub fn DynamicPalette::color(Self, Byte) -> RGB
-pub fn DynamicPalette::new() -> Self
-pub fn DynamicPalette::reset(Self, Byte) -> Unit
-pub fn DynamicPalette::reset_all(Self) -> Unit
-pub fn DynamicPalette::set(Self, Byte, RGB) -> Unit
-
-#derive(Eq, @debug.Debug)
-type DynamicRGB
-pub fn DynamicRGB::get(Self) -> RGB?
-pub fn DynamicRGB::init(RGB) -> Self
-pub fn DynamicRGB::reset(Self) -> Unit
-pub fn DynamicRGB::set(Self, RGB) -> Unit
-pub fn DynamicRGB::unset() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Name {
@@ -91,7 +81,6 @@ pub fn Special::osc4(Self) -> UInt16
 #derive(Eq, @debug.Debug)
 type TerminalColors
 pub fn TerminalColors::background(Self) -> RGB?
-pub fn TerminalColors::change_default_palette(Self, Array[RGB]) -> Unit
 pub fn TerminalColors::cursor(Self) -> RGB?
 pub fn TerminalColors::default_background(Self) -> RGB?
 pub fn TerminalColors::default_cursor(Self) -> RGB?
@@ -104,6 +93,7 @@ pub fn TerminalColors::palette_color(Self, Byte) -> RGB
 pub fn TerminalColors::palette_snapshot(Self) -> Array[RGB]
 pub fn TerminalColors::reset_background(Self) -> Unit
 pub fn TerminalColors::reset_cursor(Self) -> Unit
+pub fn TerminalColors::reset_default_palette(Self) -> Unit
 pub fn TerminalColors::reset_foreground(Self) -> Unit
 pub fn TerminalColors::reset_palette(Self) -> Unit
 pub fn TerminalColors::reset_palette_color(Self, Byte) -> Unit
@@ -112,7 +102,7 @@ pub fn TerminalColors::set_cursor(Self, RGB) -> Unit
 pub fn TerminalColors::set_default_background(Self, RGB?) -> Unit
 pub fn TerminalColors::set_default_cursor(Self, RGB?) -> Unit
 pub fn TerminalColors::set_default_foreground(Self, RGB?) -> Unit
-pub fn TerminalColors::set_default_palette(Self, Array[RGB]?) -> Bool
+pub fn TerminalColors::set_default_palette(Self, ArrayView[RGB]) -> Unit raise PaletteError
 pub fn TerminalColors::set_foreground(Self, RGB) -> Unit
 pub fn TerminalColors::set_palette_color(Self, Byte, RGB) -> Unit
 

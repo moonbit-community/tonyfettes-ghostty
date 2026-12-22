@@ -225,75 +225,6 @@ test "color/default palette covers named cube and grayscale entries" {
 }
 
 ///|
-test "color/dynamic rgb unset set and reset" {
-  let unset = @color.DynamicRGB::unset()
-  guard unset.get() == None else {
-    fail("expected unset dynamic rgb to have no value")
-  }
-
-  let value = @color.DynamicRGB::init(@color.RGB::new(1, 2, 3))
-  guard value.get() == Some(@color.RGB::new(1, 2, 3)) else {
-    fail("expected default dynamic rgb value")
-  }
-
-  value.set(@color.RGB::new(4, 5, 6))
-  guard value.get() == Some(@color.RGB::new(4, 5, 6)) else {
-    fail("expected override dynamic rgb value")
-  }
-
-  value.reset()
-  guard value.get() == Some(@color.RGB::new(1, 2, 3)) else {
-    fail("expected reset dynamic rgb value")
-  }
-}
-
-///|
-test "color/dynamic palette set reset and reset_all" {
-  let palette = @color.DynamicPalette::new()
-  let default_zero = palette.color(0)
-
-  let color = @color.RGB::new(255, 0, 0)
-  palette.set(0, color)
-  guard palette.color(0) == color else {
-    fail("expected palette override color")
-  }
-
-  palette.reset(0)
-  guard palette.color(0) == default_zero else {
-    fail("expected palette reset to restore original color")
-  }
-
-  palette.set(0, color)
-  palette.set(5, @color.RGB::new(0, 255, 0))
-  palette.reset_all()
-  guard palette.color(0) == default_zero else {
-    fail("expected reset_all to restore index 0")
-  }
-  guard palette.color(5) == @color.Name::Magenta.default_rgb() else {
-    fail("expected reset_all to restore index 5")
-  }
-}
-
-///|
-test "color/dynamic palette change_default preserves overrides" {
-  let palette = @color.DynamicPalette::new()
-  let custom = @color.RGB::new(255, 0, 0)
-  palette.set(5, custom)
-
-  let defaults = @color.default_palette()
-  defaults[0] = @color.RGB::new(100, 100, 100)
-  defaults[5] = @color.RGB::new(50, 50, 50)
-  palette.change_default(defaults)
-
-  guard palette.color(0) == @color.RGB::new(100, 100, 100) else {
-    fail("expected unchanged indexes to adopt new defaults")
-  }
-  guard palette.color(5) == custom else {
-    fail("expected overridden indexes to keep custom colors")
-  }
-}
-
-///|
 test "color/terminal colors wrap dynamic color state" {
   let colors = @color.TerminalColors::new()
   guard colors.background() == None &&
@@ -305,11 +236,16 @@ test "color/terminal colors wrap dynamic color state" {
     fail("expected terminal colors to expose default palette")
   }
 
-  colors.set_background(@color.RGB::new(1, 2, 3))
+  colors.set_default_background(Some(@color.RGB::new(1, 2, 3)))
+  guard colors.background() == Some(@color.RGB::new(1, 2, 3)) else {
+    fail("expected default background to take effect when unset")
+  }
+
+  colors.set_background(@color.RGB::new(10, 20, 30))
   colors.set_foreground(@color.RGB::new(4, 5, 6))
   colors.set_cursor(@color.RGB::new(7, 8, 9))
   colors.set_palette_color(1, @color.RGB::new(9, 9, 9))
-  guard colors.background() == Some(@color.RGB::new(1, 2, 3)) &&
+  guard colors.background() == Some(@color.RGB::new(10, 20, 30)) &&
     colors.foreground() == Some(@color.RGB::new(4, 5, 6)) &&
     colors.cursor() == Some(@color.RGB::new(7, 8, 9)) &&
     colors.palette_color(1) == @color.RGB::new(9, 9, 9) else {
@@ -320,18 +256,31 @@ test "color/terminal colors wrap dynamic color state" {
   colors.reset_foreground()
   colors.reset_cursor()
   colors.reset_palette_color(1)
-  guard colors.background() == None &&
+  guard colors.background() == Some(@color.RGB::new(1, 2, 3)) &&
     colors.foreground() == None &&
     colors.cursor() == None &&
     colors.palette_color(1) == @color.Name::Red.default_rgb() else {
     fail("expected terminal colors resets to restore defaults")
   }
 
+  let custom = @color.RGB::new(255, 0, 0)
+  colors.set_palette_color(5, custom)
   let defaults = @color.default_palette()
   defaults[2] = @color.RGB::new(33, 44, 55)
-  colors.change_default_palette(defaults)
+  defaults[5] = @color.RGB::new(50, 50, 50)
+  colors.set_default_palette(defaults)
   guard colors.palette_color(2) == @color.RGB::new(33, 44, 55) else {
     fail("expected terminal colors default palette update")
+  }
+  guard colors.palette_color(5) == custom else {
+    fail("expected overridden indexes to preserve custom colors")
+  }
+
+  try colors.set_default_palette([@color.RGB::new(1, 2, 3)]) catch {
+    InvalidLength(expected=256, actual=1) => ()
+    err => fail("unexpected error: \{err}")
+  } noraise {
+    _ => fail("expected short default palette to raise InvalidLength")
   }
 
   colors.set_palette_color(3, @color.RGB::new(66, 77, 88))
@@ -341,5 +290,10 @@ test "color/terminal colors wrap dynamic color state" {
   }
   guard colors.palette_color(3) == @color.Name::Yellow.default_rgb() else {
     fail("expected reset_palette to clear palette overrides")
+  }
+
+  colors.reset_default_palette()
+  guard colors.palette_color(2) == @color.Name::Green.default_rgb() else {
+    fail("expected reset_default_palette to restore built-in defaults")
   }
 }
