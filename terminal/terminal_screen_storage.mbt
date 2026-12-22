@@ -1,15 +1,15 @@
 ///|
 priv struct TerminalScreenStorage {
   mut grid : @grid.ScreenGridState
-  mut cursor : @cursor.TerminalCursorState
+  cursor : @cursor.TerminalCursorState
   saved_cursor : @pagelist.ScreenSavedCursorState
-  mut scrollback : @pagelist.PageList
-  mut kitty_graphics : KittyGraphicsState
+  scrollback : @pagelist.PageList
+  kitty_graphics : KittyGraphicsState
   // Semantic-prompt state is per-screen: the alternate screen used by
   // fullscreen apps must not inherit the primary screen's OSC 133 zones,
   // and its rows must not be stamped with the primary's leftover prompt
   // state. Swapped alongside grid/cursor/scrollback in load/store.
-  mut semantic : @semantic.ScreenSemanticState
+  semantic : @semantic.ScreenSemanticState
 }
 
 ///|

@@ -84,28 +84,28 @@ fn StreamTerminalBridgeState::has_saved_cursor(
 fn StreamTerminalBridgeState::semantic_click_mode(
   self : StreamTerminalBridgeState,
 ) -> @semantic.SemanticClickMode {
-  self.semantic.click()
+  self.screen.semantic.click()
 }
 
 ///|
 fn StreamTerminalBridgeState::semantic_cursor_content(
   self : StreamTerminalBridgeState,
 ) -> @page.SemanticContent {
-  self.semantic.cursor_content()
+  self.screen.semantic.cursor_content()
 }
 
 ///|
 fn StreamTerminalBridgeState::semantic_cursor_content_clear_eol(
   self : StreamTerminalBridgeState,
 ) -> Bool {
-  self.semantic.cursor_content_clear_eol()
+  self.screen.semantic.cursor_content_clear_eol()
 }
 
 ///|
 fn StreamTerminalBridgeState::semantic_row_prompt(
   self : StreamTerminalBridgeState,
 ) -> @page.RowSemanticPrompt {
-  self.semantic.row_prompt()
+  self.screen.semantic.row_prompt()
 }
 
 ///|
@@ -318,7 +318,9 @@ fn expect_bridge_cell_style(
   row : @size.CellCountInt,
   col : @size.CellCountInt,
 ) -> @style.CellStyle {
-  state.grid.style_table.get(expect_bridge_cell(state, row, col).style_id())
+  state.screen.grid.style_table.get(
+    expect_bridge_cell(state, row, col).style_id(),
+  )
 }
 
 ///|
@@ -392,8 +394,8 @@ test "stream terminal bridge/applies printable semantic hyperlink actions" {
 ///|
 test "stream terminal bridge/switches screens and restores cursor modes" {
   let state = StreamTerminalBridgeState::new()
-  state.cursor.x = 7
-  state.cursor.y = 3
+  state.screen.cursor.x = 7
+  state.screen.cursor.y = 3
 
   guard !state.switch_active_screen(Primary) else {
     fail("expected switching to the same screen to be a no-op")
@@ -406,8 +408,8 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
     fail("expected legacy alt-screen switch to copy cursor")
   }
 
-  state.cursor.x = 1
-  state.cursor.y = 1
+  state.screen.cursor.x = 1
+  state.screen.cursor.y = 1
   state.mode_set(AltScreenLegacy, false)
   guard state.active_screen() == Primary &&
     state.cursor_x() == 1 &&
@@ -416,7 +418,7 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
   }
 
   state.mode_set(AltScreen, true)
-  state.grid.write_cell(
+  state.screen.grid.write_cell(
     0,
     0,
     b'Z'.to_uint(),
@@ -433,16 +435,16 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
   }
   state.mode_set(AltScreen, false)
 
-  state.cursor.x = 4
-  state.cursor.y = 2
+  state.screen.cursor.x = 4
+  state.screen.cursor.y = 2
   state.mode_set(AltScreenSaveCursorClearEnter, true)
   guard state.active_screen() == Alternate &&
     state.cursor_x() == 4 &&
     state.cursor_y() == 2 else {
     fail("expected mode 1049 entry to copy cursor into alt screen")
   }
-  state.cursor.x = 9
-  state.cursor.y = 9
+  state.screen.cursor.x = 9
+  state.screen.cursor.y = 9
   state.mode_set(AltScreenSaveCursorClearEnter, false)
   guard state.active_screen() == Primary &&
     state.cursor_x() == 4 &&
@@ -454,7 +456,7 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
 ///|
 test "stream terminal bridge/covers reverse index and safe none branches" {
   let state = StreamTerminalBridgeState::new()
-  fill_ascii(state.grid, 0, [b'A', b'B', b'C'])
+  fill_ascii(state.screen.grid, 0, [b'A', b'B', b'C'])
   guard state.apply(StreamReverseIndex) else {
     fail("expected reverse index to be handled")
   }
@@ -469,17 +471,17 @@ test "stream terminal bridge/covers reverse index and safe none branches" {
     fail("expected inactive hyperlink state to stay safe")
   }
 
-  state.cursor.y = 0
-  state.semantic.start_input(false)
+  state.screen.cursor.y = 0
+  state.screen.semantic.start_input(false)
   state.apply_semantic_after_newline()
   guard expect_bridge_row(state, 0).semantic_prompt() == PromptContinuation else {
     fail("expected semantic continuation on in-bounds newline")
   }
 
-  state.cursor.y = state.grid.rows
-  state.semantic.set_row_prompt(Prompt)
+  state.screen.cursor.y = state.screen.grid.rows
+  state.screen.semantic.set_row_prompt(Prompt)
   state.sync_current_row_prompt()
-  state.semantic.start_input(false)
+  state.screen.semantic.start_input(false)
   state.apply_semantic_after_newline()
   state.apply_semantic_prompt(@osc.SemanticPrompt::new(EndInputStartOutput, []))
   state.apply_semantic_prompt(@osc.SemanticPrompt::new(PromptStart, []))
@@ -488,8 +490,8 @@ test "stream terminal bridge/covers reverse index and safe none branches" {
   state.print_repeat(1)
 
   state.modes = state.modes.set(ReverseWrap, true)
-  state.cursor.x = 0
-  state.cursor.y = state.grid.rows + 1
+  state.screen.cursor.x = 0
+  state.screen.cursor.y = state.screen.grid.rows + 1
   state.cursor_left(CursorMovement(2))
 }
 
@@ -1964,8 +1966,8 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
     fail("expected kitty graphics transmit-and-display sequence")
   }
 
-  guard state.kitty_graphics.images.length() == 1 &&
-    state.kitty_graphics.placements().length() == 1 else {
+  guard state.screen.kitty_graphics.images.length() == 1 &&
+    state.screen.kitty_graphics.placements().length() == 1 else {
     fail("expected stored kitty image and placement")
   }
   guard recorder.writes.length() == 1 else {
@@ -1973,12 +1975,12 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
   }
   expect_effect_write(recorder, 0, b"\x1B_Gi=1,p=2;OK\x1B\\")
 
-  let image = state.kitty_graphics.images[0]
+  let image = state.screen.kitty_graphics.images[0]
   guard image.width == 1U && image.height == 2U && image.data.length() == 6 else {
     fail("expected stored kitty image metadata")
   }
 
-  let placement = state.kitty_graphics.placements()[0]
+  let placement = state.screen.kitty_graphics.placements()[0]
   guard placement.image_id == 1U &&
     placement.external &&
     placement.placement_id == 2U &&
@@ -1992,22 +1994,22 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
   guard apply_stream_bytes(state, b"\x1B_Ga=p,i=1,p=0,c=2,r=1;\x1B\\") else {
     fail("expected second kitty display sequence")
   }
-  guard state.kitty_graphics.placements().length() == 2 else {
+  guard state.screen.kitty_graphics.placements().length() == 2 else {
     fail("expected internal placement id allocation")
   }
 
   guard apply_stream_bytes(state, b"\x1B_Ga=d,d=i,i=1,p=2;\x1B\\") else {
     fail("expected kitty delete-by-id sequence")
   }
-  guard state.kitty_graphics.placements().length() == 1 else {
+  guard state.screen.kitty_graphics.placements().length() == 1 else {
     fail("expected external placement deletion")
   }
 
   guard apply_stream_bytes(state, b"\x1B_Ga=d,d=A;\x1B\\") else {
     fail("expected kitty delete-all sequence")
   }
-  guard state.kitty_graphics.images.length() == 0 &&
-    state.kitty_graphics.placements().length() == 0 else {
+  guard state.screen.kitty_graphics.images.length() == 0 &&
+    state.screen.kitty_graphics.placements().length() == 0 else {
     fail("expected delete-all to clear stored graphics")
   }
 }
@@ -2030,7 +2032,7 @@ test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
     fail("expected kitty query response")
   }
   expect_effect_write(recorder, 0, b"\x1B_Gi=7;OK\x1B\\")
-  guard state.kitty_graphics.images.length() == 0 else {
+  guard state.screen.kitty_graphics.images.length() == 0 else {
     fail("expected query to avoid storage mutation")
   }
 
@@ -2040,8 +2042,8 @@ test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
     apply_stream_bytes(state, b"\x1B_Gm=0;////\x1B\\") else {
     fail("expected kitty chunked transmit sequence")
   }
-  guard state.kitty_graphics.images.length() == 1 &&
-    state.kitty_graphics.loading is None else {
+  guard state.screen.kitty_graphics.images.length() == 1 &&
+    state.screen.kitty_graphics.loading is None else {
     fail("expected chunked transmit finalization")
   }
   guard recorder.writes.length() == 1 else {
@@ -2139,7 +2141,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
   )
   guard chunk_quiet == Ok &&
     chunk_response is None &&
-    state.kitty_graphics.loading is Some(loading_started) &&
+    state.screen.kitty_graphics.loading is Some(loading_started) &&
     loading_started.quiet == Ok else {
     fail("expected initial chunked transmit state")
   }
@@ -2154,7 +2156,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
   )
   guard continuation_quiet == Ok &&
     continuation_response is None &&
-    state.kitty_graphics.loading is Some(loading_continued) &&
+    state.screen.kitty_graphics.loading is Some(loading_continued) &&
     loading_continued.data.length() == 2 else {
     fail("expected continued chunk accumulation")
   }
@@ -2169,7 +2171,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
   guard final_quiet == Failures &&
     final_response is Some(value) &&
     value.message == b"EINVAL: invalid data" &&
-    state.kitty_graphics.loading is None else {
+    state.screen.kitty_graphics.loading is None else {
     fail("expected final chunk validation error")
   }
 
@@ -2214,8 +2216,11 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
   )
   guard implicit_response is Some(value) &&
     value.empty() &&
-    state.kitty_graphics.images().length() >= 1 &&
-    state.kitty_graphics.images()[state.kitty_graphics.images().length() - 1].implicit_id else {
+    state.screen.kitty_graphics.images().length() >= 1 &&
+    state.screen.kitty_graphics.images()[state.screen.kitty_graphics
+    .images()
+    .length() -
+    1].implicit_id else {
     fail("expected implicit-id transmit behavior")
   }
 }
@@ -2223,7 +2228,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
 ///|
 test "stream terminal bridge/kitty graphics display and delete edge branches" {
   let state = StreamTerminalBridgeState::new()
-  state.kitty_graphics.add_image(
+  state.screen.kitty_graphics.add_image(
     sample_kitty_image(id=3U, number=7U, transmit_seq=4UL),
   )
 
@@ -2239,8 +2244,8 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
   by_number.placement_id = 4U
   let by_number_result = state.execute_kitty_graphics_display(by_number)
   guard by_number_result.id == 3U &&
-    state.kitty_graphics.placements().length() == 1 &&
-    state.kitty_graphics.placements()[0].is_virtual() else {
+    state.screen.kitty_graphics.placements().length() == 1 &&
+    state.screen.kitty_graphics.placements()[0].is_virtual() else {
     fail("expected display lookup by image number")
   }
 
@@ -2263,11 +2268,11 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
   state.execute_kitty_graphics_delete(
     Newest({ delete: false, image_number: 7U, placement_id: 4U, }),
   )
-  guard state.kitty_graphics.placements().length() == 0 else {
+  guard state.screen.kitty_graphics.placements().length() == 0 else {
     fail("expected newest delete helper usage")
   }
 
-  state.cursor.x = 65535
+  state.screen.cursor.x = 65535
   let pinned = KittyImageDisplay::new()
   pinned.image_id = 3U
   guard state.execute_kitty_graphics_display(pinned).message ==
@@ -2276,7 +2281,7 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
   }
 
   state.execute_kitty_graphics_delete(Z({ delete: true, z: 1, }))
-  guard state.kitty_graphics.images().length() == 1 else {
+  guard state.screen.kitty_graphics.images().length() == 1 else {
     fail("expected unimplemented delete selectors to stay no-op")
   }
 }
@@ -2319,18 +2324,45 @@ test "stream terminal bridge/a full clear reclaims the intern id space" {
   // Enter the alternate screen. DECSET 1049 clears it on entry, minting fresh
   // intern tables; capture those so we can prove the next clear swaps them out.
   state.mode_set(AltScreenSaveCursorClearEnter, true)
-  let first_style_table = state.grid.style_table
-  let first_hyperlink_table = state.grid.hyperlink_table
-  let first_grapheme_table = state.grid.grapheme_table
+  let first_style_table = state.screen.grid.style_table
+  let first_hyperlink_table = state.screen.grid.hyperlink_table
+  let first_grapheme_table = state.screen.grid.grapheme_table
 
   // Intern several distinct non-default styles into the alt screen's table.
   let a = @style.CellStyle::new().apply_attribute(Color256Bg(1))
   let b = @style.CellStyle::new().apply_attribute(Color256Bg(2))
   let c = @style.CellStyle::new().apply_attribute(Color256Bg(3))
-  state.grid.write_cell(0, 0, b'A'.to_uint(), Narrow, a, false, Output, None)
-  state.grid.write_cell(0, 1, b'B'.to_uint(), Narrow, b, false, Output, None)
-  state.grid.write_cell(0, 2, b'C'.to_uint(), Narrow, c, false, Output, None)
-  guard state.grid.style_table.len() > 1 else {
+  state.screen.grid.write_cell(
+    0,
+    0,
+    b'A'.to_uint(),
+    Narrow,
+    a,
+    false,
+    Output,
+    None,
+  )
+  state.screen.grid.write_cell(
+    0,
+    1,
+    b'B'.to_uint(),
+    Narrow,
+    b,
+    false,
+    Output,
+    None,
+  )
+  state.screen.grid.write_cell(
+    0,
+    2,
+    b'C'.to_uint(),
+    Narrow,
+    c,
+    false,
+    Output,
+    None,
+  )
+  guard state.screen.grid.style_table.len() > 1 else {
     fail("expected distinct styles to grow the alt-screen style table")
   }
 
@@ -2339,16 +2371,16 @@ test "stream terminal bridge/a full clear reclaims the intern id space" {
   // session's ids accumulate toward the 16-bit ceiling.
   state.mode_set(AltScreenSaveCursorClearEnter, false)
   state.mode_set(AltScreenSaveCursorClearEnter, true)
-  guard state.grid.style_table.len() == 1 else {
+  guard state.screen.grid.style_table.len() == 1 else {
     fail("expected a full clear to reclaim the style id space")
   }
 
   // Fresh tables means new identities, so the active grid resolves against the
   // same tables the prints intern into, and RenderState's table-reset damage check
   // repaints rather than trusting reused low ids.
-  guard !physical_equal(state.grid.style_table, first_style_table) &&
-    !physical_equal(state.grid.hyperlink_table, first_hyperlink_table) &&
-    !physical_equal(state.grid.grapheme_table, first_grapheme_table) else {
+  guard !physical_equal(state.screen.grid.style_table, first_style_table) &&
+    !physical_equal(state.screen.grid.hyperlink_table, first_hyperlink_table) &&
+    !physical_equal(state.screen.grid.grapheme_table, first_grapheme_table) else {
     fail("expected the clear to swap in fresh intern tables")
   }
 }

@@ -3,12 +3,12 @@ test "kitty graphics wb/skips placements whose backing image is missing" {
   let bridge = StreamTerminalBridgeState::with_effects(
     @bridge_effects.StreamTerminalBridgeEffects::new(),
   )
-  bridge.kitty_graphics.placements = [
+  bridge.screen.kitty_graphics.placements = [
     {
       image_id: 9U,
       placement_id: 1U,
       external: true,
-      location: Pin(sample_kitty_pin(bridge.scrollback)),
+      location: Pin(sample_kitty_pin(bridge.screen.scrollback)),
       x_offset: 0U,
       y_offset: 0U,
       source_x: 0U,
@@ -67,7 +67,7 @@ test "kitty graphics wb/rect guards impossible zero-row state" {
   let bridge = StreamTerminalBridgeState::with_effects(
     @bridge_effects.StreamTerminalBridgeEffects::new(),
   )
-  bridge.grid = @grid.ScreenGridState::from_shared_storage(
+  bridge.screen.grid = @grid.ScreenGridState::from_shared_storage(
     0,
     1,
     [],
@@ -94,7 +94,7 @@ test "kitty graphics wb/rect guards impossible zero-row state" {
       image_id: 1U,
       placement_id: 1U,
       external: true,
-      location: Pin(sample_kitty_pin(bridge.scrollback)),
+      location: Pin(sample_kitty_pin(bridge.screen.scrollback)),
       x_offset: 0U,
       y_offset: 0U,
       source_x: 0U,

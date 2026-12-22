@@ -636,7 +636,7 @@ fn StreamTerminal::bridge(self : StreamTerminal) -> StreamTerminalBridgeState {
 fn StreamTerminal::active_style_table(
   self : StreamTerminal,
 ) -> @style.StyleTable {
-  self.bridge().grid.style_table
+  self.bridge().screen.grid.style_table
 }
 
 ///|
@@ -644,7 +644,7 @@ fn StreamTerminal::active_style_table(
 fn StreamTerminal::active_grapheme_table(
   self : StreamTerminal,
 ) -> @page.GraphemeTable {
-  self.bridge().grid.grapheme_table
+  self.bridge().screen.grid.grapheme_table
 }
 
 ///|
@@ -654,5 +654,5 @@ fn StreamTerminal::active_grapheme_table(
 fn StreamTerminal::active_hyperlink_table(
   self : StreamTerminal,
 ) -> @hyperlink.HyperlinkTable {
-  self.bridge().grid.hyperlink_table
+  self.bridge().screen.grid.hyperlink_table
 }
