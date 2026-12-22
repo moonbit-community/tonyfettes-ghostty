@@ -9,7 +9,8 @@ const DefaultMaxScrollback : Int32 = 10_000
 
 ///|
 priv struct StreamTerminalBridgeState {
-  effects : StreamTerminalBridgeEffects
+  host : TerminalHostConfig
+  mut pending_effects : Array[Effect]?
   apc_handler : ApcHandler
   protected_state : @screen.ScreenProtectedState
   display_state : @screen.TerminalDisplayState
@@ -30,14 +31,16 @@ priv struct StreamTerminalBridgeState {
   mut mouse_format : @input.MouseFormat
   mut palette_dirty : Bool
   mut active_screen : @screen.TerminalScreen
+  mut cell_width_px : UInt32
+  mut cell_height_px : UInt32
   mut width_px : UInt32
   mut height_px : UInt32
   mut scrollback_cleared : Bool
 }
 
 ///|
-fn StreamTerminalBridgeState::with_effects(
-  effects : StreamTerminalBridgeEffects,
+fn StreamTerminalBridgeState::with_host(
+  host : TerminalHostConfig,
 ) -> StreamTerminalBridgeState {
   let primary_storage = TerminalScreenStorage::new(
     DefaultRows,
@@ -50,7 +53,8 @@ fn StreamTerminalBridgeState::with_effects(
     0,
   )
   {
-    effects,
+    host,
+    pending_effects: None,
     apc_handler: ApcHandler::new(),
     protected_state: @screen.ScreenProtectedState::new(),
     display_state: @screen.TerminalDisplayState::new(),
@@ -71,6 +75,8 @@ fn StreamTerminalBridgeState::with_effects(
     mouse_format: X10,
     palette_dirty: false,
     active_screen: Primary,
+    cell_width_px: 0U,
+    cell_height_px: 0U,
     width_px: 0U,
     height_px: 0U,
     scrollback_cleared: false,
@@ -580,138 +586,71 @@ fn StreamTerminalBridgeState::mode_set(
 }
 
 ///|
-fn StreamTerminalBridgeState::set_write_pty(
+fn StreamTerminalBridgeState::emit_effect(
   self : StreamTerminalBridgeState,
-  callback : (Bytes) -> Unit,
+  effect : Effect,
 ) -> Unit {
-  self.effects.set_write_pty(callback)
+  match self.pending_effects {
+    Some(effects) => effects.push(effect)
+    None => self.pending_effects = Some([effect])
+  }
 }
 
 ///|
-fn StreamTerminalBridgeState::clear_write_pty(
+fn StreamTerminalBridgeState::take_effects(
   self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_write_pty()
+) -> Array[Effect] {
+  match self.pending_effects {
+    Some(effects) => {
+      self.pending_effects = None
+      effects
+    }
+    None => []
+  }
 }
 
 ///|
-fn StreamTerminalBridgeState::set_bell(
+fn StreamTerminalBridgeState::size(
   self : StreamTerminalBridgeState,
-  callback : () -> Unit,
-) -> Unit {
-  self.effects.set_bell(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_bell(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_bell()
+) -> @vt.Size {
+  @vt.Size::new(
+    self.screen.grid.rows,
+    self.screen.grid.cols,
+    self.cell_width_px,
+    self.cell_height_px,
+  )
 }
 
 ///|
 fn StreamTerminalBridgeState::set_color_scheme(
   self : StreamTerminalBridgeState,
-  callback : () -> @vt.ColorScheme?,
+  color_scheme : @vt.ColorScheme?,
 ) -> Unit {
-  self.effects.set_color_scheme(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_color_scheme(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_color_scheme()
+  self.host.color_scheme = color_scheme
 }
 
 ///|
 fn StreamTerminalBridgeState::set_device_attributes(
   self : StreamTerminalBridgeState,
-  callback : () -> @vt.DeviceAttributes?,
+  device_attributes : @vt.DeviceAttributes?,
 ) -> Unit {
-  self.effects.set_device_attributes(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_device_attributes(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_device_attributes()
+  self.host.device_attributes = device_attributes
 }
 
 ///|
 fn StreamTerminalBridgeState::set_enquiry(
   self : StreamTerminalBridgeState,
-  callback : () -> Bytes,
+  enquiry : Bytes,
 ) -> Unit {
-  self.effects.set_enquiry(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_enquiry(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_enquiry()
-}
-
-///|
-fn StreamTerminalBridgeState::set_size(
-  self : StreamTerminalBridgeState,
-  callback : () -> @vt.Size?,
-) -> Unit {
-  self.effects.set_size(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_size(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_size()
-}
-
-///|
-fn StreamTerminalBridgeState::set_title_changed(
-  self : StreamTerminalBridgeState,
-  callback : () -> Unit,
-) -> Unit {
-  self.effects.set_title_changed(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_title_changed(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_title_changed()
+  self.host.enquiry = enquiry
 }
 
 ///|
 fn StreamTerminalBridgeState::set_xtversion(
   self : StreamTerminalBridgeState,
-  callback : () -> String,
+  xtversion : String,
 ) -> Unit {
-  self.effects.set_xtversion(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_xtversion(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_xtversion()
-}
-
-///|
-fn StreamTerminalBridgeState::set_decode_png(
-  self : StreamTerminalBridgeState,
-  callback : (Bytes) -> DecodedImage?,
-) -> Unit {
-  self.effects.set_decode_png(callback)
-}
-
-///|
-fn StreamTerminalBridgeState::clear_decode_png(
-  self : StreamTerminalBridgeState,
-) -> Unit {
-  self.effects.clear_decode_png()
+  self.host.xtversion = xtversion
 }
 
 ///|
@@ -721,26 +660,31 @@ fn StreamTerminalBridgeState::resize(
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> Bool {
+) -> Array[Effect] raise ResizeError {
   if columns == 0 || rows == 0 {
-    return false
+    raise InvalidDimensions(columns~, rows~)
   }
 
   ignore(self.primary_storage.resize(rows, columns))
   ignore(self.alternate_storage.resize(rows, columns))
   self.tabstops = @screen.TerminalTabstopsState::new(columns)
+  self.cell_width_px = cell_width_px
+  self.cell_height_px = cell_height_px
   self.width_px = saturated_dimension(columns, cell_width_px)
   self.height_px = saturated_dimension(rows, cell_height_px)
   self.modes = self.modes.set(SynchronizedOutput, false)
   if self.modes.get(InBandSizeReports) {
-    self.write_pty(
-      @vt.encode(
-        Mode2048,
-        @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
+    [
+      WritePty(
+        @vt.encode(
+          Mode2048,
+          @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
+        ),
       ),
-    )
+    ]
+  } else {
+    []
   }
-  true
 }
 
 ///|

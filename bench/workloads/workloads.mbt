@@ -23,8 +23,8 @@ struct Workload {
 /// packages (`run_main`).
 pub fn Workload::process(self : Workload) -> @terminal.StreamTerminal {
   let t = @terminal.StreamTerminal::new()
-  ignore(t.resize(80, 24, 8U, 16U))
-  t.next_slice(self.payload)
+  ignore(t.resize(80, 24, 8U, 16U) catch { _ => [] })
+  ignore(t.next_slice(self.payload))
   t
 }
 

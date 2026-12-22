@@ -1,6 +1,6 @@
 ///|
-fn new_5x5_terminal() -> StreamTerminal {
-  let term = StreamTerminal::new(size=fn() { Some(@vt.Size::new(5, 5, 0U, 0U)) })
+fn new_5x5_terminal() -> StreamTerminal raise {
+  let term = StreamTerminal::new()
   ignore(term.resize(5, 5, 0U, 0U))
   term
 }
@@ -8,8 +8,8 @@ fn new_5x5_terminal() -> StreamTerminal {
 ///|
 test "index at bottom of top attached partial scroll region captures scrollback" {
   let term = new_5x5_terminal()
-  term.next_slice(b"1\r\n2\r\n3")
-  term.next_slice(b"\x1B[1;3r\x1B[3;1H\nY")
+  ignore(term.next_slice(b"1\r\n2\r\n3"))
+  ignore(term.next_slice(b"\x1B[1;3r\x1B[3;1H\nY"))
   assert_eq(term.scrollback_rows(), 1U)
   term.scroll_viewport_top()
   assert_eq(
@@ -21,8 +21,8 @@ test "index at bottom of top attached partial scroll region captures scrollback"
 ///|
 test "scroll up in top attached partial scroll region captures scrollback" {
   let term = new_5x5_terminal()
-  term.next_slice(b"1\r\n2\r\n3")
-  term.next_slice(b"\x1B[1;3r\x1B[1S")
+  ignore(term.next_slice(b"1\r\n2\r\n3"))
+  ignore(term.next_slice(b"\x1B[1;3r\x1B[1S"))
   assert_eq(term.scrollback_rows(), 1U)
   term.scroll_viewport_top()
   assert_eq(

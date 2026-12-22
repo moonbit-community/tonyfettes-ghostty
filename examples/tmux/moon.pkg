@@ -9,7 +9,6 @@ import {
   "moonbitlang/async/process",
   "moonbitlang/async/socket",
   "moonbitlang/core/argparse",
-  "moonbitlang/core/buffer",
   "moonbitlang/core/cmp",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
@@ -17,7 +16,6 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
   "tonyfettes/ghostty/terminal",
-  "tonyfettes/ghostty/terminal/vt",
 }
 
 supported_targets = "native"

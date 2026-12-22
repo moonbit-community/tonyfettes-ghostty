@@ -11,7 +11,7 @@ test "key encoder/sync_key_encoder follows upstream terminal-derived defaults" {
   terminal.mode_set(IgnoreKeypadWithNumlock, true)
   terminal.mode_set(AltEscPrefix, true)
   terminal.mode_set(BackarrowKeyMode, true)
-  terminal.next_slice(b"\x1B[>4;2m\x1B[=5;2u")
+  ignore(terminal.next_slice(b"\x1B[>4;2m\x1B[=5;2u"))
   terminal.sync_key_encoder(encoder)
   guard encoder.cursor_key_application() &&
     encoder.keypad_key_application() &&

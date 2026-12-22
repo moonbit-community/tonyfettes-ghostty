@@ -36,18 +36,17 @@ fn PlaygroundLog::clear(self : PlaygroundLog) -> Unit {
 }
 
 ///|
-fn PlaygroundLog::write_pty(self : PlaygroundLog, data : Bytes) -> Unit {
-  self.pty.write_bytesview(data)
-}
-
-///|
-fn PlaygroundLog::ring(self : PlaygroundLog) -> Unit {
-  self.bell_count += 1
-}
-
-///|
-fn PlaygroundLog::title_changed(self : PlaygroundLog) -> Unit {
-  self.title_change_count += 1
+fn PlaygroundLog::apply(
+  self : PlaygroundLog,
+  effects : Array[@terminal.Effect],
+) -> Unit {
+  for effect in effects {
+    match effect {
+      WritePty(data) => self.pty.write_bytesview(data)
+      RingBell => self.bell_count += 1
+      SetTitle(_) => self.title_change_count += 1
+    }
+  }
 }
 
 ///|
@@ -65,22 +64,9 @@ priv struct PlaygroundSession {
 fn PlaygroundSession::new() -> PlaygroundSession {
   let log = PlaygroundLog::new()
   let terminal = @terminal.StreamTerminal::new(
-    write_pty=fn(data) { log.write_pty(data) },
-    bell=fn() { log.ring() },
-    title_changed=fn() { log.title_changed() },
-    xtversion=fn() { "ghostty-moonbit-playground" },
+    enquiry=bytes_from_string("ghostty-playground"),
+    xtversion="ghostty-moonbit-playground",
   )
-  terminal.set_size(fn() {
-    Some(
-      @vt.Size::new(
-        terminal.rows(),
-        terminal.columns(),
-        DefaultCellWidthPx,
-        DefaultCellHeightPx,
-      ),
-    )
-  })
-  terminal.set_enquiry(fn() { bytes_from_string("ghostty-playground") })
   { terminal, log, }
 }
 
@@ -102,13 +88,15 @@ let sessions : Array[PlaygroundSession?] = []
 #export_name("playground_new")
 pub fn playground_new(columns : Int32, rows : Int32) -> Int32 {
   let session = PlaygroundSession::new()
-  ignore(
+  session.log.apply(
     session.terminal.resize(
       clamp_columns(columns),
       clamp_rows(rows),
       DefaultCellWidthPx,
       DefaultCellHeightPx,
-    ),
+    ) catch {
+      _ => []
+    },
   )
   store_session(session)
 }
@@ -147,15 +135,20 @@ pub fn playground_resize(
 ) -> Int32 {
   match session(handle) {
     Some(session) =>
-      if session.terminal.resize(
+      try
+        session.terminal.resize(
           clamp_columns(columns),
           clamp_rows(rows),
           DefaultCellWidthPx,
           DefaultCellHeightPx,
-        ) {
-        0
-      } else {
-        -2
+        )
+      catch {
+        _ => -2
+      } noraise {
+        effects => {
+          session.log.apply(effects)
+          0
+        }
       }
     None => -2
   }
@@ -165,7 +158,8 @@ pub fn playground_resize(
 #export_name("playground_apply_text")
 pub fn playground_apply_text(handle : Int32, input : String) -> Unit {
   match session(handle) {
-    Some(session) => session.terminal.next_slice(bytes_from_string(input))
+    Some(session) =>
+      session.log.apply(session.terminal.next_slice(bytes_from_string(input)))
     None => ()
   }
 }

@@ -11,8 +11,11 @@ import {
   "tonyfettes/ghostty/terminal",
   "tonyfettes/ghostty/terminal/color",
   "tonyfettes/ghostty/terminal/screen",
-  "tonyfettes/ghostty/terminal/vt",
 }
+
+import {
+  "tonyfettes/ghostty/terminal/vt",
+} for "wbtest"
 
 supported_targets = "js"
 

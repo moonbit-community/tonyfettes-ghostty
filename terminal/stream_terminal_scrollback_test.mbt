@@ -16,7 +16,7 @@ fn view_cp0(term : @terminal.StreamTerminal, row : Int32) -> UInt32 {
 
 ///|
 /// A fresh terminal sized to cols x rows.
-fn sized_terminal(cols : Int32, rows : Int32) -> @terminal.StreamTerminal {
+fn sized_terminal(cols : Int32, rows : Int32) -> @terminal.StreamTerminal raise {
   let term = @terminal.StreamTerminal::new()
   ignore(term.resize(cols.to_uint16(), rows.to_uint16(), 8U, 16U))
   term
@@ -25,7 +25,7 @@ fn sized_terminal(cols : Int32, rows : Int32) -> @terminal.StreamTerminal {
 ///|
 test "scrollback/lines scroll into history in order" {
   let term = sized_terminal(10, 3)
-  term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF"))
   // 3-row screen: A,B,C scroll into history, D,E,F stay on screen.
   assert_eq(term.scrollback_rows(), 3U)
   assert_eq(term.total_rows(), 6U)
@@ -43,12 +43,12 @@ test "scrollback/lines scroll into history in order" {
 ///|
 test "scrollback/active screen edits do not corrupt history" {
   let term = sized_terminal(10, 3)
-  term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF"))
   // Overwrite the whole active screen in place; history must be untouched.
   // This is the regression guard for circular-row reuse: a harvested line stays
   // in history while its former physical slot becomes a new active blank row,
   // so a stale alias would let a screen edit leak into scrollback.
-  term.next_slice(b"\x1b[H1\r\n2\r\n3")
+  ignore(term.next_slice(b"\x1b[H1\r\n2\r\n3"))
   term.scroll_viewport_top()
   assert_eq(view_cp0(term, 0), b'A'.to_uint())
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
@@ -62,11 +62,11 @@ test "scrollback/active screen edits do not corrupt history" {
 ///|
 test "scrollback/multi-line scroll up preserves order and clears tail" {
   let term = sized_terminal(10, 4)
-  term.next_slice(b"A\r\nB\r\nC\r\nD")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD"))
   assert_eq(term.scrollback_rows(), 0U)
   // Scroll up by 2 at once: the count>1 path is where an in-place clear of an
   // aliased scrolled-in row would corrupt a moved row.
-  term.next_slice(b"\x1b[2S")
+  ignore(term.next_slice(b"\x1b[2S"))
   assert_eq(term.scrollback_rows(), 2U)
   // Active screen: C,D then two blank rows.
   term.scroll_viewport_bottom()
@@ -86,8 +86,8 @@ test "scrollback/multi-line scroll up preserves order and clears tail" {
 ///|
 test "scrollback/alternate screen accumulates no history" {
   let term = sized_terminal(10, 3)
-  term.next_slice(b"\x1b[?1049h")
-  term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF")
+  ignore(term.next_slice(b"\x1b[?1049h"))
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE\r\nF"))
   // The alternate screen has no scrollback; scrolling there must not grow it.
   assert_eq(term.scrollback_rows(), 0U)
   term.deinit()
@@ -97,7 +97,7 @@ test "scrollback/alternate screen accumulates no history" {
 test "scrollback/wide character survives scroll into history" {
   let term = sized_terminal(10, 2)
   // "中" (a wide CJK cell) then enough newlines to push it into history.
-  term.next_slice(b"\xE4\xB8\xAD\r\nx\r\ny\r\nz")
+  ignore(term.next_slice(b"\xE4\xB8\xAD\r\nx\r\ny\r\nz"))
   term.scroll_viewport_top()
   let head = term.screen_cell_snapshot(0, 0).unwrap()
   assert_eq(head.codepoint(), 0x4E2D)
@@ -123,7 +123,7 @@ test "scrollback/trailing spacer head survives scroll into history" {
   let term = sized_terminal(2, 2)
   // "x" then a wide emoji that can't fit in the last column: SpacerHead at col 1,
   // emoji wraps to row 1. The newline pushes the SpacerHead row into history.
-  term.next_slice(b"x\xF0\x9F\x98\x80\r\n")
+  ignore(term.next_slice(b"x\xF0\x9F\x98\x80\r\n"))
   term.scroll_viewport_top()
   assert_eq(view_cp0(term, 0), b'x'.to_uint())
   guard term.screen_cell_snapshot(0, 1).unwrap().wide() == SpacerHead else {
@@ -135,7 +135,7 @@ test "scrollback/trailing spacer head survives scroll into history" {
 ///|
 test "scrollback/reflow on resize preserves history content" {
   let term = sized_terminal(10, 3)
-  term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD\r\nE"))
   assert_eq(term.scrollback_rows(), 2U)
   // Narrowing the columns rebuilds the buffer through reflow
   // (`screen_grid_from_rows`); short single-char rows must survive intact.
@@ -152,7 +152,7 @@ test "scrollback/reflow on resize preserves history content" {
 ///|
 test "scrollback/wrapped origin survives row resize then column reflow" {
   let term = sized_terminal(6, 3)
-  term.next_slice(b"A\r\nB\r\nC\r\nD")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD"))
   // The line feed before D rotates the three-row active grid once. Growing only
   // rows pulls A back from history without column reflow.
   ignore(term.resize(6, 4, 8U, 16U))
@@ -176,21 +176,21 @@ test "scrollback/wrapped origin survives row resize then column reflow" {
 ///|
 test "scrollback/primary and alternate keep independent wrapped origins" {
   let term = sized_terminal(6, 3)
-  term.next_slice(b"A\r\nB\r\nC\r\nD")
+  ignore(term.next_slice(b"A\r\nB\r\nC\r\nD"))
 
   // Mode 47 switches without clearing, so the alternate grid can wrap
   // independently and remain inspectable after returning to primary.
-  term.next_slice(b"\x1b[?47h\x1b[H")
-  term.next_slice(b"X\r\nY\r\nZ\r\nW")
-  term.next_slice(b"\x1b[?47l")
+  ignore(term.next_slice(b"\x1b[?47h\x1b[H"))
+  ignore(term.next_slice(b"X\r\nY\r\nZ\r\nW"))
+  ignore(term.next_slice(b"\x1b[?47l"))
   assert_eq(view_cp0(term, 0), b'B'.to_uint())
   assert_eq(view_cp0(term, 1), b'C'.to_uint())
   assert_eq(view_cp0(term, 2), b'D'.to_uint())
 
-  term.next_slice(b"\x1b[?47h")
+  ignore(term.next_slice(b"\x1b[?47h"))
   assert_eq(view_cp0(term, 0), b'Y'.to_uint())
   assert_eq(view_cp0(term, 1), b'Z'.to_uint())
   assert_eq(view_cp0(term, 2), b'W'.to_uint())
-  term.next_slice(b"\x1b[?47l")
+  ignore(term.next_slice(b"\x1b[?47l"))
   term.deinit()
 }

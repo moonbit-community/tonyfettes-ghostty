@@ -1,10 +1,8 @@
 ///|
 test "selection/preserves endpoints and rectangle flag" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(8, 4, 0U, 0U) else {
-    fail("expected resize before selection endpoint test")
-  }
-  terminal.next_slice(b"abcd\r\nefgh")
+  ignore(terminal.resize(8, 4, 0U, 0U))
+  ignore(terminal.next_slice(b"abcd\r\nefgh"))
 
   let start = terminal.pin(Active(@screen.Coordinate::new(1, 0U))).unwrap()
   let end_ = terminal.pin(Active(@screen.Coordinate::new(2, 1U))).unwrap()
@@ -28,7 +26,7 @@ test "selection/preserves endpoints and rectangle flag" {
 ///|
 test "selection/untrack invalidates public pin handle" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(b"abc")
+  ignore(terminal.next_slice(b"abc"))
 
   let pin = terminal.pin(Active(@screen.Coordinate::new(1, 0U))).unwrap()
   terminal.untrack_pin(pin)
@@ -42,10 +40,8 @@ test "selection/untrack invalidates public pin handle" {
 ///|
 test "selection/pin handles keep their screen owner across alt screen" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 2, 0U, 0U) else {
-    fail("expected resize before screen-owned pin test")
-  }
-  terminal.next_slice(b"abc")
+  ignore(terminal.resize(4, 2, 0U, 0U))
+  ignore(terminal.next_slice(b"abc"))
   let primary = terminal
     .selection(
       Active(@screen.Coordinate::new(0, 0U)),
@@ -55,7 +51,7 @@ test "selection/pin handles keep their screen owner across alt screen" {
     .unwrap()
 
   terminal.mode_set(AltScreenLegacy, true)
-  terminal.next_slice(b"xyz")
+  ignore(terminal.next_slice(b"xyz"))
   let alternate = terminal
     .selection(
       Active(@screen.Coordinate::new(0, 0U)),

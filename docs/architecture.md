@@ -441,8 +441,9 @@ upstream file boundaries preserved:
 
 DCS lifecycle events pass through the parser and stream packages. APC handling
 and Kitty graphics integration remain in the `terminal` package. Host effects
-are supplied through the facade's callbacks; the upstream `Termio` runtime
-described above is not a translated module in this repository.
+are returned as `Array[Effect]` from `StreamTerminal::next`, `next_slice`, and
+`resize` (with optional `decode_png` injected at construction); the upstream
+`Termio` runtime described above is not a translated module in this repository.
 
 See the [terminal package navigation map](terminal-package.md) for the current
 state-model, encoder, and output packages, and the [README](../README.md#scope)

@@ -12,6 +12,11 @@ import {
 // Values
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub suberror ResizeError {
+  InvalidDimensions(columns~ : UInt16, rows~ : UInt16)
+}
+pub impl Show for ResizeError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -20,6 +25,13 @@ pub fn DecodedImage::data(Self) -> Bytes
 pub fn DecodedImage::height(Self) -> UInt32
 pub fn DecodedImage::new(UInt32, UInt32, Bytes) -> Self
 pub fn DecodedImage::width(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Effect {
+  WritePty(Bytes)
+  RingBell
+  SetTitle(String)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Format {
@@ -201,16 +213,7 @@ pub fn RenderState::update(Self, StreamTerminal) -> Unit
 type StreamTerminal
 pub fn StreamTerminal::active_screen(Self) -> @screen.TerminalScreen
 pub fn StreamTerminal::background_color(Self) -> @color.RGB?
-pub fn StreamTerminal::clear_bell(Self) -> Unit
-pub fn StreamTerminal::clear_color_scheme(Self) -> Unit
-pub fn StreamTerminal::clear_decode_png(Self) -> Unit
-pub fn StreamTerminal::clear_device_attributes(Self) -> Unit
-pub fn StreamTerminal::clear_enquiry(Self) -> Unit
 pub fn StreamTerminal::clear_palette_dirty(Self) -> Unit
-pub fn StreamTerminal::clear_size(Self) -> Unit
-pub fn StreamTerminal::clear_title_changed(Self) -> Unit
-pub fn StreamTerminal::clear_write_pty(Self) -> Unit
-pub fn StreamTerminal::clear_xtversion(Self) -> Unit
 pub fn StreamTerminal::columns(Self) -> UInt16
 pub fn StreamTerminal::cursor_bottom_margin(Self) -> UInt16
 pub fn StreamTerminal::cursor_color(Self) -> @color.RGB?
@@ -234,16 +237,16 @@ pub fn StreamTerminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
 pub fn StreamTerminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn StreamTerminal::mode_set(Self, @vt.Mode, Bool) -> Unit
 pub fn StreamTerminal::mouse_tracking(Self) -> Bool
-pub fn StreamTerminal::new(write_pty? : (Bytes) -> Unit, bell? : () -> Unit, color_scheme? : () -> @vt.ColorScheme?, device_attributes? : () -> @vt.DeviceAttributes?, enquiry? : () -> Bytes, size? : () -> @vt.Size?, title_changed? : () -> Unit, xtversion? : () -> String, decode_png? : (Bytes) -> DecodedImage?) -> Self
-pub fn StreamTerminal::next(Self, Byte) -> Unit
-pub fn StreamTerminal::next_slice(Self, Bytes) -> Unit
+pub fn StreamTerminal::new(color_scheme? : @vt.ColorScheme, device_attributes? : @vt.DeviceAttributes, enquiry? : Bytes, xtversion? : String, decode_png? : (Bytes) -> DecodedImage?) -> Self
+pub fn StreamTerminal::next(Self, Byte) -> Array[Effect]
+pub fn StreamTerminal::next_slice(Self, Bytes) -> Array[Effect]
 pub fn StreamTerminal::palette(Self) -> Array[@color.RGB]
 pub fn StreamTerminal::palette_dirty(Self) -> Bool
 pub fn StreamTerminal::pin(Self, @screen.Point) -> @screen.Pin?
 pub fn StreamTerminal::point_from_pin(Self, @screen.Pin, @screen.Tag) -> @screen.Coordinate?
 pub fn StreamTerminal::pwd(Self) -> String?
 pub fn StreamTerminal::reset(Self) -> Unit
-pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Bool
+pub fn StreamTerminal::resize(Self, UInt16, UInt16, UInt32, UInt32) -> Array[Effect] raise ResizeError
 pub fn StreamTerminal::rows(Self) -> UInt16
 pub fn StreamTerminal::screen_cell_grapheme_codepoints_snapshot(Self, UInt16, UInt16) -> ReadOnlyArray[UInt32]
 pub fn StreamTerminal::screen_cell_hyperlink_snapshot(Self, UInt16, UInt16) -> @screen.CellHyperlink?
@@ -257,21 +260,17 @@ pub fn StreamTerminal::scrollback_rows(Self) -> UInt32
 pub fn StreamTerminal::scrollbar(Self) -> @screen.TerminalScrollbar
 pub fn StreamTerminal::selection(Self, @screen.Point, @screen.Point, Bool) -> @screen.Selection?
 pub fn StreamTerminal::semantic_prompt_row_range(Self, UInt16) -> (UInt16, UInt16)?
-pub fn StreamTerminal::set_bell(Self, () -> Unit) -> Unit
-pub fn StreamTerminal::set_color_scheme(Self, () -> @vt.ColorScheme?) -> Unit
-pub fn StreamTerminal::set_decode_png(Self, (Bytes) -> DecodedImage?) -> Unit
+pub fn StreamTerminal::set_color_scheme(Self, @vt.ColorScheme?) -> Unit
 pub fn StreamTerminal::set_default_background_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_cursor_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_foreground_color(Self, @color.RGB?) -> Unit
 pub fn StreamTerminal::set_default_palette(Self, Array[@color.RGB]?) -> Bool
-pub fn StreamTerminal::set_device_attributes(Self, () -> @vt.DeviceAttributes?) -> Unit
-pub fn StreamTerminal::set_enquiry(Self, () -> Bytes) -> Unit
+pub fn StreamTerminal::set_device_attributes(Self, @vt.DeviceAttributes?) -> Unit
+pub fn StreamTerminal::set_enquiry(Self, Bytes) -> Unit
 pub fn StreamTerminal::set_pwd(Self, String) -> Unit
-pub fn StreamTerminal::set_size(Self, () -> @vt.Size?) -> Unit
 pub fn StreamTerminal::set_title(Self, String) -> Unit
-pub fn StreamTerminal::set_title_changed(Self, () -> Unit) -> Unit
-pub fn StreamTerminal::set_write_pty(Self, (Bytes) -> Unit) -> Unit
-pub fn StreamTerminal::set_xtversion(Self, () -> String) -> Unit
+pub fn StreamTerminal::set_xtversion(Self, String) -> Unit
+pub fn StreamTerminal::size(Self) -> @vt.Size
 pub fn StreamTerminal::sync_key_encoder(Self, @input.KeyEncoder) -> Unit
 pub fn StreamTerminal::sync_mouse_encoder(Self, @input.MouseEncoder) -> Unit
 pub fn StreamTerminal::take_scrollback_cleared(Self) -> Bool

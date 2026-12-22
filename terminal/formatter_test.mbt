@@ -44,12 +44,12 @@ test "formatter/plain formats content and reflects terminal changes" {
   let terminal = @terminal.StreamTerminal::new()
   let formatter = plain_formatter(terminal)
 
-  terminal.next_slice(b"Hello")
+  ignore(terminal.next_slice(b"Hello"))
   guard formatter.format() == b"Hello" else {
     fail("expected plain formatter to emit current content")
   }
 
-  terminal.next_slice(b"\r\nWorld")
+  ignore(terminal.next_slice(b"\r\nWorld"))
   guard formatter.format() == b"Hello\nWorld" else {
     fail("expected formatter to observe later terminal writes")
   }
@@ -63,7 +63,7 @@ test "formatter/plain preserves combining marks" {
   let formatter = plain_formatter(terminal)
 
   // 'e' + combining acute (U+0301) + combining grave (U+0300) on one cell.
-  terminal.next_slice(@utf8.encode("e\u{0301}\u{0300}X"))
+  ignore(terminal.next_slice(@utf8.encode("e\u{0301}\u{0300}X")))
   guard formatter.format() == @utf8.encode("e\u{0301}\u{0300}X") else {
     fail("expected formatter to emit base codepoint and all combining marks")
   }
@@ -78,7 +78,7 @@ test "formatter/plain keeps space-based grapheme out of blank trimming" {
 
   // A space carrying a combining mark is a real grapheme: blank-run trimming
   // must not treat it as padding and drop the mark.
-  terminal.next_slice(@utf8.encode(" \u{0301}X"))
+  ignore(terminal.next_slice(@utf8.encode(" \u{0301}X")))
   guard formatter.format() == @utf8.encode(" \u{0301}X") else {
     fail("expected space+combining-mark grapheme to survive blank trimming")
   }
@@ -91,7 +91,7 @@ test "formatter/plain owned bytes keep exact formatted length" {
   let terminal = @terminal.StreamTerminal::new()
   let formatter = plain_formatter(terminal)
 
-  terminal.next_slice(b"Hello")
+  ignore(terminal.next_slice(b"Hello"))
   let output = formatter.format()
   guard output == b"Hello" && output.length() == 5 else {
     fail("expected owned formatter output to preserve exact size")
@@ -103,7 +103,7 @@ test "formatter/plain owned bytes keep exact formatted length" {
 ///|
 test "formatter/plain selection restricts output" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(b"Hello World")
+  ignore(terminal.next_slice(b"Hello World"))
 
   let selection = terminal
     .selection(
@@ -131,10 +131,8 @@ test "formatter/plain selection restricts output" {
 ///|
 test "formatter/plain tracked selection follows active row into scrollback" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(3, 2, 0U, 0U) else {
-    fail("expected resize before tracked selection test")
-  }
-  terminal.next_slice(b"abc\r\ndef")
+  ignore(terminal.resize(3, 2, 0U, 0U))
+  ignore(terminal.next_slice(b"abc\r\ndef"))
   let selection = terminal
     .selection(
       Active(@screen.Coordinate::new(0, 0U)),
@@ -143,7 +141,7 @@ test "formatter/plain tracked selection follows active row into scrollback" {
     )
     .unwrap()
 
-  terminal.next_slice(b"\r\nghi")
+  ignore(terminal.next_slice(b"\r\nghi"))
   let formatter = @terminal.Formatter::new_terminal(
     terminal,
     @terminal.FormatterOptions::new(
@@ -164,7 +162,7 @@ test "formatter/plain tracked selection follows active row into scrollback" {
 ///|
 test "formatter/plain styles constructor stays text-only and blank selection is empty" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(b"abc")
+  ignore(terminal.next_slice(b"abc"))
 
   let styled_plain = @terminal.Formatter::new_terminal(
     terminal,
@@ -205,7 +203,7 @@ test "formatter/plain styles constructor stays text-only and blank selection is 
 ///|
 test "formatter/plain stale pin selection formats empty" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(b"abc")
+  ignore(terminal.next_slice(b"abc"))
   let selection = terminal
     .selection(
       Active(@screen.Coordinate::new(0, 0U)),
@@ -233,10 +231,8 @@ test "formatter/plain stale pin selection formats empty" {
 ///|
 test "formatter/plain orders reversed and rectangle selections" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 2, 0U, 0U) else {
-    fail("expected resize before selection ordering test")
-  }
-  terminal.next_slice(b"abcd\r\nwxyz")
+  ignore(terminal.resize(4, 2, 0U, 0U))
+  ignore(terminal.next_slice(b"abcd\r\nwxyz"))
 
   let reversed = @terminal.Formatter::new_terminal(
     terminal,
@@ -284,17 +280,15 @@ test "formatter/plain orders reversed and rectangle selections" {
 ///|
 test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   let spaced = @terminal.StreamTerminal::new()
-  spaced.next_slice(b"a b")
+  ignore(spaced.next_slice(b"a b"))
   guard plain_formatter(spaced).format() == b"a b" else {
     fail("expected interior spaces to stay preserved")
   }
   spaced.deinit()
 
   let wide_tail = @terminal.StreamTerminal::new()
-  guard wide_tail.resize(2, 2, 0U, 0U) else {
-    fail("expected resize before wide-tail selection test")
-  }
-  wide_tail.next_slice(@utf8.encode("你"))
+  ignore(wide_tail.resize(2, 2, 0U, 0U))
+  ignore(wide_tail.next_slice(@utf8.encode("你")))
   let tail_formatter = @terminal.Formatter::new_terminal(
     wide_tail,
     @terminal.FormatterOptions::new(
@@ -317,10 +311,8 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
   wide_tail.deinit()
 
   let wide_head = @terminal.StreamTerminal::new()
-  guard wide_head.resize(1, 2, 0U, 0U) else {
-    fail("expected resize before spacer-head selection test")
-  }
-  wide_head.next_slice(@utf8.encode("你"))
+  ignore(wide_head.resize(1, 2, 0U, 0U))
+  ignore(wide_head.next_slice(@utf8.encode("你")))
   let head_formatter = @terminal.Formatter::new_terminal(
     wide_head,
     @terminal.FormatterOptions::new(
@@ -346,19 +338,17 @@ test "formatter/plain preserves interior spaces and wide-cell boundaries" {
 ///|
 test "formatter/vt emits terminal and screen extras" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 3, 0U, 0U) else {
-    fail("expected resize before vt formatter test")
-  }
+  ignore(terminal.resize(4, 3, 0U, 0U))
 
   terminal.set_pwd("file:///tmp")
   terminal.mode_set(BracketedPaste, true)
-  terminal.next_slice(b"\x1B[>4;2m")
-  terminal.next_slice(b"\x1B[>3u")
-  terminal.next_slice(b"\x1B)A\x0E")
-  terminal.next_slice(b"\x1B[?69h\x1B[2;3r\x1B[2;4s")
-  terminal.next_slice(b"\x1B[1\"q")
-  terminal.next_slice(b"\x1B]8;id=foo;https://example.com\x1B\\")
-  terminal.next_slice(b"\x1B[1mA")
+  ignore(terminal.next_slice(b"\x1B[>4;2m"))
+  ignore(terminal.next_slice(b"\x1B[>3u"))
+  ignore(terminal.next_slice(b"\x1B)A\x0E"))
+  ignore(terminal.next_slice(b"\x1B[?69h\x1B[2;3r\x1B[2;4s"))
+  ignore(terminal.next_slice(b"\x1B[1\"q"))
+  ignore(terminal.next_slice(b"\x1B]8;id=foo;https://example.com\x1B\\"))
+  ignore(terminal.next_slice(b"\x1B[1mA"))
 
   let formatter = @terminal.Formatter::new_terminal(
     terminal,
@@ -392,12 +382,12 @@ test "formatter/vt emits terminal and screen extras" {
 ///|
 test "formatter/vt emits style transitions background cells and implicit screen state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(2, 2, 0U, 0U) else {
-    fail("expected resize before vt style test")
-  }
+  ignore(terminal.resize(2, 2, 0U, 0U))
 
-  terminal.next_slice(
-    b"\x1B[1;2;3;4:5;5;7;8;9;53;38;2;1;2;3;48;5;4;58;2;4;5;6mZ\x1B[0mQ",
+  ignore(
+    terminal.next_slice(
+      b"\x1B[1;2;3;4:5;5;7;8;9;53;38;2;1;2;3;48;5;4;58;2;4;5;6mZ\x1B[0mQ",
+    ),
   )
   let vt_formatter = @terminal.Formatter::new_terminal(
     terminal,
@@ -423,10 +413,8 @@ test "formatter/vt emits style transitions background cells and implicit screen 
   }
 
   let background = @terminal.StreamTerminal::new()
-  guard background.resize(2, 1, 0U, 0U) else {
-    fail("expected resize before background-cell test")
-  }
-  background.next_slice(b"\x1B[48;2;7;8;9m\x1B[X\x1B[CX")
+  ignore(background.resize(2, 1, 0U, 0U))
+  ignore(background.next_slice(b"\x1B[48;2;7;8;9m\x1B[X\x1B[CX"))
   let html_formatter = @terminal.Formatter::new_terminal(
     background,
     @terminal.FormatterOptions::new(
@@ -447,8 +435,10 @@ test "formatter/vt emits style transitions background cells and implicit screen 
 ///|
 test "formatter/vt emits implicit hyperlink and alternate charset invocations" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(
-    b"\x1B*0\x1B+B\x1Bn\x1B|\x1B]8;;https://example.com\x1B\\x",
+  ignore(
+    terminal.next_slice(
+      b"\x1B*0\x1B+B\x1Bn\x1B|\x1B]8;;https://example.com\x1B\\x",
+    ),
   )
 
   let formatter = @terminal.Formatter::new_terminal(
@@ -481,11 +471,13 @@ test "formatter/vt emits implicit hyperlink and alternate charset invocations" {
 ///|
 test "formatter/html escapes text styles and hyperlinks" {
   let terminal = @terminal.StreamTerminal::new()
-  terminal.next_slice(b"plain\x1B[31m<tag>&\"'text")
-  terminal.next_slice(
-    b"\x1B[0m\x1B]8;;https://example.com?a=1&b=2\x1B\\link\x1B]8;;\x1B\\",
+  ignore(terminal.next_slice(b"plain\x1B[31m<tag>&\"'text"))
+  ignore(
+    terminal.next_slice(
+      b"\x1B[0m\x1B]8;;https://example.com?a=1&b=2\x1B\\link\x1B]8;;\x1B\\",
+    ),
   )
-  terminal.next_slice(@utf8.encode("é"))
+  ignore(terminal.next_slice(@utf8.encode("é")))
 
   let formatter = @terminal.Formatter::new_terminal(
     terminal,

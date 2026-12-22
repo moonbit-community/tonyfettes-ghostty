@@ -31,7 +31,7 @@ Out of scope for now:
 
 - GTK, macOS, or other Ghostty frontend code
 - native C ABI/export parity
-- full PTY/runtime integration beyond examples and host callbacks
+- full PTY/runtime integration beyond examples and host effects
 - packaging a complete terminal emulator application
 
 For the detailed upstream-to-MoonBit architecture, read
@@ -60,10 +60,10 @@ Minimal usage:
 
 ```moonbit
 ///|
-fn render_plain(input : Bytes) -> String {
+fn render_plain(input : Bytes) -> String raise @terminal.ResizeError {
   let terminal = @terminal.StreamTerminal::new()
   ignore(terminal.resize(80, 24, 8U, 16U))
-  terminal.next_slice(input)
+  ignore(terminal.next_slice(input))
   let formatter = @terminal.Formatter::new_terminal(
     terminal,
     @terminal.FormatterOptions::new(
@@ -134,7 +134,7 @@ The translation is intentionally conservative:
 - parser state transitions stay table-driven
 - `Parser.next` action ordering is preserved
 - OSC and DCS parsing remain separate semantic layers
-- terminal state and host callbacks are kept distinct
+- terminal state and host effects are kept distinct
 - public MoonBit APIs are reviewed through generated `.mbti` files
 
 Keep validation focused on the behavior and targets affected by the change.
