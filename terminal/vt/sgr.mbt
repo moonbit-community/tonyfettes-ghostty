@@ -151,6 +151,46 @@ pub fn SgrParser::set_params(
 }
 
 ///|
+/// Fast-path decoder for single-parameter, colon-free SGR attributes.
+/// Returns `None` for multi-parameter selectors (`38`/`48`/`58`) and unknown
+/// codes so callers can fall back to `SgrParser` with the full parameter list.
+fn simple_sgr_attribute(value : UInt16) -> SgrAttribute? {
+  match value {
+    0 => Some(Unset)
+    1 => Some(Bold)
+    2 => Some(Faint)
+    3 => Some(Italic)
+    4 => Some(Underline(Single))
+    5 | 6 => Some(Blink)
+    7 => Some(Inverse)
+    8 => Some(Invisible)
+    9 => Some(Strikethrough)
+    21 => Some(Underline(Double))
+    22 => Some(ResetBold)
+    23 => Some(ResetItalic)
+    24 => Some(Underline(None))
+    25 => Some(ResetBlink)
+    27 => Some(ResetInverse)
+    28 => Some(ResetInvisible)
+    29 => Some(ResetStrikethrough)
+    value if value >= 30 && value <= 37 =>
+      Some(Color8Fg(name_from_code((value - 30).to_byte())))
+    39 => Some(ResetFg)
+    value if value >= 40 && value <= 47 =>
+      Some(Color8Bg(name_from_code((value - 40).to_byte())))
+    49 => Some(ResetBg)
+    53 => Some(Overline)
+    55 => Some(ResetOverline)
+    59 => Some(ResetUnderlineColor)
+    value if value >= 90 && value <= 97 =>
+      Some(BrightColor8Fg(name_from_code((value - 82).to_byte())))
+    value if value >= 100 && value <= 107 =>
+      Some(BrightColor8Bg(name_from_code((value - 92).to_byte())))
+    _ => None
+  }
+}
+
+///|
 pub fn SgrParser::next(self : SgrParser) -> SgrAttribute? {
   let current = self.idx
   if current >= self.params.length() {
