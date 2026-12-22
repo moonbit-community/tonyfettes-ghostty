@@ -1,21 +1,19 @@
 ///|
 fn StreamTerminalBridgeState::new() -> StreamTerminalBridgeState {
-  StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(),
-  )
+  StreamTerminalBridgeState::with_effects(StreamTerminalBridgeEffects::new())
 }
 
 ///|
 fn StreamTerminalBridgeState::protected_state(
   self : StreamTerminalBridgeState,
-) -> @protected.ScreenProtectedState {
+) -> @screen.ScreenProtectedState {
   self.protected_state
 }
 
 ///|
 fn StreamTerminalBridgeState::display_state(
   self : StreamTerminalBridgeState,
-) -> @display_state.TerminalDisplayState {
+) -> @screen.TerminalDisplayState {
   self.display_state
 }
 
@@ -36,7 +34,7 @@ fn StreamTerminalBridgeState::mouse_shift_capture(
 ///|
 fn StreamTerminalBridgeState::tabstop(
   self : StreamTerminalBridgeState,
-  col : @size.CellCountInt,
+  col : @screen.CellCountInt,
 ) -> Bool {
   self.tabstops.get(col)
 }
@@ -44,29 +42,29 @@ fn StreamTerminalBridgeState::tabstop(
 ///|
 fn StreamTerminalBridgeState::charset(
   self : StreamTerminalBridgeState,
-  slot : @charsets.Slots,
-) -> @charsets.Charset {
+  slot : @vt.Slots,
+) -> @vt.Charset {
   self.charset.charset(slot)
 }
 
 ///|
 fn StreamTerminalBridgeState::charset_gl(
   self : StreamTerminalBridgeState,
-) -> @charsets.Slots {
+) -> @vt.Slots {
   self.charset.gl()
 }
 
 ///|
 fn StreamTerminalBridgeState::charset_gr(
   self : StreamTerminalBridgeState,
-) -> @charsets.Slots {
+) -> @vt.Slots {
   self.charset.gr()
 }
 
 ///|
 fn StreamTerminalBridgeState::charset_single_shift(
   self : StreamTerminalBridgeState,
-) -> @charsets.Slots? {
+) -> @vt.Slots? {
   self.charset.single_shift()
 }
 
@@ -83,14 +81,14 @@ fn StreamTerminalBridgeState::has_saved_cursor(
 ///|
 fn StreamTerminalBridgeState::semantic_click_mode(
   self : StreamTerminalBridgeState,
-) -> @semantic.SemanticClickMode {
+) -> @screen.SemanticClickMode {
   self.screen.semantic.click()
 }
 
 ///|
 fn StreamTerminalBridgeState::semantic_cursor_content(
   self : StreamTerminalBridgeState,
-) -> @page.SemanticContent {
+) -> @screen.SemanticContent {
   self.screen.semantic.cursor_content()
 }
 
@@ -104,14 +102,14 @@ fn StreamTerminalBridgeState::semantic_cursor_content_clear_eol(
 ///|
 fn StreamTerminalBridgeState::semantic_row_prompt(
   self : StreamTerminalBridgeState,
-) -> @page.RowSemanticPrompt {
+) -> @screen.RowSemanticPrompt {
   self.screen.semantic.row_prompt()
 }
 
 ///|
 fn StreamTerminalBridgeState::shell_redraws_prompt(
   self : StreamTerminalBridgeState,
-) -> @osc.SemanticPromptRedraw {
+) -> @vt.SemanticPromptRedraw {
   self.metadata.shell_redraws_prompt()
 }
 
@@ -207,24 +205,21 @@ test "stream terminal bridge/default state and handled bell" {
 
 ///|
 struct BridgeStreamRecorder {
-  actions : Array[@stream.StreamAction]
+  actions : Array[@vt.StreamAction]
 }
 
 ///|
-impl @stream.StreamHandler for BridgeStreamRecorder with fn vt(self, action) {
+impl @vt.StreamHandler for BridgeStreamRecorder with fn vt(self, action) {
   self.actions.push(action)
 }
 
 ///|
-impl @stream.StreamHandler for BridgeStreamRecorder with fn print(
-  self,
-  codepoint,
-) {
+impl @vt.StreamHandler for BridgeStreamRecorder with fn print(self, codepoint) {
   self.actions.push(StreamPrint(codepoint))
 }
 
 ///|
-impl @stream.StreamHandler for BridgeStreamRecorder with fn deinit(_self) {
+impl @vt.StreamHandler for BridgeStreamRecorder with fn deinit(_self) {
   ()
 }
 
@@ -281,9 +276,9 @@ fn ascii_string(byte : Byte, count : Int32) -> String {
 
 ///|
 fn apply_stream_bytes(state : StreamTerminalBridgeState, bytes : Bytes) -> Bool {
-  let actions : Array[@stream.StreamAction] = []
+  let actions : Array[@vt.StreamAction] = []
   let recorder : BridgeStreamRecorder = { actions, }
-  let stream = @stream.Stream::new(recorder)
+  let stream = @vt.Stream::new(recorder)
   stream.next_slice(bytes)
   stream.deinit()
   for action in actions {
@@ -297,17 +292,17 @@ fn apply_stream_bytes(state : StreamTerminalBridgeState, bytes : Bytes) -> Bool 
 ///|
 fn expect_bridge_row(
   state : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-) -> @page.PageRowState {
+  row : @screen.CellCountInt,
+) -> @screen.PageRowState {
   state.screen_row_snapshot(row).unwrap()
 }
 
 ///|
 fn expect_bridge_cell(
   state : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellState {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellState {
   state.screen_cell_snapshot(row, col).unwrap()
 }
 
@@ -315,9 +310,9 @@ fn expect_bridge_cell(
 // Resolve a snapshot cell's style through the active grid's shared table.
 fn expect_bridge_cell_style(
   state : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @style.CellStyle {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellStyle {
   state.screen.grid.style_table.get(
     expect_bridge_cell(state, row, col).style_id(),
   )
@@ -328,9 +323,9 @@ fn expect_bridge_cell_style(
 // `link_ids` side array now, not in the cell.
 fn expect_bridge_cell_hyperlink(
   state : StreamTerminalBridgeState,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @hyperlink.CellHyperlink? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellHyperlink? {
   state.screen_cell_hyperlink_snapshot(row, col)
 }
 
@@ -423,7 +418,7 @@ test "stream terminal bridge/switches screens and restores cursor modes" {
     0,
     b'Z'.to_uint(),
     Narrow,
-    @style.CellStyle::new(),
+    @screen.CellStyle::new(),
     false,
     Output,
     None,
@@ -483,8 +478,8 @@ test "stream terminal bridge/covers reverse index and safe none branches" {
   state.sync_current_row_prompt()
   state.screen.semantic.start_input(false)
   state.apply_semantic_after_newline()
-  state.apply_semantic_prompt(@osc.SemanticPrompt::new(EndInputStartOutput, []))
-  state.apply_semantic_prompt(@osc.SemanticPrompt::new(PromptStart, []))
+  state.apply_semantic_prompt(@vt.SemanticPrompt::new(EndInputStartOutput, []))
+  state.apply_semantic_prompt(@vt.SemanticPrompt::new(PromptStart, []))
 
   state.previous_char = Some(0U)
   state.print_repeat(1)
@@ -1629,24 +1624,20 @@ test "stream terminal bridge/covers cursor movement edge branches" {
 ///|
 test "stream terminal bridge/applies color set operations and ignores non-terminal targets" {
   let state = StreamTerminalBridgeState::new()
-  let command = @osc.ColorCommand::new(
+  let command = @vt.ColorCommand::new(
     Osc4,
     [
-      Set(@osc.ColoredTarget::new(Palette(1), @color.RGB::new(9, 8, 7))),
+      Set(@vt.ColoredTarget::new(Palette(1), @color.RGB::new(9, 8, 7))),
+      Set(@vt.ColoredTarget::new(Dynamic(Foreground), @color.RGB::new(1, 2, 3))),
+      Set(@vt.ColoredTarget::new(Dynamic(Background), @color.RGB::new(4, 5, 6))),
+      Set(@vt.ColoredTarget::new(Dynamic(Cursor), @color.RGB::new(7, 8, 9))),
       Set(
-        @osc.ColoredTarget::new(Dynamic(Foreground), @color.RGB::new(1, 2, 3)),
-      ),
-      Set(
-        @osc.ColoredTarget::new(Dynamic(Background), @color.RGB::new(4, 5, 6)),
-      ),
-      Set(@osc.ColoredTarget::new(Dynamic(Cursor), @color.RGB::new(7, 8, 9))),
-      Set(
-        @osc.ColoredTarget::new(
+        @vt.ColoredTarget::new(
           Dynamic(PointerForeground),
           @color.RGB::new(9, 9, 9),
         ),
       ),
-      Set(@osc.ColoredTarget::new(Special(Bold), @color.RGB::new(6, 6, 6))),
+      Set(@vt.ColoredTarget::new(Special(Bold), @color.RGB::new(6, 6, 6))),
     ],
     St,
   )
@@ -1676,26 +1667,24 @@ test "stream terminal bridge/applies color resets and reset palette" {
   let state = StreamTerminalBridgeState::new()
   guard state.apply(
     StreamColorOperation(
-      @osc.ColorCommand::new(
+      @vt.ColorCommand::new(
         Osc4,
         [
-          Set(@osc.ColoredTarget::new(Palette(1), @color.RGB::new(10, 11, 12))),
-          Set(@osc.ColoredTarget::new(Palette(2), @color.RGB::new(20, 21, 22))),
+          Set(@vt.ColoredTarget::new(Palette(1), @color.RGB::new(10, 11, 12))),
+          Set(@vt.ColoredTarget::new(Palette(2), @color.RGB::new(20, 21, 22))),
           Set(
-            @osc.ColoredTarget::new(
+            @vt.ColoredTarget::new(
               Dynamic(Foreground),
               @color.RGB::new(1, 2, 3),
             ),
           ),
           Set(
-            @osc.ColoredTarget::new(
+            @vt.ColoredTarget::new(
               Dynamic(Background),
               @color.RGB::new(4, 5, 6),
             ),
           ),
-          Set(
-            @osc.ColoredTarget::new(Dynamic(Cursor), @color.RGB::new(7, 8, 9)),
-          ),
+          Set(@vt.ColoredTarget::new(Dynamic(Cursor), @color.RGB::new(7, 8, 9))),
         ],
         St,
       ),
@@ -1707,7 +1696,7 @@ test "stream terminal bridge/applies color resets and reset palette" {
   state.clear_palette_dirty()
   guard state.apply(
     StreamColorOperation(
-      @osc.ColorCommand::new(
+      @vt.ColorCommand::new(
         Osc104,
         [
           Reset(Palette(1)),
@@ -1737,7 +1726,7 @@ test "stream terminal bridge/applies color resets and reset palette" {
 
   state.clear_palette_dirty()
   guard state.apply(
-    StreamColorOperation(@osc.ColorCommand::new(Osc104, [ResetPalette], St)),
+    StreamColorOperation(@vt.ColorCommand::new(Osc104, [ResetPalette], St)),
   ) else {
     fail("expected reset palette operation")
   }
@@ -1752,17 +1741,13 @@ test "stream terminal bridge/applies color resets and reset palette" {
 ///|
 test "stream terminal bridge/empty and query color operations are handled without mutation" {
   let state = StreamTerminalBridgeState::new()
-  guard state.apply(StreamColorOperation(@osc.ColorCommand::new(Osc4, [], St))) else {
+  guard state.apply(StreamColorOperation(@vt.ColorCommand::new(Osc4, [], St))) else {
     fail("expected empty color operation to be handled")
   }
 
   guard state.apply(
     StreamColorOperation(
-      @osc.ColorCommand::new(
-        Osc4,
-        [Query(Palette(1)), Reset(Special(Bold))],
-        St,
-      ),
+      @vt.ColorCommand::new(Osc4, [Query(Palette(1)), Reset(Special(Bold))], St),
     ),
   ) else {
     fail("expected query-only color operation to be handled")
@@ -1775,18 +1760,18 @@ test "stream terminal bridge/empty and query color operations are handled withou
 ///|
 test "stream terminal bridge/applies query responses and callbacks" {
   let recorder = BridgeEffectsRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
-    @device.SecondaryDeviceAttributes::new(Vt420, 100, 7),
-    @device.TertiaryDeviceAttributes::new(9U),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
+    @vt.SecondaryDeviceAttributes::new(Vt420, 100, 7),
+    @vt.TertiaryDeviceAttributes::new(9U),
   )
-  let effects = @bridge_effects.StreamTerminalBridgeEffects::new(
+  let effects = StreamTerminalBridgeEffects::new(
     write_pty=fn(data) { recorder.write_pty(data) },
     bell=fn() { recorder.bell() },
     color_scheme=fn() { Some(Light) },
     device_attributes=fn() { Some(attributes) },
     enquiry=fn() { b"ghostty" },
-    size=fn() { Some(@size_report.Size::new(24, 80, 9, 18)) },
+    size=fn() { Some(@vt.Size::new(24, 80, 9, 18)) },
     title_changed=fn() { recorder.title_changed() },
     xtversion=fn() { "ghostty 1.2.3" },
   )
@@ -1815,7 +1800,7 @@ test "stream terminal bridge/applies query responses and callbacks" {
     state.apply(StreamRequestMode(Wraparound)) &&
     state.apply(StreamResetMode(Wraparound)) &&
     state.apply(StreamRequestMode(Wraparound)) &&
-    state.apply(StreamRequestModeUnknown(@mode.mode_tag(9999, false))) &&
+    state.apply(StreamRequestModeUnknown(@vt.mode_tag(9999, false))) &&
     state.apply(StreamDeviceAttributes(Primary)) &&
     state.apply(StreamDeviceAttributes(Secondary)) &&
     state.apply(StreamDeviceAttributes(Tertiary)) &&
@@ -1857,7 +1842,7 @@ test "stream terminal bridge/applies query responses and callbacks" {
 test "stream terminal bridge/covers readonly query branches and truncation" {
   let recorder = BridgeEffectsRecorder::new()
   let state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(
+    StreamTerminalBridgeEffects::new(
       write_pty=fn(data) { recorder.write_pty(data) },
       title_changed=fn() { recorder.title_changed() },
     ),
@@ -1889,7 +1874,7 @@ test "stream terminal bridge/covers readonly query branches and truncation" {
 
   let untitled_recorder = BridgeEffectsRecorder::new()
   let untitled_state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(write_pty=fn(data) {
+    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
       untitled_recorder.write_pty(data)
     }),
   )
@@ -1905,7 +1890,7 @@ test "stream terminal bridge/covers readonly query branches and truncation" {
 
   let dark_recorder = BridgeEffectsRecorder::new()
   let dark_state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(
+    StreamTerminalBridgeEffects::new(
       write_pty=fn(data) { dark_recorder.write_pty(data) },
       color_scheme=fn() { Some(Dark) },
     ),
@@ -1917,7 +1902,7 @@ test "stream terminal bridge/covers readonly query branches and truncation" {
 
   let overflow_recorder = BridgeEffectsRecorder::new()
   let overflow_state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(
+    StreamTerminalBridgeEffects::new(
       write_pty=fn(data) { overflow_recorder.write_pty(data) },
       enquiry=fn() { @utf8.encode(ascii_string(b'e', 256)) },
       xtversion=fn() { ascii_string(b'v', 257) },
@@ -1955,7 +1940,7 @@ test "stream terminal bridge/handles passive effect and passthrough actions" {
 test "stream terminal bridge/applies kitty graphics transmit display and delete" {
   let recorder = BridgeEffectsRecorder::new()
   let state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(write_pty=fn(data) {
+    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
       recorder.write_pty(data)
     }),
   )
@@ -2018,7 +2003,7 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
 test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
   let recorder = BridgeEffectsRecorder::new()
   let state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(write_pty=fn(data) {
+    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
       recorder.write_pty(data)
     }),
   )
@@ -2062,7 +2047,7 @@ test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
 test "stream terminal bridge/kitty graphics internal error and helper branches" {
   let recorder = BridgeEffectsRecorder::new()
   let state = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(write_pty=fn(data) {
+    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
       recorder.write_pty(data)
     }),
   )
@@ -2303,10 +2288,10 @@ test "stream terminal bridge/semantic_prompt_row_range row layout" {
   let r2 = expect_bridge_row(state, 2).semantic_prompt()
   let r3 = expect_bridge_row(state, 3).semantic_prompt()
   guard r0 == Prompt else { fail("row 0 should be Prompt") }
-  guard r1 == (None : @page.RowSemanticPrompt) else {
+  guard r1 == (None : @screen.RowSemanticPrompt) else {
     fail("row 1 should be None")
   }
-  guard r2 == (None : @page.RowSemanticPrompt) else {
+  guard r2 == (None : @screen.RowSemanticPrompt) else {
     fail("row 2 should be None")
   }
   guard r3 == Prompt else { fail("row 3 should be Prompt") }
@@ -2329,9 +2314,9 @@ test "stream terminal bridge/a full clear reclaims the intern id space" {
   let first_grapheme_table = state.screen.grid.grapheme_table
 
   // Intern several distinct non-default styles into the alt screen's table.
-  let a = @style.CellStyle::new().apply_attribute(Color256Bg(1))
-  let b = @style.CellStyle::new().apply_attribute(Color256Bg(2))
-  let c = @style.CellStyle::new().apply_attribute(Color256Bg(3))
+  let a = @screen.CellStyle::new().apply_attribute(Color256Bg(1))
+  let b = @screen.CellStyle::new().apply_attribute(Color256Bg(2))
+  let c = @screen.CellStyle::new().apply_attribute(Color256Bg(3))
   state.screen.grid.write_cell(
     0,
     0,
@@ -2387,7 +2372,7 @@ test "stream terminal bridge/a full clear reclaims the intern id space" {
 
 ///|
 fn fill_ascii(
-  grid : @grid.ScreenGridState,
+  grid : @screen.ScreenGridState,
   row : Int32,
   chars : Array[Byte],
 ) -> Unit {
@@ -2397,7 +2382,7 @@ fn fill_ascii(
       i,
       chars[i].to_uint(),
       Narrow,
-      @style.CellStyle::new(),
+      @screen.CellStyle::new(),
       false,
       Output,
       None,
@@ -2409,7 +2394,7 @@ fn fill_ascii(
 test "stream terminal bridge/typed SGR matches explicit apply on both screens" {
   let direct = StreamTerminalBridgeState::new()
   let events = StreamTerminalBridgeState::new()
-  let stream = @stream.Stream::new(StreamTerminalHandler::{ bridge: direct, })
+  let stream = @vt.Stream::new(StreamTerminalHandler::{ bridge: direct, })
   for
     bytes in [
       b"\x1B[mA", b"\x1B[1;3;4:3;38;5;7mB", b"\x1B[48:2::1:2:3mC", b"\x1B[999mD",

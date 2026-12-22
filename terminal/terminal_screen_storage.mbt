@@ -1,23 +1,23 @@
 ///|
 priv struct TerminalScreenStorage {
-  mut grid : @grid.ScreenGridState
-  cursor : @cursor.TerminalCursorState
-  saved_cursor : @pagelist.ScreenSavedCursorState
-  scrollback : @pagelist.PageList
+  mut grid : @screen.ScreenGridState
+  cursor : @screen.TerminalCursorState
+  saved_cursor : @screen.ScreenSavedCursorState
+  scrollback : @screen.PageList
   kitty_graphics : KittyGraphicsState
   // Semantic-prompt state is per-screen: the alternate screen used by
   // fullscreen apps must not inherit the primary screen's OSC 133 zones,
   // and its rows must not be stamped with the primary's leftover prompt
   // state. Swapped alongside grid/cursor/scrollback in load/store.
-  semantic : @semantic.ScreenSemanticState
+  semantic : @screen.ScreenSemanticState
 }
 
 ///|
 fn TerminalScreenStorage::resize(
   self : TerminalScreenStorage,
-  rows : @size.CellCountInt,
-  cols : @size.CellCountInt,
-) -> @pagelist.PageListResizeResult {
+  rows : @screen.CellCountInt,
+  cols : @screen.CellCountInt,
+) -> @screen.PageListResizeResult {
   let pending_wrap = self.cursor.pending_wrap()
   let saved_cursor = if self.saved_cursor.has_saved() {
     Some(self.saved_cursor.restore())
@@ -53,17 +53,17 @@ fn TerminalScreenStorage::resize(
 
 ///|
 fn TerminalScreenStorage::new(
-  rows : @size.CellCountInt,
-  cols : @size.CellCountInt,
+  rows : @screen.CellCountInt,
+  cols : @screen.CellCountInt,
   max_scrollback : Int32,
 ) -> TerminalScreenStorage {
-  let scrollback = @pagelist.PageList::new(rows, cols, max_scrollback)
+  let scrollback = @screen.PageList::new(rows, cols, max_scrollback)
   {
     grid: scrollback.active_grid(),
-    cursor: @cursor.TerminalCursorState::new(rows, cols),
-    saved_cursor: @pagelist.ScreenSavedCursorState::new(),
+    cursor: @screen.TerminalCursorState::new(rows, cols),
+    saved_cursor: @screen.ScreenSavedCursorState::new(),
     scrollback,
     kitty_graphics: KittyGraphicsState::new(),
-    semantic: @semantic.ScreenSemanticState::new(),
+    semantic: @screen.ScreenSemanticState::new(),
   }
 }

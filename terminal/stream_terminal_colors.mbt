@@ -1,7 +1,7 @@
 ///|
 fn StreamTerminalBridgeState::apply_color_operation(
   self : StreamTerminalBridgeState,
-  command : @osc.ColorCommand,
+  command : @vt.ColorCommand,
 ) -> Unit {
   let requests = command.requests()
   if requests.length() == 0 {
@@ -25,8 +25,8 @@ fn StreamTerminalBridgeState::apply_color_operation(
 ///|
 fn StreamTerminalBridgeState::apply_color_query(
   self : StreamTerminalBridgeState,
-  target : @osc.ColorTarget,
-  terminator : @osc.Terminator,
+  target : @vt.ColorTarget,
+  terminator : @vt.Terminator,
 ) -> Unit {
   match target {
     Palette(index) => {
@@ -99,7 +99,7 @@ fn write_osc_rgb(buffer : @buffer.Buffer, color : @color.RGB) -> Unit {
 ///|
 fn write_osc_terminator(
   buffer : @buffer.Buffer,
-  terminator : @osc.Terminator,
+  terminator : @vt.Terminator,
 ) -> Unit {
   match terminator {
     Bel => buffer.write_byte(b'\x07')
@@ -110,7 +110,7 @@ fn write_osc_terminator(
 ///|
 fn StreamTerminalBridgeState::apply_kitty_color_report(
   self : StreamTerminalBridgeState,
-  command : @osc.KittyColorOsc,
+  command : @vt.KittyColorOsc,
 ) -> Unit {
   for request in command.requests() {
     match request {
@@ -158,7 +158,7 @@ fn StreamTerminalBridgeState::apply_kitty_color_report(
 ///|
 fn StreamTerminalBridgeState::apply_color_set(
   self : StreamTerminalBridgeState,
-  set : @osc.ColoredTarget,
+  set : @vt.ColoredTarget,
 ) -> Unit {
   match set.target() {
     Palette(index) => {
@@ -185,7 +185,7 @@ fn StreamTerminalBridgeState::apply_color_set(
 ///|
 fn StreamTerminalBridgeState::apply_color_reset(
   self : StreamTerminalBridgeState,
-  target : @osc.ColorTarget,
+  target : @vt.ColorTarget,
 ) -> Unit {
   match target {
     Palette(index) => {

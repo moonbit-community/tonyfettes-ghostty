@@ -42,20 +42,20 @@ test "formatter helpers/cover guard branches and ordering helpers" {
   let formatter = plain_formatter(terminal)
   let state = terminal.bridge()
   let single_cell_bounds : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(0, 0U),
-    end_: @point.Coordinate::new(0, 0U),
+    start: @screen.Coordinate::new(0, 0U),
+    end_: @screen.Coordinate::new(0, 0U),
     rectangle: false,
   }
 
-  state.screen.grid = @grid.ScreenGridState::from_shared_storage(
+  state.screen.grid = @screen.ScreenGridState::from_shared_storage(
     24,
     0,
     [],
     [],
     [],
-    @style.StyleTable::new(),
-    @hyperlink.HyperlinkTable::new(),
-    @page.GraphemeTable::new(),
+    @screen.StyleTable::new(),
+    @screen.HyperlinkTable::new(),
+    @screen.GraphemeTable::new(),
   )
   guard formatter_selection_bounds(formatter, state, 1U) is None else {
     fail("expected zero-column guard to reject formatting")
@@ -64,7 +64,7 @@ test "formatter helpers/cover guard branches and ordering helpers" {
     fail("expected zero-column row bounds to reject formatting")
   }
 
-  state.screen.grid = @grid.ScreenGridState::new(24, 80)
+  state.screen.grid = @screen.ScreenGridState::new(24, 80)
 
   guard min_cell_count(1, 2) == 1 &&
     min_cell_count(2, 1) == 1 &&
@@ -89,8 +89,8 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   let state = terminal.bridge()
 
   let descending_bounds : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(2, 0U),
-    end_: @point.Coordinate::new(1, 0U),
+    start: @screen.Coordinate::new(2, 0U),
+    end_: @screen.Coordinate::new(1, 0U),
     rectangle: false,
   }
   guard formatter_row_bounds(state, descending_bounds, 0) is None else {
@@ -105,8 +105,8 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
 
   let clamped_bounds : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(0, 0U),
-    end_: @point.Coordinate::new(99, 0U),
+    start: @screen.Coordinate::new(0, 0U),
+    end_: @screen.Coordinate::new(99, 0U),
     rectangle: false,
   }
   match formatter_row_bounds(state, clamped_bounds, 0) {
@@ -117,13 +117,13 @@ test "formatter helpers/cover row bounds and sparse content paths" {
     None => fail("expected oversized selection to clamp to visible width")
   }
   state.screen = TerminalScreenStorage::new(2, 2, 0)
-  state.screen.grid = @grid.ScreenGridState::new(2, 2)
+  state.screen.grid = @screen.ScreenGridState::new(2, 2)
   state.screen.grid.row_cells(1)[1] = state.screen.grid.row_cells(1)[1].with_wide(
     SpacerHead,
   )
   let spacer_head_bounds : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(1, 1U),
-    end_: @point.Coordinate::new(1, 1U),
+    start: @screen.Coordinate::new(1, 1U),
+    end_: @screen.Coordinate::new(1, 1U),
     rectangle: false,
   }
   guard formatter_row_bounds(state, spacer_head_bounds, 1) is None else {
@@ -136,8 +136,8 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
   let sparse_state = sparse.bridge()
   let missing_row_bounds : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(0, 9U),
-    end_: @point.Coordinate::new(0, 9U),
+    start: @screen.Coordinate::new(0, 9U),
+    end_: @screen.Coordinate::new(0, 9U),
     rectangle: false,
   }
   let missing_buffer = Buffer()
@@ -148,10 +148,10 @@ test "formatter helpers/cover row bounds and sparse content paths" {
     fail("expected blank-row helper to treat missing rows as blank")
   }
   sparse_state.screen = TerminalScreenStorage::new(1, 2, 0)
-  sparse_state.screen.grid = @grid.ScreenGridState::new(1, 2)
+  sparse_state.screen.grid = @screen.ScreenGridState::new(1, 2)
   let missing_row_cell_probe : FormatterSelectionBounds = {
-    start: @point.Coordinate::new(1, 9U),
-    end_: @point.Coordinate::new(1, 9U),
+    start: @screen.Coordinate::new(1, 9U),
+    end_: @screen.Coordinate::new(1, 9U),
     rectangle: false,
   }
   match formatter_row_bounds(sparse_state, missing_row_cell_probe, 9) {
@@ -168,7 +168,7 @@ test "formatter helpers/cover row bounds and sparse content paths" {
 
 ///|
 test "formatter helpers/cover style and palette encoders" {
-  let mut style = @style.CellStyle::new()
+  let mut style = @screen.CellStyle::new()
   style = style.apply_attribute(Bold)
   style = style.apply_attribute(Faint)
   style = style.apply_attribute(Italic)
@@ -215,10 +215,10 @@ test "formatter helpers/cover style and palette encoders" {
     fail("expected HTML helper to encode style properties")
   }
 
-  let styles = @style.StyleTable::new()
-  let palette_cell = @page.PageCellState::new(
+  let styles = @screen.StyleTable::new()
+  let palette_cell = @screen.PageCellState::new(
     style_id=styles.intern(
-      @style.CellStyle::new().with_bg_color(@style.StyleColor::palette(7)),
+      @screen.CellStyle::new().with_bg_color(@screen.StyleColor::palette(7)),
     ),
   )
   let palette_style = styles.get(palette_cell.style_id())
@@ -243,7 +243,7 @@ test "formatter helpers/cover style and palette encoders" {
     fail("expected HTML newline helper")
   }
 
-  let mut double_style = @style.CellStyle::new()
+  let mut double_style = @screen.CellStyle::new()
   double_style = double_style.apply_attribute(Underline(Double))
   let vt_double = Buffer()
   formatter_write_vt_style_open(vt_double, double_style)
@@ -259,7 +259,7 @@ test "formatter helpers/cover style and palette encoders" {
     fail("expected HTML helper to encode double underline")
   }
 
-  let mut curly_style = @style.CellStyle::new()
+  let mut curly_style = @screen.CellStyle::new()
   curly_style = curly_style.apply_attribute(Underline(Curly))
   let vt_curly = Buffer()
   formatter_write_vt_style_open(vt_curly, curly_style)
@@ -275,7 +275,7 @@ test "formatter helpers/cover style and palette encoders" {
     fail("expected HTML helper to encode curly underline")
   }
 
-  let mut dotted_style = @style.CellStyle::new()
+  let mut dotted_style = @screen.CellStyle::new()
   dotted_style = dotted_style.apply_attribute(Underline(Dotted))
   let vt_dotted = Buffer()
   formatter_write_vt_style_open(vt_dotted, dotted_style)
@@ -291,7 +291,7 @@ test "formatter helpers/cover style and palette encoders" {
     fail("expected HTML helper to encode dotted underline")
   }
 
-  let mut dashed_style = @style.CellStyle::new()
+  let mut dashed_style = @screen.CellStyle::new()
   dashed_style = dashed_style.apply_attribute(Underline(Dashed))
   let html_dashed = Buffer()
   formatter_write_html_style(html_dashed, dashed_style)
@@ -381,15 +381,15 @@ test "formatter helpers/cover explicit empty format guard" {
   let terminal = StreamTerminal::new()
   let state = terminal.bridge()
   state.screen = TerminalScreenStorage::new(0, 0, 0)
-  state.screen.grid = @grid.ScreenGridState::from_shared_storage(
+  state.screen.grid = @screen.ScreenGridState::from_shared_storage(
     0,
     0,
     [],
     [],
     [],
-    @style.StyleTable::new(),
-    @hyperlink.HyperlinkTable::new(),
-    @page.GraphemeTable::new(),
+    @screen.StyleTable::new(),
+    @screen.HyperlinkTable::new(),
+    @screen.GraphemeTable::new(),
   )
   let formatter = plain_formatter(terminal)
   guard formatter.format() == b"" else {

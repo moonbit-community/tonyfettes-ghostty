@@ -4,7 +4,7 @@ priv struct StreamTerminalHandler {
 }
 
 ///|
-impl @stream.StreamHandler for StreamTerminalHandler with fn vt(self, action) {
+impl @vt.StreamHandler for StreamTerminalHandler with fn vt(self, action) {
   ignore(self.bridge.apply(action))
 }
 
@@ -12,15 +12,12 @@ impl @stream.StreamHandler for StreamTerminalHandler with fn vt(self, action) {
 // Print fast lane: `apply(StreamPrint(cp))` just calls `bridge.print(cp)` and
 // returns `true` (which `vt` ignores), so go straight to it and skip building
 // then matching a `StreamPrint` box on the per-character hot path.
-impl @stream.StreamHandler for StreamTerminalHandler with fn print(
-  self,
-  codepoint,
-) {
+impl @vt.StreamHandler for StreamTerminalHandler with fn print(self, codepoint) {
   self.bridge.print(codepoint)
 }
 
 ///|
-impl @stream.StreamHandler for StreamTerminalHandler with fn set_attribute(
+impl @vt.StreamHandler for StreamTerminalHandler with fn set_attribute(
   self,
   attribute,
 ) {
@@ -28,28 +25,28 @@ impl @stream.StreamHandler for StreamTerminalHandler with fn set_attribute(
 }
 
 ///|
-impl @stream.StreamHandler for StreamTerminalHandler with fn deinit(_self) {
+impl @vt.StreamHandler for StreamTerminalHandler with fn deinit(_self) {
   ()
 }
 
 ///|
 struct StreamTerminal {
-  stream : @stream.Stream[StreamTerminalHandler]
+  stream : @vt.Stream[StreamTerminalHandler]
 }
 
 ///|
 pub fn StreamTerminal::new(
   write_pty~ : (Bytes) -> Unit = fn(_data) { () },
   bell~ : () -> Unit = fn() { () },
-  color_scheme~ : () -> @device.ColorScheme? = fn() { None },
-  device_attributes~ : () -> @device.DeviceAttributes? = fn() { None },
+  color_scheme~ : () -> @vt.ColorScheme? = fn() { None },
+  device_attributes~ : () -> @vt.DeviceAttributes? = fn() { None },
   enquiry~ : () -> Bytes = fn() { b"" },
-  size~ : () -> @size_report.Size? = fn() { None },
+  size~ : () -> @vt.Size? = fn() { None },
   title_changed~ : () -> Unit = fn() { () },
   xtversion~ : () -> String = fn() { "" },
 ) -> StreamTerminal {
   let bridge = StreamTerminalBridgeState::with_effects(
-    @bridge_effects.StreamTerminalBridgeEffects::new(
+    StreamTerminalBridgeEffects::new(
       write_pty~,
       bell~,
       color_scheme~,
@@ -60,7 +57,7 @@ pub fn StreamTerminal::new(
       xtversion~,
     ),
   )
-  { stream: @stream.Stream::new({ bridge, }), }
+  { stream: @vt.Stream::new({ bridge, }), }
 }
 
 ///|
@@ -89,7 +86,7 @@ pub fn StreamTerminal::reset(self : StreamTerminal) -> Unit {
 /// off the bridge and hands them over.
 pub fn StreamTerminal::sync_mouse_encoder(
   self : StreamTerminal,
-  encoder : @mouse_encoder.MouseEncoder,
+  encoder : @input.MouseEncoder,
 ) -> Unit {
   let bridge = self.bridge()
   encoder.sync(bridge.mouse_event(), bridge.mouse_format())
@@ -101,7 +98,7 @@ pub fn StreamTerminal::sync_mouse_encoder(
 /// off the bridge and hands them over.
 pub fn StreamTerminal::sync_key_encoder(
   self : StreamTerminal,
-  encoder : @key_encoder.KeyEncoder,
+  encoder : @input.KeyEncoder,
 ) -> Unit {
   let bridge = self.bridge()
   encoder.sync(
@@ -136,19 +133,19 @@ pub fn StreamTerminal::set_pwd(self : StreamTerminal, pwd : String) -> Unit {
 }
 
 ///|
-pub fn StreamTerminal::cursor_x(self : StreamTerminal) -> @size.CellCountInt {
+pub fn StreamTerminal::cursor_x(self : StreamTerminal) -> @screen.CellCountInt {
   self.bridge().cursor_x()
 }
 
 ///|
-pub fn StreamTerminal::cursor_y(self : StreamTerminal) -> @size.CellCountInt {
+pub fn StreamTerminal::cursor_y(self : StreamTerminal) -> @screen.CellCountInt {
   self.bridge().cursor_y()
 }
 
 ///|
 pub fn StreamTerminal::cursor_visual_style(
   self : StreamTerminal,
-) -> @cursor.CursorVisualStyle {
+) -> @screen.CursorVisualStyle {
   self.bridge().cursor_visual_style()
 }
 
@@ -165,35 +162,35 @@ pub fn StreamTerminal::cursor_pending_wrap(self : StreamTerminal) -> Bool {
 ///|
 pub fn StreamTerminal::cursor_top_margin(
   self : StreamTerminal,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.bridge().cursor_top_margin()
 }
 
 ///|
 pub fn StreamTerminal::cursor_bottom_margin(
   self : StreamTerminal,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.bridge().cursor_bottom_margin()
 }
 
 ///|
 pub fn StreamTerminal::cursor_left_margin(
   self : StreamTerminal,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.bridge().cursor_left_margin()
 }
 
 ///|
 pub fn StreamTerminal::cursor_right_margin(
   self : StreamTerminal,
-) -> @size.CellCountInt {
+) -> @screen.CellCountInt {
   self.bridge().cursor_right_margin()
 }
 
 ///|
 pub fn StreamTerminal::kitty_keyboard_flags(
   self : StreamTerminal,
-) -> @stream.KittyKeyboardFlags {
+) -> @vt.KittyKeyboardFlags {
   self.bridge().kitty_keyboard_flags()
 }
 
@@ -218,17 +215,14 @@ pub fn StreamTerminal::take_scrollback_cleared(self : StreamTerminal) -> Bool {
 }
 
 ///|
-pub fn StreamTerminal::mode_get(
-  self : StreamTerminal,
-  mode : @mode.Mode,
-) -> Bool {
+pub fn StreamTerminal::mode_get(self : StreamTerminal, mode : @vt.Mode) -> Bool {
   self.bridge().mode_get(mode)
 }
 
 ///|
 pub fn StreamTerminal::mode_set(
   self : StreamTerminal,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
   enabled : Bool,
 ) -> Unit {
   self.bridge().mode_set(mode, enabled)
@@ -237,11 +231,11 @@ pub fn StreamTerminal::mode_set(
 ///|
 pub fn StreamTerminal::resize(
   self : StreamTerminal,
-  columns : @size.CellCountInt,
-  rows : @size.CellCountInt,
+  columns : @screen.CellCountInt,
+  rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> @result_code.TerminalResultCode {
+) -> @vt.TerminalResultCode {
   self.bridge().resize(columns, rows, cell_width_px, cell_height_px)
 }
 
@@ -264,19 +258,19 @@ pub fn StreamTerminal::scroll_viewport_delta(
 }
 
 ///|
-pub fn StreamTerminal::rows(self : StreamTerminal) -> @size.CellCountInt {
+pub fn StreamTerminal::rows(self : StreamTerminal) -> @screen.CellCountInt {
   self.bridge().rows()
 }
 
 ///|
-pub fn StreamTerminal::columns(self : StreamTerminal) -> @size.CellCountInt {
+pub fn StreamTerminal::columns(self : StreamTerminal) -> @screen.CellCountInt {
   self.bridge().columns()
 }
 
 ///|
 pub fn StreamTerminal::active_screen(
   self : StreamTerminal,
-) -> @pagelist.TerminalScreen {
+) -> @screen.TerminalScreen {
   self.bridge().active_screen()
 }
 
@@ -293,7 +287,7 @@ pub fn StreamTerminal::scrollback_rows(self : StreamTerminal) -> UInt32 {
 ///|
 pub fn StreamTerminal::scrollbar(
   self : StreamTerminal,
-) -> @pagelist.TerminalScrollbar {
+) -> @screen.TerminalScrollbar {
   self.bridge().scrollbar()
 }
 
@@ -383,38 +377,38 @@ pub fn StreamTerminal::set_default_cursor_color(
 pub fn StreamTerminal::set_default_palette(
   self : StreamTerminal,
   palette : Array[@color.RGB]?,
-) -> @result_code.TerminalResultCode {
+) -> @vt.TerminalResultCode {
   self.bridge().set_default_palette(palette)
 }
 
 ///|
 pub fn StreamTerminal::screen_row_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-) -> @page.PageRowState? {
+  row : @screen.CellCountInt,
+) -> @screen.PageRowState? {
   self.bridge().screen_row_snapshot(row)
 }
 
 ///|
 pub fn StreamTerminal::semantic_prompt_row_range(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-) -> (@size.CellCountInt, @size.CellCountInt)? {
+  row : @screen.CellCountInt,
+) -> (@screen.CellCountInt, @screen.CellCountInt)? {
   self.bridge().semantic_prompt_row_range(row)
 }
 
 ///|
 pub fn StreamTerminal::pin(
   self : StreamTerminal,
-  point : @point.Point,
-) -> @pagelist.Pin? {
+  point : @screen.Point,
+) -> @screen.Pin? {
   self.bridge().pin(point)
 }
 
 ///|
 pub fn StreamTerminal::untrack_pin(
   self : StreamTerminal,
-  pin : @pagelist.Pin,
+  pin : @screen.Pin,
 ) -> Unit {
   self.bridge().untrack_pin(pin)
 }
@@ -422,17 +416,17 @@ pub fn StreamTerminal::untrack_pin(
 ///|
 pub fn StreamTerminal::point_from_pin(
   self : StreamTerminal,
-  pin : @pagelist.Pin,
-  tag : @point.Tag,
-) -> @point.Coordinate? {
+  pin : @screen.Pin,
+  tag : @screen.Tag,
+) -> @screen.Coordinate? {
   self.bridge().point_from_pin(pin, tag)
 }
 
 ///|
 pub fn StreamTerminal::selection(
   self : StreamTerminal,
-  start : @point.Point,
-  end_ : @point.Point,
+  start : @screen.Point,
+  end_ : @screen.Point,
   rectangle : Bool,
 ) -> Selection? {
   match self.pin(start) {
@@ -486,7 +480,7 @@ pub fn StreamTerminal::clear_bell(self : StreamTerminal) -> Unit {
 ///|
 pub fn StreamTerminal::set_color_scheme(
   self : StreamTerminal,
-  callback : () -> @device.ColorScheme?,
+  callback : () -> @vt.ColorScheme?,
 ) -> Unit {
   self.bridge().set_color_scheme(callback)
 }
@@ -499,7 +493,7 @@ pub fn StreamTerminal::clear_color_scheme(self : StreamTerminal) -> Unit {
 ///|
 pub fn StreamTerminal::set_device_attributes(
   self : StreamTerminal,
-  callback : () -> @device.DeviceAttributes?,
+  callback : () -> @vt.DeviceAttributes?,
 ) -> Unit {
   self.bridge().set_device_attributes(callback)
 }
@@ -525,7 +519,7 @@ pub fn StreamTerminal::clear_enquiry(self : StreamTerminal) -> Unit {
 ///|
 pub fn StreamTerminal::set_size(
   self : StreamTerminal,
-  callback : () -> @size_report.Size?,
+  callback : () -> @vt.Size?,
 ) -> Unit {
   self.bridge().set_size(callback)
 }
@@ -564,22 +558,22 @@ pub fn StreamTerminal::clear_xtversion(self : StreamTerminal) -> Unit {
 ///|
 pub fn StreamTerminal::screen_cell_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellState? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellState? {
   self.bridge().screen_cell_snapshot(row, col)
 }
 
 ///|
-// The raw `@hyperlink.HyperlinkId` of the snapshot cell at (row, col) — package-private, for
+// The raw `@screen.HyperlinkId` of the snapshot cell at (row, col) — package-private, for
 // `RenderState`'s damage diff (a hyperlink-only change leaves the packed cell
 // equal, so the id is compared alongside it). The full link still resolves via
 // `screen_cell_hyperlink_snapshot`.
 fn StreamTerminal::screen_cell_hyperlink_id_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @hyperlink.HyperlinkId {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.HyperlinkId {
   self.bridge().screen_cell_hyperlink_id_snapshot(row, col)
 }
 
@@ -589,9 +583,9 @@ fn StreamTerminal::screen_cell_hyperlink_id_snapshot(
 // (color, attributes) go through here rather than the cell directly.
 pub fn StreamTerminal::screen_cell_style_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @style.CellStyle? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellStyle? {
   match self.bridge().screen_cell_snapshot(row, col) {
     Some(cell) => Some(self.active_style_table().get(cell.style_id()))
     None => None
@@ -604,19 +598,19 @@ pub fn StreamTerminal::screen_cell_style_snapshot(
 // `link_ids` side array, so this resolves by position, not from the cell value.
 pub fn StreamTerminal::screen_cell_hyperlink_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @hyperlink.CellHyperlink? {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.CellHyperlink? {
   self.bridge().screen_cell_hyperlink_snapshot(row, col)
 }
 
 ///|
 // Resolve the combining codepoints of the snapshot cell at (row, col), empty if
-// the cell is absent or not a grapheme cluster. Cells store only a `@page.GraphemeId`.
+// the cell is absent or not a grapheme cluster. Cells store only a `@screen.GraphemeId`.
 pub fn StreamTerminal::screen_cell_grapheme_codepoints_snapshot(
   self : StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
 ) -> ReadOnlyArray[UInt32] {
   match self.bridge().screen_cell_snapshot(row, col) {
     Some(cell) => self.active_grapheme_table().get(cell.grapheme_id())
@@ -635,7 +629,7 @@ fn StreamTerminal::bridge(self : StreamTerminal) -> StreamTerminalBridgeState {
 // active grid shares its `PageList`'s table, which also covers scrollback rows.
 fn StreamTerminal::active_style_table(
   self : StreamTerminal,
-) -> @style.StyleTable {
+) -> @screen.StyleTable {
   self.bridge().screen.grid.style_table
 }
 
@@ -643,7 +637,7 @@ fn StreamTerminal::active_style_table(
 // The active screen's grapheme intern table (see `active_style_table`).
 fn StreamTerminal::active_grapheme_table(
   self : StreamTerminal,
-) -> @page.GraphemeTable {
+) -> @screen.GraphemeTable {
   self.bridge().screen.grid.grapheme_table
 }
 
@@ -653,6 +647,6 @@ fn StreamTerminal::active_grapheme_table(
 // uri from the snapshot alone, the same way it resolves styles and graphemes.
 fn StreamTerminal::active_hyperlink_table(
   self : StreamTerminal,
-) -> @hyperlink.HyperlinkTable {
+) -> @screen.HyperlinkTable {
   self.bridge().screen.grid.hyperlink_table
 }

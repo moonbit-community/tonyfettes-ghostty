@@ -14,69 +14,49 @@ host bytes
 StreamTerminal::next_slice                 terminal/stream_terminal.mbt
     │
     ▼
-@stream.Stream                            terminal/stream/stream.mbt
-    ├── ground-state UTF-8 ──────────────▶ @utf8_decoder
-    └── control parser ──────────────────▶ @parser (embeds @osc)
-    │   CSI / ESC / OSC semantics; SGR attributes decoded by @sgr
+@vt.Stream                                 terminal/vt/stream.mbt
+    ├── ground-state UTF-8 ──────────────▶ terminal/vt/utf8_decoder.mbt
+    └── control parser ──────────────────▶ terminal/vt/parser.mbt (embeds OSC/SGR)
+    │   CSI / ESC / OSC / SGR semantics
     ▼
-StreamTerminalHandler → bridge            terminal/stream_terminal_bridge.mbt
-    ├── terminal state ──────────────────▶ @grid · @pagelist · state packages
+StreamTerminalHandler → bridge            terminal/stream_terminal_dispatch.mbt
+    ├── terminal state ──────────────────▶ @screen (grid, pagelist, styles, cursor…)
     └── host effects ────────────────────▶ callbacks (PTY writes, bell, title…)
 
 terminal state → Formatter (plain/VT/HTML) · RenderState
-input events + terminal modes → key/mouse encoders → bytes
+input events + terminal modes → @input encoders → bytes
 ```
 
-The top-level `terminal` package integrates the parser, state packages, host
-callbacks, and output helpers. Sub-packages own both decoder layers and reusable
-state or encoding components.
+The top-level `terminal` package integrates five focused sub-packages into a
+single host facade (`StreamTerminal`), output helpers (`Formatter`,
+`RenderState`), and Kitty graphics integration.
 
 ## Sub-packages
 
 Paths below are relative to `terminal/`. Package imports in each `moon.pkg` are
-the source of truth for dependencies; the table is grouped by responsibility,
-not import order.
+the source of truth for dependencies:
 
-| Package | Role |
-|---|---|
-| [`ascii`](../terminal/ascii/), [`ansi`](../terminal/ansi/) | ASCII parsing/writing and terminal control constants |
-| [`utf8_decoder`](../terminal/utf8_decoder/) | Ground-state UTF-8 decoding and control-byte boundaries |
-| [`parser`](../terminal/parser/) | DEC ANSI state machine, transition table, and structural actions |
-| [`osc`](../terminal/osc/) | OSC parsing, including colors, clipboard, semantic prompt, and context signals |
-| [`sgr`](../terminal/sgr/), [`seplist`](../terminal/seplist/) | SGR attributes and CSI parameter-separator representation |
-| [`stream`](../terminal/stream/), [`csi`](../terminal/csi/) | Byte-stream orchestration, semantic action dispatch, and CSI helpers |
-| [`page`](../terminal/page/), [`grid`](../terminal/grid/) | Cell/row values, graphemes, and active-grid mutations |
-| [`pagelist`](../terminal/pagelist/) | Scrollback, viewport, pins, resize/reflow, and saved-cursor state |
-| [`cursor`](../terminal/cursor/), [`tabstops`](../terminal/tabstops/), [`mode`](../terminal/mode/) | Cursor geometry, tab stops, and terminal modes |
-| [`style`](../terminal/style/), [`color`](../terminal/color/) | Cell styles and style interning, RGB/palette state, and X11 color names |
-| [`charsets`](../terminal/charsets/) | VT character-set tables and slots |
-| [`hyperlink`](../terminal/hyperlink/), [`hyperlink_state`](../terminal/hyperlink_state/) | Hyperlink storage and current OSC-8 state |
-| [`semantic`](../terminal/semantic/), [`metadata`](../terminal/metadata/) | Semantic prompt state and title/working-directory metadata |
-| [`protected`](../terminal/protected/), [`display_state`](../terminal/display_state/) | Protected cells and display-related state |
-| [`selection`](../terminal/selection/), [`point`](../terminal/point/), [`size`](../terminal/size/) | Selection pins and geometry values |
-| [`input`](../terminal/input/) | Key and mouse event data models |
-| [`key_encoder`](../terminal/key_encoder/), [`mouse_encoder`](../terminal/mouse_encoder/) | Input-event encoding, configured from terminal modes by the facade |
-| [`device`](../terminal/device/), [`size_report`](../terminal/size_report/) | Device and terminal-size report values/encoders |
-| [`focus`](../terminal/focus/), [`paste`](../terminal/paste/) | Focus reports and bracketed-paste encoding |
-| [`result_code`](../terminal/result_code/) | Terminal operation result codes |
-| [`internal/bridge_effects`](../terminal/internal/bridge_effects/) | Host callback plumbing used by the terminal bridge |
-
-For example, `stream` imports the parser and decoders; `parser` imports `osc`
-and `seplist`. The state path has a separate dependency chain: `pagelist`
-uses `grid`, which uses cell, cursor, style, and hyperlink values. These are
-separate packages rather than one linear decoder dependency chain.
+| Package | Dependencies | Role |
+|---|---|---|
+| [`color`](../terminal/color/) | *(leaf)* | RGB values, dynamic/palette colors, X11 named-color tables (private case-insensitive map) |
+| [`internal/ascii`](../terminal/internal/ascii/) | *(leaf)* | Internal ASCII parsing and formatting helpers shared across `vt`, `input`, and `terminal` |
+| [`vt`](../terminal/vt/) | `color`, `internal/ascii` | Complete VT parser and protocol layer: DEC ANSI parser/table, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape`, `TerminalResultCode` |
+| [`screen`](../terminal/screen/) | `color`, `vt` | Complete screen model: geometry (`CellCountInt`, `Point`, `Coordinate`), cell/row/grapheme `Page*` values, `CellStyle`/`StyleTable`, hyperlinks, cursor, tab stops, protected/display/metadata/semantic state, `ScreenGridState`, `PageList` (scrollback, viewport, pins, reflow, saved cursor), `Selection` |
+| [`input`](../terminal/input/) | `vt`, `screen`, `internal/ascii` | Host input models and encoders: `KeyEvent`, `MouseInputEvent`, `KeyEncoder`, `MouseEncoder`, focus reports, bracketed paste |
 
 ## The hub: `terminal/` files, grouped by job
 
-The files below live directly in `terminal/`; related state and decoder code
-lives in the sub-packages above.
+The files below live directly in `terminal/`; related protocol, screen-model,
+and input-encoding code lives in the sub-packages above.
 
 ### Facade and action application
 
 - [`stream_terminal.mbt`](../terminal/stream_terminal.mbt) defines
   `StreamTerminal`, its stream handler, and public methods such as `new`,
   `next`, `next_slice`, and `resize`. It also synchronizes terminal modes into
-  the separate key and mouse encoders.
+  the key and mouse encoders.
+- [`bridge_effects.mbt`](../terminal/bridge_effects.mbt) holds the swappable
+  host-effect callbacks (PTY writes, bell, title changes, host queries).
 - [`stream_terminal_bridge.mbt`](../terminal/stream_terminal_bridge.mbt)
   holds the terminal bridge state, snapshots, lifecycle, and screen selection,
   with action handling split by concern across:
@@ -96,8 +76,8 @@ lives in the sub-packages above.
   state for primary/alternate screens.
 - [`terminal_input_state.mbt`](../terminal/terminal_input_state.mbt) holds
   terminal input flags and Kitty keyboard state.
-- [`selection_reexport.mbt`](../terminal/selection_reexport.mbt) exposes the
-  selection package through the facade package.
+- [`selection_reexport.mbt`](../terminal/selection_reexport.mbt) re-exports
+  `Selection` from `@screen` through the facade package.
 
 ### Output and graphics
 
@@ -126,14 +106,16 @@ lives in the sub-packages above.
 
 ## Where to start reading
 
-1. **Bytes → actions:** `stream_terminal.mbt` → `stream/stream.mbt` →
-   `parser/parser.mbt`; follow `osc/` or `sgr/` for sequence-specific decoding.
+1. **Bytes → actions:** `stream_terminal.mbt` → `vt/stream.mbt` →
+   `vt/parser.mbt`; follow `vt/osc*.mbt` or `vt/sgr.mbt` for sequence-specific
+   decoding.
 2. **Actions → state:** `stream_terminal_dispatch.mbt` → the topic file
-   (`stream_terminal_edit.mbt`, `stream_terminal_modes.mbt`, etc.) → the
-   relevant state package, such as `grid/`, `pagelist/`, or `style/`.
+   (`stream_terminal_edit.mbt`, `stream_terminal_modes.mbt`, etc.) →
+   `screen/` (`grid.mbt`, `pagelist*.mbt`, `style.mbt`, etc.).
 3. **State → output:** `formatter.mbt` or `render_state.mbt`.
-4. **Input → bytes:** `input/` → `key_encoder/` or `mouse_encoder/`, with
-   `StreamTerminal::sync_key_encoder` / `sync_mouse_encoder` supplying modes.
+4. **Input → bytes:** `input/` (`key_event.mbt`, `key_encoder.mbt`,
+   `mouse_encoder.mbt`), with `StreamTerminal::sync_key_encoder` /
+   `sync_mouse_encoder` supplying modes.
 
 The generated interface in [`terminal/pkg.generated.mbti`](../terminal/pkg.generated.mbti)
 is the public facade reference. Each sub-package also has its own generated

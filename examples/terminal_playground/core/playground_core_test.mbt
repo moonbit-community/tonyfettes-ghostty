@@ -143,7 +143,7 @@ test "playground/invalid handles clamp paths and missing cells stay safe" {
   }
 
   guard @core.playground_resize(-1, 4, 4) ==
-    @result_code.TerminalResultCode::InvalidValue.code() else {
+    @vt.TerminalResultCode::InvalidValue.code() else {
     fail("expected invalid handle resize to return invalid-value code")
   }
 

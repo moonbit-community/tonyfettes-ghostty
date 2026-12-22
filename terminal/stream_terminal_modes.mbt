@@ -8,7 +8,7 @@ priv enum ScreenMode {
 ///|
 fn StreamTerminalBridgeState::load_active_screen(
   self : StreamTerminalBridgeState,
-  screen : @pagelist.TerminalScreen,
+  screen : @screen.TerminalScreen,
 ) -> Unit {
   self.screen = self.screen_storage(screen)
   self.active_screen = screen
@@ -17,7 +17,7 @@ fn StreamTerminalBridgeState::load_active_screen(
 ///|
 fn StreamTerminalBridgeState::switch_active_screen(
   self : StreamTerminalBridgeState,
-  screen : @pagelist.TerminalScreen,
+  screen : @screen.TerminalScreen,
 ) -> Bool {
   if self.active_screen == screen {
     return false
@@ -30,8 +30,8 @@ fn StreamTerminalBridgeState::switch_active_screen(
 ///|
 fn StreamTerminalBridgeState::copy_cursor_between_screens(
   self : StreamTerminalBridgeState,
-  from : @pagelist.TerminalScreen,
-  to : @pagelist.TerminalScreen,
+  from : @screen.TerminalScreen,
+  to : @screen.TerminalScreen,
 ) -> Unit {
   let source = self.screen_storage(from).cursor
   let target = self.screen_storage(to).cursor
@@ -85,7 +85,7 @@ fn StreamTerminalBridgeState::switch_screen_mode(
   }
 
   let from = self.active_screen
-  let to = if enabled { @pagelist.TerminalScreen::Alternate } else { Primary }
+  let to = if enabled { @screen.TerminalScreen::Alternate } else { Primary }
   let changed = self.switch_active_screen(to)
   match mode {
     Mode47 | Mode1047 =>
@@ -107,7 +107,7 @@ fn StreamTerminalBridgeState::switch_screen_mode(
 ///|
 fn StreamTerminalBridgeState::set_mode(
   self : StreamTerminalBridgeState,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
   enabled : Bool,
 ) -> Unit {
   self.modes = self.modes.set(mode, enabled)

@@ -1,4 +1,0 @@
-import {
-  "tonyfettes/ghostty/terminal/ascii",
-  "tonyfettes/ghostty/terminal/size",
-}

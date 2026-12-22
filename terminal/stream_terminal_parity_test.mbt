@@ -46,17 +46,17 @@ fn expect_parity_write(
 ///|
 fn expect_parity_cell(
   terminal : @terminal.StreamTerminal,
-  row : @size.CellCountInt,
-  col : @size.CellCountInt,
-) -> @page.PageCellState {
+  row : @screen.CellCountInt,
+  col : @screen.CellCountInt,
+) -> @screen.PageCellState {
   terminal.screen_cell_snapshot(row, col).unwrap()
 }
 
 ///|
 fn expect_ascii_text(
   terminal : @terminal.StreamTerminal,
-  row : @size.CellCountInt,
-  start_col : @size.CellCountInt,
+  row : @screen.CellCountInt,
+  start_col : @screen.CellCountInt,
   expected : Bytes,
 ) -> Unit raise {
   for offset in 0..<expected.length() {
@@ -246,10 +246,10 @@ test "stream terminal parity/replaces and clears callbacks on the same terminal"
 ///|
 test "stream terminal parity/replaces callbacks with default fallback paths" {
   let recorder = StreamTerminalParityRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt220, [AnsiColor]),
-    @device.SecondaryDeviceAttributes::new(Vt220, 10, 0),
-    @device.TertiaryDeviceAttributes::new(0U),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt220, [AnsiColor]),
+    @vt.SecondaryDeviceAttributes::new(Vt220, 10, 0),
+    @vt.TertiaryDeviceAttributes::new(0U),
   )
   let terminal = @terminal.StreamTerminal::new(write_pty=fn(data) {
     recorder.write_pty(data)
@@ -257,7 +257,7 @@ test "stream terminal parity/replaces callbacks with default fallback paths" {
 
   terminal.set_enquiry(fn() { b"OK" })
   terminal.set_xtversion(fn() { "myterm 1.0" })
-  terminal.set_size(fn() { Some(@size_report.Size::new(24, 80, 8, 16)) })
+  terminal.set_size(fn() { Some(@vt.Size::new(24, 80, 8, 16)) })
   terminal.set_color_scheme(fn() { Some(Light) })
   terminal.set_device_attributes(fn() { Some(attributes) })
   terminal.next_slice(b"\x05\x1B[>q\x1B[18t\x1B[?996n\x1B[c")
@@ -292,7 +292,7 @@ test "stream terminal parity/set size callback" {
   let recorder = StreamTerminalParityRecorder::new()
   let terminal = @terminal.StreamTerminal::new(
     write_pty=fn(data) { recorder.write_pty(data) },
-    size=fn() { Some(@size_report.Size::new(24, 80, 8, 16)) },
+    size=fn() { Some(@vt.Size::new(24, 80, 8, 16)) },
   )
 
   terminal.next_slice(b"\x1B[18t")
@@ -346,10 +346,10 @@ test "stream terminal parity/metadata mode and reset controls" {
 ///|
 test "stream terminal parity/set device_attributes callback primary" {
   let recorder = StreamTerminalParityRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
-    @device.SecondaryDeviceAttributes::new(Vt220, 10, 0),
-    @device.TertiaryDeviceAttributes::new(0U),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
+    @vt.SecondaryDeviceAttributes::new(Vt220, 10, 0),
+    @vt.TertiaryDeviceAttributes::new(0U),
   )
   let terminal = @terminal.StreamTerminal::new(
     write_pty=fn(data) { recorder.write_pty(data) },
@@ -369,10 +369,10 @@ test "stream terminal parity/set device_attributes callback primary" {
 ///|
 test "stream terminal parity/set device_attributes callback secondary" {
   let recorder = StreamTerminalParityRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt220, [AnsiColor]),
-    @device.SecondaryDeviceAttributes::new(Vt220, 10, 0),
-    @device.TertiaryDeviceAttributes::new(0U),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt220, [AnsiColor]),
+    @vt.SecondaryDeviceAttributes::new(Vt220, 10, 0),
+    @vt.TertiaryDeviceAttributes::new(0U),
   )
   let terminal = @terminal.StreamTerminal::new(
     write_pty=fn(data) { recorder.write_pty(data) },
@@ -392,10 +392,10 @@ test "stream terminal parity/set device_attributes callback secondary" {
 ///|
 test "stream terminal parity/set device_attributes callback tertiary" {
   let recorder = StreamTerminalParityRecorder::new()
-  let attributes = @device.DeviceAttributes::new(
-    @device.PrimaryDeviceAttributes::new(Vt220, []),
-    @device.SecondaryDeviceAttributes::new(Vt220, 0, 0),
-    @device.TertiaryDeviceAttributes::new(0xAABBCCDDU),
+  let attributes = @vt.DeviceAttributes::new(
+    @vt.PrimaryDeviceAttributes::new(Vt220, []),
+    @vt.SecondaryDeviceAttributes::new(Vt220, 0, 0),
+    @vt.TertiaryDeviceAttributes::new(0xAABBCCDDU),
   )
   let terminal = @terminal.StreamTerminal::new(
     write_pty=fn(data) { recorder.write_pty(data) },

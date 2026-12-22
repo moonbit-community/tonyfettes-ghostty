@@ -28,7 +28,7 @@ fn kitty_graphics_error_message(error : KittyGraphicsValidationError) -> Bytes {
 
 ///|
 priv enum KittyGraphicsPlacementLocation {
-  Pin(@pagelist.PageListPin)
+  Pin(@screen.PageListPin)
   Virtual
 }
 
@@ -136,7 +136,7 @@ fn KittyGraphicsPlacement::is_virtual(self : KittyGraphicsPlacement) -> Bool {
 ///|
 fn KittyGraphicsPlacement::deinit(
   self : KittyGraphicsPlacement,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
 ) -> Unit {
   match self.location {
     Pin(pin) => scrollback.untrack_pin(pin)
@@ -174,8 +174,8 @@ fn KittyGraphicsPlacement::source_rect(
 fn KittyGraphicsPlacement::pixel_size(
   self : KittyGraphicsPlacement,
   image : KittyGraphicsImage,
-  terminal_cols : @size.CellCountInt,
-  terminal_rows : @size.CellCountInt,
+  terminal_cols : @screen.CellCountInt,
+  terminal_rows : @screen.CellCountInt,
   width_px : UInt32,
   height_px : UInt32,
 ) -> KittyGraphicsPixelSize {
@@ -223,8 +223,8 @@ fn KittyGraphicsPlacement::pixel_size(
 fn KittyGraphicsPlacement::grid_size(
   self : KittyGraphicsPlacement,
   image : KittyGraphicsImage,
-  terminal_cols : @size.CellCountInt,
-  terminal_rows : @size.CellCountInt,
+  terminal_cols : @screen.CellCountInt,
+  terminal_rows : @screen.CellCountInt,
   width_px : UInt32,
   height_px : UInt32,
 ) -> KittyGraphicsGridSize {
@@ -286,7 +286,7 @@ fn KittyGraphicsState::new() -> KittyGraphicsState {
 ///|
 fn KittyGraphicsState::full_reset(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
 ) -> Unit {
   self._dirty = false
   self.next_image_id = KittyGraphicsNextImageIdStart
@@ -374,7 +374,7 @@ fn KittyGraphicsState::add_image(
 ///|
 fn KittyGraphicsState::add_placement(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
   image_id : UInt32,
   requested_id : UInt32,
   location : KittyGraphicsPlacementLocation,
@@ -425,7 +425,7 @@ fn KittyGraphicsState::add_placement(
 ///|
 fn KittyGraphicsState::delete_all(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
   delete_images : Bool,
 ) -> Unit {
   if self.placements.length() == 0 &&
@@ -442,7 +442,7 @@ fn KittyGraphicsState::delete_all(
 ///|
 fn KittyGraphicsState::delete_by_id(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
   image_id : UInt32,
   placement_id : UInt32,
   delete_unused : Bool,
@@ -476,7 +476,7 @@ fn KittyGraphicsState::delete_by_id(
 ///|
 fn KittyGraphicsState::delete_newest(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
   image_number : UInt32,
   placement_id : UInt32,
   delete_unused : Bool,
@@ -491,7 +491,7 @@ fn KittyGraphicsState::delete_newest(
 ///|
 fn KittyGraphicsState::clear_placements(
   self : KittyGraphicsState,
-  scrollback : @pagelist.PageList,
+  scrollback : @screen.PageList,
 ) -> Unit {
   for placement in self.placements {
     placement.deinit(scrollback)

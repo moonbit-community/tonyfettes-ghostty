@@ -5,5 +5,5 @@
 /// `KittyPlacement::rect`). This `pub using` keeps existing host code that names
 /// or constructs `@terminal.Selection` compiling unchanged, so the extraction
 /// stays a non-breaking refactor, and lets this package's own files refer to
-/// `Selection` without the `@selection.` prefix.
-pub using @selection {type Selection}
+/// `Selection` without the `@screen.` prefix.
+pub using @screen {type Selection}

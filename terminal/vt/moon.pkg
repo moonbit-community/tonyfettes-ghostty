@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/utf8",
+  "tonyfettes/ghostty/terminal/color",
+  "tonyfettes/ghostty/terminal/internal/ascii",
+}
+
+import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/debug",
+} for "test"

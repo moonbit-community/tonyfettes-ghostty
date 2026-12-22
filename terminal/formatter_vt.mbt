@@ -115,7 +115,7 @@ fn formatter_write_terminal_extras(
   buffer : @buffer.Buffer,
 ) -> Unit {
   if formatter.opts.extra.modes {
-    let defaults = @mode.ModePacked::default()
+    let defaults = @vt.ModePacked::default()
     for mode in formatter_all_modes() {
       let current = state.modes.get(mode)
       let default_ = defaults.get(mode)
@@ -237,7 +237,7 @@ fn formatter_write_screen_extras(
   }
 
   if extra.charsets {
-    for slot in [@charsets.Slots::G0, G1, G2, G3] {
+    for slot in [@vt.Slots::G0, G1, G2, G3] {
       let charset = state.charset.charset(slot)
       if charset != Utf8 {
         buffer.write_byte(b'\x1B')
@@ -294,7 +294,7 @@ fn formatter_write_vt_cup(
 ///|
 fn FormatterOutputState::sync_vt_style(
   self : FormatterOutputState,
-  next_style : @style.CellStyle,
+  next_style : @screen.CellStyle,
   buffer : @buffer.Buffer,
 ) -> Unit {
   if self.vt_style == next_style {
@@ -315,7 +315,7 @@ fn FormatterOutputState::sync_vt_style(
 ///|
 fn formatter_write_vt_style_open(
   buffer : @buffer.Buffer,
-  style : @style.CellStyle,
+  style : @screen.CellStyle,
 ) -> Unit {
   buffer.write_bytesview(VtStyleReset)
   if style.bold() {
@@ -361,7 +361,7 @@ fn formatter_write_vt_style_open(
 fn formatter_write_vt_style_color(
   buffer : @buffer.Buffer,
   prefix : UInt32,
-  color : @style.StyleColor,
+  color : @screen.StyleColor,
 ) -> Unit {
   if color.palette_index() is Some(index) {
     buffer.write_bytesview(b"\x1B[")
@@ -383,7 +383,7 @@ fn formatter_write_vt_style_color(
 }
 
 ///|
-fn formatter_charset_designator(slot : @charsets.Slots) -> Byte {
+fn formatter_charset_designator(slot : @vt.Slots) -> Byte {
   match slot {
     G0 => b'('
     G1 => b')'
@@ -393,7 +393,7 @@ fn formatter_charset_designator(slot : @charsets.Slots) -> Byte {
 }
 
 ///|
-fn formatter_charset_final(charset : @charsets.Charset) -> Byte {
+fn formatter_charset_final(charset : @vt.Charset) -> Byte {
   match charset {
     Ascii => b'B'
     British => b'A'
@@ -403,7 +403,7 @@ fn formatter_charset_final(charset : @charsets.Charset) -> Byte {
 }
 
 ///|
-fn formatter_all_modes() -> Array[@mode.Mode] {
+fn formatter_all_modes() -> Array[@vt.Mode] {
   [
     DisableKeyboard,
     Insert,

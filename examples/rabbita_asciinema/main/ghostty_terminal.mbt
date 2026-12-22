@@ -86,7 +86,7 @@ fn GhosttyTerminal::new(
   )
   terminal.set_size(fn() {
     Some(
-      @size_report.Size::new(
+      @vt.Size::new(
         terminal.rows(),
         terminal.columns(),
         DefaultCellWidthPx,
@@ -314,7 +314,7 @@ fn GhosttyTerminal::cell_text(
   self : GhosttyTerminal,
   row : Int32,
   col : Int32,
-  cell : @page.PageCellState,
+  cell : @screen.PageCellState,
 ) -> String {
   match cell.wide() {
     SpacerHead | SpacerTail => return " "
@@ -349,7 +349,7 @@ fn GhosttyTerminal::cell_style(
   // terminal's shared style table by position.
   let style = self.terminal
     .screen_cell_style_snapshot(row.to_uint16(), col.to_uint16())
-    .unwrap_or(@style.CellStyle::new())
+    .unwrap_or(@screen.CellStyle::new())
   let fg = style_color_css(style.fg_color(), palette)
   // The background color lives entirely in the style now (no separate
   // background-cell kind), so resolve it from `style.bg_color()`.
@@ -413,7 +413,7 @@ fn codepoints_to_string(codepoints : Array[UInt32]) -> String {
 
 ///|
 fn style_color_css(
-  color : @style.StyleColor,
+  color : @screen.StyleColor,
   palette : Array[@color.RGB],
 ) -> String? {
   match color.rgb_value() {
@@ -432,7 +432,7 @@ fn rgb_css(rgb : @color.RGB) -> String {
 }
 
 ///|
-fn text_decoration(style : @style.CellStyle) -> String? {
+fn text_decoration(style : @screen.CellStyle) -> String? {
   let lines : Array[String] = []
   if style.underline() != None {
     lines.push("underline")

@@ -1,9 +1,0 @@
-import {
-  "tonyfettes/ghostty/terminal/osc",
-  "tonyfettes/ghostty/terminal/seplist",
-}
-
-import {
-  "tonyfettes/ghostty/terminal/color",
-  "tonyfettes/ghostty/terminal/osc",
-} for "test"

@@ -13,7 +13,7 @@ const MaxXtversionBytes : Int32 = 256
 ///|
 fn StreamTerminalBridgeState::apply_semantic_prompt(
   self : StreamTerminalBridgeState,
-  prompt : @osc.SemanticPrompt,
+  prompt : @vt.SemanticPrompt,
 ) -> Unit {
   match prompt.action() {
     FreshLine => self.semantic_prompt_fresh_line()
@@ -105,7 +105,7 @@ fn StreamTerminalBridgeState::apply_semantic_after_newline(
 ///|
 fn StreamTerminalBridgeState::active_hyperlink(
   self : StreamTerminalBridgeState,
-) -> @hyperlink.CellHyperlink? {
+) -> @screen.CellHyperlink? {
   self.hyperlink.cell_hyperlink()
 }
 
@@ -127,24 +127,24 @@ fn StreamTerminalBridgeState::bell(self : StreamTerminalBridgeState) -> Unit {
 /// config is constant, so its three encodings never change — caching them keeps
 /// back-to-back DA queries (the `\x1b[c` hot path) from rebuilding the same
 /// bytes (and the `DeviceAttributes::default()` struct graph) on every request.
-let default_primary_da_response : Bytes = @device.DeviceAttributes::default().encode(
+let default_primary_da_response : Bytes = @vt.DeviceAttributes::default().encode(
   Primary,
 )
 
 ///|
-let default_secondary_da_response : Bytes = @device.DeviceAttributes::default().encode(
+let default_secondary_da_response : Bytes = @vt.DeviceAttributes::default().encode(
   Secondary,
 )
 
 ///|
-let default_tertiary_da_response : Bytes = @device.DeviceAttributes::default().encode(
+let default_tertiary_da_response : Bytes = @vt.DeviceAttributes::default().encode(
   Tertiary,
 )
 
 ///|
 fn StreamTerminalBridgeState::report_device_attributes(
   self : StreamTerminalBridgeState,
-  request : @device.DeviceAttributeRequest,
+  request : @vt.DeviceAttributeRequest,
 ) -> Unit {
   match self.effects.device_attributes() {
     Some(attributes) => self.write_pty(attributes.encode(request))
@@ -162,7 +162,7 @@ fn StreamTerminalBridgeState::report_device_attributes(
 ///|
 fn StreamTerminalBridgeState::device_status(
   self : StreamTerminalBridgeState,
-  request : @device.DeviceStatusRequest,
+  request : @vt.DeviceStatusRequest,
 ) -> Unit {
   match request {
     OperatingStatus => self.write_pty(b"\x1B[0n")
@@ -247,22 +247,22 @@ fn StreamTerminalBridgeState::report_xtversion(
 ///|
 fn StreamTerminalBridgeState::report_size(
   self : StreamTerminalBridgeState,
-  style : @csi.SizeReportStyle,
+  style : @vt.SizeReportStyle,
 ) -> Unit {
   match style {
     Csi14t =>
       match self.effects.size() {
-        Some(size) => self.write_pty(@size_report.encode(Csi14t, size))
+        Some(size) => self.write_pty(@vt.encode(Csi14t, size))
         None => ()
       }
     Csi16t =>
       match self.effects.size() {
-        Some(size) => self.write_pty(@size_report.encode(Csi16t, size))
+        Some(size) => self.write_pty(@vt.encode(Csi16t, size))
         None => ()
       }
     Csi18t =>
       match self.effects.size() {
-        Some(size) => self.write_pty(@size_report.encode(Csi18t, size))
+        Some(size) => self.write_pty(@vt.encode(Csi18t, size))
         None => ()
       }
     Csi21t => {
@@ -290,7 +290,7 @@ fn StreamTerminalBridgeState::window_title(
 ///|
 fn StreamTerminalBridgeState::request_mode(
   self : StreamTerminalBridgeState,
-  mode : @mode.Mode,
+  mode : @vt.Mode,
 ) -> Unit {
   self.send_mode_report(self.modes.get_report(mode.tag()))
 }
@@ -298,7 +298,7 @@ fn StreamTerminalBridgeState::request_mode(
 ///|
 fn StreamTerminalBridgeState::request_mode_unknown(
   self : StreamTerminalBridgeState,
-  tag : @mode.ModeTag,
+  tag : @vt.ModeTag,
 ) -> Unit {
   self.send_mode_report(self.modes.get_report(tag))
 }
@@ -306,7 +306,7 @@ fn StreamTerminalBridgeState::request_mode_unknown(
 ///|
 fn StreamTerminalBridgeState::send_mode_report(
   self : StreamTerminalBridgeState,
-  report : @mode.Report,
+  report : @vt.Report,
 ) -> Unit {
   self.write_pty(report.encode())
 }

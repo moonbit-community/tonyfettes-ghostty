@@ -9,15 +9,10 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
   "tonyfettes/ghostty/terminal",
-  "tonyfettes/ghostty/terminal/size_report",
   "tonyfettes/ghostty/terminal/color",
-  "tonyfettes/ghostty/terminal/page",
-  "tonyfettes/ghostty/terminal/style",
+  "tonyfettes/ghostty/terminal/screen",
+  "tonyfettes/ghostty/terminal/vt",
 }
-
-import {
-  "tonyfettes/ghostty/terminal/sgr",
-} for "wbtest"
 
 supported_targets = "js"
 

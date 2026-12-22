@@ -72,7 +72,7 @@ fn PlaygroundSession::new() -> PlaygroundSession {
   )
   terminal.set_size(fn() {
     Some(
-      @size_report.Size::new(
+      @vt.Size::new(
         terminal.rows(),
         terminal.columns(),
         DefaultCellWidthPx,
@@ -155,7 +155,7 @@ pub fn playground_resize(
         DefaultCellHeightPx,
       )
       .code()
-    None => @result_code.TerminalResultCode::InvalidValue.code()
+    None => @vt.TerminalResultCode::InvalidValue.code()
   }
 }
 
@@ -432,7 +432,7 @@ fn json_rgb(value : @color.RGB?) -> Json {
 }
 
 ///|
-fn json_style_color(value : @style.StyleColor) -> Json {
+fn json_style_color(value : @screen.StyleColor) -> Json {
   match (value.palette_index(), value.rgb_value()) {
     (_, Some(rgb)) => { "kind": "rgb", "rgb": json_rgb(Some(rgb)) }
     (Some(index), None) => { "kind": "palette", "index": index.to_int() }
@@ -441,7 +441,7 @@ fn json_style_color(value : @style.StyleColor) -> Json {
 }
 
 ///|
-fn cursor_visual_style_json(value : @cursor.CursorVisualStyle) -> Json {
+fn cursor_visual_style_json(value : @screen.CursorVisualStyle) -> Json {
   Json::string(
     match value {
       Block => "block"
@@ -452,7 +452,7 @@ fn cursor_visual_style_json(value : @cursor.CursorVisualStyle) -> Json {
 }
 
 ///|
-fn terminal_screen_json(value : @pagelist.TerminalScreen) -> Json {
+fn terminal_screen_json(value : @screen.TerminalScreen) -> Json {
   Json::string(
     match value {
       Primary => "primary"
@@ -462,7 +462,7 @@ fn terminal_screen_json(value : @pagelist.TerminalScreen) -> Json {
 }
 
 ///|
-fn row_prompt_json(value : @page.RowSemanticPrompt) -> Json {
+fn row_prompt_json(value : @screen.RowSemanticPrompt) -> Json {
   Json::string(
     match value {
       None => "none"
@@ -473,7 +473,7 @@ fn row_prompt_json(value : @page.RowSemanticPrompt) -> Json {
 }
 
 ///|
-fn semantic_content_json(value : @page.SemanticContent) -> Json {
+fn semantic_content_json(value : @screen.SemanticContent) -> Json {
   Json::string(
     match value {
       Output => "output"
@@ -485,8 +485,8 @@ fn semantic_content_json(value : @page.SemanticContent) -> Json {
 
 ///|
 fn cell_content_tag_json(
-  cell : @page.PageCellState,
-  style : @style.CellStyle,
+  cell : @screen.PageCellState,
+  style : @screen.CellStyle,
 ) -> Json {
   Json::string(
     if style.bg_color().palette_index() is Some(_) {
@@ -502,7 +502,7 @@ fn cell_content_tag_json(
 }
 
 ///|
-fn page_cell_wide_json(value : @page.PageCellWide) -> Json {
+fn page_cell_wide_json(value : @screen.PageCellWide) -> Json {
   Json::string(
     match value {
       Narrow => "narrow"
@@ -514,7 +514,7 @@ fn page_cell_wide_json(value : @page.PageCellWide) -> Json {
 }
 
 ///|
-fn sgr_underline_json(value : @sgr.SgrUnderline) -> Json {
+fn sgr_underline_json(value : @vt.SgrUnderline) -> Json {
   Json::string(
     match value {
       None => "none"
@@ -528,7 +528,7 @@ fn sgr_underline_json(value : @sgr.SgrUnderline) -> Json {
 }
 
 ///|
-fn json_row_state(row : @page.PageRowState?) -> Json {
+fn json_row_state(row : @screen.PageRowState?) -> Json {
   match row {
     Some(row) =>
       {
@@ -548,9 +548,9 @@ fn json_row_state(row : @page.PageRowState?) -> Json {
 
 ///|
 fn json_cell_state(
-  cell : @page.PageCellState?,
-  style : @style.CellStyle?,
-  hyperlink : @hyperlink.CellHyperlink?,
+  cell : @screen.PageCellState?,
+  style : @screen.CellStyle?,
+  hyperlink : @screen.CellHyperlink?,
 ) -> Json {
   match cell {
     Some(cell) => {
@@ -558,7 +558,7 @@ fn json_cell_state(
       // alongside it (defaulting to the unstyled style if absent).
       let style = match style {
         Some(style) => style
-        None => @style.CellStyle::new()
+        None => @screen.CellStyle::new()
       }
       {
         "codepoint": uint_to_int(cell.codepoint()),
@@ -604,7 +604,7 @@ fn json_byte_or_null(value : Byte?) -> Json {
 }
 
 ///|
-fn json_hyperlink(value : @hyperlink.CellHyperlink?) -> Json {
+fn json_hyperlink(value : @screen.CellHyperlink?) -> Json {
   match value {
     Some(link) =>
       {
@@ -625,7 +625,7 @@ fn json_int_or_null(value : Int32?) -> Json {
 }
 
 ///|
-fn json_coordinate(value : @point.Coordinate?) -> Json {
+fn json_coordinate(value : @screen.Coordinate?) -> Json {
   match value {
     Some(coord) => { "x": coord.x().to_int(), "y": uint_to_int(coord.y()) }
     None => Json::null()
