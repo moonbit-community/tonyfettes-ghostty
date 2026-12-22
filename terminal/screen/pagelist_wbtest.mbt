@@ -107,3 +107,54 @@ test "pagelist/lazy viewport pin tracks and cleans up tracked_pins" {
     fail("expected scroll_bottom to clear viewport pin")
   }
 }
+
+///|
+test "pagelist/steady-state capture recycles evicted row cells" {
+  let scrollback = PageList::new(2, 3, 2)
+  let grid = scrollback.active_grid()
+  let cursor = TerminalCursorState::new(2, 3)
+  let style = CellStyle::new()
+  fill_terminal_screen_row(grid, 0, [b'A', b'0', b'0'], style, None)
+  fill_terminal_screen_row(grid, 1, [b'B', b'1', b'1'], style, None)
+
+  // Fill scrollback to max_rows = 2.
+  scrollback.capture_top_scroll_region_up(grid, 1, 1)
+  grid.scroll_up(cursor, style, 1)
+  fill_terminal_screen_row(grid, 1, [b'C', b'2', b'2'], style, None)
+  scrollback.capture_top_scroll_region_up(grid, 1, 1)
+  grid.scroll_up(cursor, style, 1)
+  fill_terminal_screen_row(grid, 1, [b'D', b'3', b'3'], style, None)
+  guard scrollback.scrollback_rows() == 2U && grid.cell_pool.is_empty() else {
+    fail("expected full scrollback with empty cell pool before steady state")
+  }
+
+  // Steady-state capture at capacity evicts 'A', recycles its cell buffer into
+  // grid.cell_pool, and retains ['B', 'C'] in history.
+  scrollback.capture_top_scroll_region_up(grid, 1, 1)
+  guard scrollback.scrollback_rows() == 2U &&
+    grid.cell_pool.length() == 1 &&
+    scrollback
+    .cell_at_point(grid, History(Coordinate::new(0, 0U)))
+    .unwrap()
+    .codepoint() ==
+    b'B'.to_uint() &&
+    scrollback
+    .cell_at_point(grid, History(Coordinate::new(0, 1U)))
+    .unwrap()
+    .codepoint() ==
+    b'C'.to_uint() else {
+    fail("expected steady-state capture to recycle evicted cells and reuse row")
+  }
+
+  // Subsequent shift consumes the recycled buffer from grid.cell_pool.
+  grid.scroll_up(cursor, style, 1)
+  guard grid.cell_pool.is_empty() &&
+    scrollback.cell(grid, 0, 0).unwrap().codepoint() == b'D'.to_uint() else {
+    fail("expected active shift to reuse recycled row buffer")
+  }
+  scrollback.scroll_top()
+  guard scrollback.cell(grid, 0, 0).unwrap().codepoint() == b'B'.to_uint() &&
+    scrollback.cell(grid, 1, 0).unwrap().codepoint() == b'C'.to_uint() else {
+    fail("expected top viewport to read retained history rows")
+  }
+}

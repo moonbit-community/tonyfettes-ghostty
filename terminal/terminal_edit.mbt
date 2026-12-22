@@ -121,7 +121,7 @@ fn Terminal::carriage_return(self : Terminal) -> Unit {
   } else {
     0
   }
-  self.screen.cursor.x = target.to_uint16()
+  self.screen.cursor.set_x(target.to_uint16())
 }
 
 ///|
@@ -137,26 +137,26 @@ fn Terminal::index(self : Terminal) -> Unit {
   // `TerminalCursorState` is already shared mutable state, so write the field
   // directly. Calling the one-store setter here retains and releases the cursor
   // receiver once for every linefeed on the native backend.
-  self.screen.cursor.pending_wrap = false
+  self.screen.cursor.set_pending_wrap(false)
   // Keep the region coordinates as scalars across the decision tree. Besides
   // matching upstream `Terminal.index`, this avoids reloading them through two
   // index-only predicate methods before the scroll call.
-  let y = self.screen.cursor.y.to_int()
-  let x = self.screen.cursor.x.to_int()
-  let top = self.screen.cursor.top_margin.to_int()
-  let bottom = self.screen.cursor.bottom_margin.to_int()
-  let left = self.screen.cursor.left_margin.to_int()
-  let right = self.screen.cursor.right_margin.to_int()
+  let y = self.screen.cursor.y().to_int()
+  let x = self.screen.cursor.x().to_int()
+  let top = self.screen.cursor.top_margin().to_int()
+  let bottom = self.screen.cursor.bottom_margin().to_int()
+  let left = self.screen.cursor.left_margin().to_int()
+  let right = self.screen.cursor.right_margin().to_int()
   if y < top || y > bottom || x < left || x > right {
-    if y < self.screen.grid.rows.to_int() - 1 {
-      self.screen.cursor.y = (y + 1).to_uint16()
+    if y < self.screen.grid.rows().to_int() - 1 {
+      self.screen.cursor.set_y((y + 1).to_uint16())
     }
   } else {
     if self.active_screen is Primary &&
       y == bottom &&
       top == 0 &&
       left == 0 &&
-      right == self.screen.grid.cols.to_int() - 1 {
+      right == self.screen.grid.cols().to_int() - 1 {
       self.screen.scrollback.capture_top_scroll_region_up(
         self.screen.grid,
         bottom,
@@ -178,7 +178,7 @@ fn Terminal::primary_top_scroll_region_captures_scrollback(
   self.active_screen is Primary &&
   self.screen.cursor.top_margin() == 0 &&
   self.screen.cursor.left_margin() == 0 &&
-  self.screen.cursor.right_margin() == self.screen.grid.cols - 1
+  self.screen.cursor.right_margin() == self.screen.grid.cols() - 1
 }
 
 ///|
@@ -192,9 +192,9 @@ fn Terminal::reverse_index(self : Terminal) -> Unit {
 
   if self.active_screen == Primary &&
     self.screen.cursor.top_margin() == 0 &&
-    self.screen.cursor.bottom_margin() == self.screen.grid.rows - 1 &&
+    self.screen.cursor.bottom_margin() == self.screen.grid.rows() - 1 &&
     self.screen.cursor.left_margin() == 0 &&
-    self.screen.cursor.right_margin() == self.screen.grid.cols - 1 {
+    self.screen.cursor.right_margin() == self.screen.grid.cols() - 1 {
     self.screen.scrollback.capture_full_screen_scroll_down(self.screen.grid, 1)
   }
   self.screen.grid.scroll_down(self.screen.cursor, self.current_style, 1)
@@ -369,8 +369,8 @@ fn Terminal::cursor_left(
   if self.screen.cursor.x().to_int() == left_margin &&
     wrap_mode == 1 &&
     self.screen.cursor.y().to_int() <= top {
-    self.screen.cursor.x = left_margin.to_uint16()
-    self.screen.cursor.y = top.to_uint16()
+    self.screen.cursor.set_x(left_margin.to_uint16())
+    self.screen.cursor.set_y(top.to_uint16())
     return
   }
 
@@ -391,8 +391,8 @@ fn Terminal::cursor_left(
       if wrap_mode != 2 {
         return
       }
-      self.screen.cursor.x = right_margin.to_uint16()
-      self.screen.cursor.y = bottom.to_uint16()
+      self.screen.cursor.set_x(right_margin.to_uint16())
+      self.screen.cursor.set_y(bottom.to_uint16())
       count -= 1
       continue
     }
@@ -408,8 +408,8 @@ fn Terminal::cursor_left(
       }
     }
 
-    self.screen.cursor.x = right_margin.to_uint16()
-    self.screen.cursor.y = self.screen.cursor.y() - 1
+    self.screen.cursor.set_x(right_margin.to_uint16())
+    self.screen.cursor.set_y(self.screen.cursor.y() - 1)
     count -= 1
   }
 }

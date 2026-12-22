@@ -11,7 +11,12 @@ struct StyleId(UInt16)
 ///|
 /// The default style id. A fresh cell starts here and resolving it always yields
 /// `CellStyle::new()` with no allocation.
-pub let default_style_id : StyleId = StyleId(0)
+let default_style_id : StyleId = StyleId(0)
+
+///|
+pub fn StyleId::default() -> StyleId {
+  default_style_id
+}
 
 ///|
 pub fn StyleId::to_uint16(self : StyleId) -> UInt16 {
@@ -44,16 +49,16 @@ pub fn StyleId::is_default(self : StyleId) -> Bool {
 /// Because ids are content-addressed they are position-independent: a cell keeps
 /// the same id when its row scrolls into history, so one table shared across a
 /// `PageList`'s active page and scrollback is always consistent.
-pub struct StyleTable {
+struct StyleTable {
   // Indexed by id: `list[id]` is the style. `list[0]` is always the default.
-  priv list : Array[CellStyle]
+  list : Array[CellStyle]
   // Reverse map for dedup: style -> existing id.
-  priv index : Map[CellStyle, StyleId]
+  index : Map[CellStyle, StyleId]
   // One-entry cache of the last non-default style interned. A printed run of
   // identically-styled cells (the common case for any SGR span) then interns with
   // a single struct compare instead of re-hashing the same style per cell.
-  priv mut last_style : CellStyle
-  priv mut last_id : StyleId
+  mut last_style : CellStyle
+  mut last_id : StyleId
 }
 
 ///|
@@ -114,6 +119,6 @@ pub fn StyleTable::get(self : StyleTable, id : StyleId) -> CellStyle {
 ///|
 /// Number of distinct styles interned so far (including the default). Exposed for
 /// tests and capacity diagnostics.
-pub fn StyleTable::len(self : StyleTable) -> Int32 {
+pub fn StyleTable::length(self : StyleTable) -> Int32 {
   self.list.length()
 }

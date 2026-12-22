@@ -31,23 +31,21 @@ fn TerminalScreenStorage::resize(
     self.cursor,
     saved_cursor,
   )
-  self.grid = result.grid
+  self.grid = result.grid()
   self.cursor.resize(rows, cols)
-  match result.cursor {
+  match result.cursor() {
     Some(point) => {
-      self.cursor.x = point.x
-      self.cursor.y = point.y
+      self.cursor.set_xy(point.x(), point.y())
       self.cursor.set_pending_wrap(
-        pending_wrap && point.x == self.grid.cols - 1,
+        pending_wrap && point.x() == self.grid.cols() - 1,
       )
     }
     None => {
-      self.cursor.x = 0
-      self.cursor.y = 0
+      self.cursor.set_xy(0, 0)
       self.cursor.set_pending_wrap(false)
     }
   }
-  self.saved_cursor.resize(result.saved_cursor, cols)
+  self.saved_cursor.resize(result.saved_cursor(), cols)
   result
 }
 

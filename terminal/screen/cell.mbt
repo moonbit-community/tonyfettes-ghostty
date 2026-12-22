@@ -279,8 +279,7 @@ const EmptyCodepoint : UInt32 = 0
 //             `HyperlinkId` lives in a per-row side array, not in the cell — see
 //             `ScreenGridState.link_ids`)
 //   bit 4-5 : semantic_content  (Output=0 Input=1 Prompt=2)
-#derive(Eq, Debug)
-struct PageCellFlags(Int32)
+priv struct PageCellFlags(Int32)
 
 ///|
 const CellWideMask : Int32 = 0x03
@@ -571,7 +570,7 @@ pub fn PageCellState::style_id(self : PageCellState) -> StyleId {
 // A single shared blank cell value (the zero `u64`). A cell is a flat value, so
 // every empty slot just holds this word — a cleared/scrolled-in row is a scalar
 // fill, with no per-cell allocation.
-pub let default_page_cell_state : PageCellState = PageCellState::new()
+let default_page_cell_state : PageCellState = PageCellState::new()
 
 ///|
 pub fn PageCellState::with_style_id(

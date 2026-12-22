@@ -406,9 +406,9 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
     ScrollDown(count) => {
       if self.active_screen == Primary &&
         self.screen.cursor.top_margin() == 0 &&
-        self.screen.cursor.bottom_margin() == self.screen.grid.rows - 1 &&
+        self.screen.cursor.bottom_margin() == self.screen.grid.rows() - 1 &&
         self.screen.cursor.left_margin() == 0 &&
-        self.screen.cursor.right_margin() == self.screen.grid.cols - 1 {
+        self.screen.cursor.right_margin() == self.screen.grid.cols() - 1 {
         self.screen.scrollback.capture_full_screen_scroll_down(
           self.screen.grid,
           count.to_int(),

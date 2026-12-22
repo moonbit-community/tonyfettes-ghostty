@@ -7,12 +7,8 @@ pub(all) enum CursorVisualStyle {
 }
 
 ///|
-/// `pub(all)` because the cursor is shared mutable terminal state: both the
-/// grid (advancing x / setting pending_wrap as it writes cells) and the stream
-/// bridge (absolute moves, margins) mutate these fields directly across the
-/// package boundary, mirroring upstream's public `screen.cursor` fields.
 #derive(Eq, Debug)
-pub(all) struct TerminalCursorState {
+struct TerminalCursorState {
   mut rows : CellCountInt
   mut columns : CellCountInt
   mut x : CellCountInt
@@ -47,6 +43,16 @@ pub fn TerminalCursorState::new(
 }
 
 ///|
+pub fn TerminalCursorState::rows(self : TerminalCursorState) -> CellCountInt {
+  self.rows
+}
+
+///|
+pub fn TerminalCursorState::columns(self : TerminalCursorState) -> CellCountInt {
+  self.columns
+}
+
+///|
 pub fn TerminalCursorState::x(self : TerminalCursorState) -> CellCountInt {
   self.x
 }
@@ -54,6 +60,47 @@ pub fn TerminalCursorState::x(self : TerminalCursorState) -> CellCountInt {
 ///|
 pub fn TerminalCursorState::y(self : TerminalCursorState) -> CellCountInt {
   self.y
+}
+
+///|
+pub fn TerminalCursorState::set_x(
+  self : TerminalCursorState,
+  x : CellCountInt,
+) -> Unit {
+  self.x = x
+}
+
+///|
+pub fn TerminalCursorState::set_y(
+  self : TerminalCursorState,
+  y : CellCountInt,
+) -> Unit {
+  self.y = y
+}
+
+///|
+pub fn TerminalCursorState::set_xy(
+  self : TerminalCursorState,
+  x : CellCountInt,
+  y : CellCountInt,
+) -> Unit {
+  self.x = x
+  self.y = y
+}
+
+///|
+pub fn TerminalCursorState::copy_from(
+  self : TerminalCursorState,
+  source : TerminalCursorState,
+) -> Unit {
+  self.x = min_cursor_coordinate(source.x, self.columns)
+  self.y = min_cursor_coordinate(source.y, self.rows)
+  self.visual_style = source.visual_style
+  self.pending_wrap = source.pending_wrap
+  self.top_margin = source.top_margin
+  self.bottom_margin = min_cursor_coordinate(source.bottom_margin, self.rows)
+  self.left_margin = source.left_margin
+  self.right_margin = min_cursor_coordinate(source.right_margin, self.columns)
 }
 
 ///|

@@ -216,7 +216,7 @@ pub fn playground_state_json(handle : Int32) -> String {
       "totalRows": uint_to_int(session.terminal.total_rows()),
       "scrollbar": {
         "total": uint_to_int(scrollbar.total()),
-        "len": uint_to_int(scrollbar.len()),
+        "len": uint_to_int(scrollbar.length()),
         "offset": uint_to_int(scrollbar.offset()),
       },
       "foreground": json_rgb(session.terminal.foreground_color()),

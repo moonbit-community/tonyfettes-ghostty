@@ -35,27 +35,14 @@ fn Terminal::copy_cursor_between_screens(
 ) -> Unit {
   let source = self.screen_storage(from).cursor
   let target = self.screen_storage(to).cursor
-  target.x = min_int(source.x().to_int(), target.columns.to_int() - 1).to_uint16()
-  target.y = min_int(source.y().to_int(), target.rows.to_int() - 1).to_uint16()
-  target.visual_style = source.visual_style()
-  target.pending_wrap = source.pending_wrap()
-  target.top_margin = source.top_margin()
-  target.bottom_margin = min_int(
-    source.bottom_margin().to_int(),
-    target.rows.to_int() - 1,
-  ).to_uint16()
-  target.left_margin = source.left_margin()
-  target.right_margin = min_int(
-    source.right_margin().to_int(),
-    target.columns.to_int() - 1,
-  ).to_uint16()
+  target.copy_from(source)
 }
 
 ///|
 fn Terminal::clear_active_screen(self : Terminal) -> Unit {
   self.screen.kitty_graphics.full_reset(self.screen.scrollback)
   self.screen.grid.full_reset()
-  self.screen.scrollback.full_reset(self.screen.grid.rows)
+  self.screen.scrollback.full_reset(self.screen.grid.rows())
   // `full_reset` minted fresh intern tables and installed one persistent grid
   // over the now-blank active-page arrays. Reacquire that object so prints and
   // RenderState use the same fresh table identities; the old grid was normalized

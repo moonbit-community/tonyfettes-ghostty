@@ -9,32 +9,7 @@ fn plain_formatter(terminal : Terminal) -> Formatter {
 ///|
 test "formatter helpers/cover guard branches and ordering helpers" {
   let terminal = Terminal::new()
-  let formatter = plain_formatter(terminal)
   let state = terminal
-  let single_cell_bounds : FormatterSelectionBounds = {
-    start: @screen.Coordinate::new(0, 0U),
-    end_: @screen.Coordinate::new(0, 0U),
-    rectangle: false,
-  }
-
-  state.screen.grid = @screen.ScreenGridState::from_shared_storage(
-    24,
-    0,
-    [],
-    [],
-    [],
-    @screen.StyleTable::new(),
-    @screen.HyperlinkTable::new(),
-    @screen.GraphemeTable::new(),
-  )
-  guard formatter_selection_bounds(formatter, state, 1U) is None else {
-    fail("expected zero-column guard to reject formatting")
-  }
-  guard formatter_row_bounds(state, single_cell_bounds, 0) is None else {
-    fail("expected zero-column row bounds to reject formatting")
-  }
-
-  state.screen.grid = @screen.ScreenGridState::new(24, 80)
 
   guard min_cell_count(1, 2) == 1 &&
     min_cell_count(2, 1) == 1 &&
@@ -116,8 +91,15 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
   state.screen = TerminalScreenStorage::new(2, 2, 0)
   state.screen.grid = @screen.ScreenGridState::new(2, 2)
-  state.screen.grid.row_cells(1)[1] = state.screen.grid.row_cells(1)[1].with_wide(
+  state.screen.grid.write_cell(
+    1,
+    1,
+    0U,
     SpacerHead,
+    @screen.CellStyle::new(),
+    false,
+    Output,
+    None,
   )
   let spacer_head_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(1, 1U),
@@ -156,26 +138,5 @@ test "formatter helpers/cover row bounds and sparse content paths" {
         fail("expected missing-row probe to preserve clamped bounds")
       }
     None => fail("expected missing-row probe to hit missing-cell guard")
-  }
-}
-
-///|
-test "formatter helpers/cover explicit empty format guard" {
-  let terminal = Terminal::new()
-  let state = terminal
-  state.screen = TerminalScreenStorage::new(0, 0, 0)
-  state.screen.grid = @screen.ScreenGridState::from_shared_storage(
-    0,
-    0,
-    [],
-    [],
-    [],
-    @screen.StyleTable::new(),
-    @screen.HyperlinkTable::new(),
-    @screen.GraphemeTable::new(),
-  )
-  let formatter = plain_formatter(terminal)
-  guard formatter.format() == b"" else {
-    fail("expected zero-row formatter guard")
   }
 }

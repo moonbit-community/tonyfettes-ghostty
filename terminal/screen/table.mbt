@@ -46,7 +46,12 @@ struct HyperlinkId(UInt16)
 
 ///|
 /// The id meaning "this cell has no hyperlink".
-pub let no_hyperlink_id : HyperlinkId = HyperlinkId(0)
+let no_hyperlink_id : HyperlinkId = HyperlinkId(0)
+
+///|
+pub fn HyperlinkId::none() -> HyperlinkId {
+  no_hyperlink_id
+}
 
 ///|
 pub fn HyperlinkId::is_none(self : HyperlinkId) -> Bool {
@@ -61,16 +66,16 @@ pub fn HyperlinkId::is_none(self : HyperlinkId) -> Bool {
 /// `CellHyperlink` value, so they intern to one id that stays valid as their row
 /// scrolls into history. One table is shared across a `PageList`'s active page
 /// and scrollback.
-pub struct HyperlinkTable {
+struct HyperlinkTable {
   // Real entries, id-1 indexed: `list[id - 1]` is the hyperlink for id >= 1.
   // There is no entry for id 0 (it means "no hyperlink").
-  priv list : Array[CellHyperlink]
+  list : Array[CellHyperlink]
   // Reverse map for dedup.
-  priv index : Map[CellHyperlink, HyperlinkId]
+  index : Map[CellHyperlink, HyperlinkId]
   // One-entry cache of the last interned link — a run of cells under one OSC 8
   // link interns with a single struct compare instead of re-hashing per cell.
-  priv mut last_link : CellHyperlink?
-  priv mut last_id : HyperlinkId
+  mut last_link : CellHyperlink?
+  mut last_id : HyperlinkId
 }
 
 ///|

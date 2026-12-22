@@ -212,7 +212,7 @@ pub fn Placement::rect(self : Placement) -> @screen.Selection? {
     Some(value) => value
     None => return None
   }
-  let total_rows = m.scrollback.total_rows(m.grid.rows).reinterpret_as_int()
+  let total_rows = m.scrollback.total_rows(m.grid.rows()).reinterpret_as_int()
   if total_rows <= 0 {
     return None
   }
@@ -225,7 +225,7 @@ pub fn Placement::rect(self : Placement) -> @screen.Selection? {
   )
   let end_x = kitty_min_int(
     pin_x.to_int() + size.cols().reinterpret_as_int() - 1,
-    m.grid.cols.to_int() - 1,
+    m.grid.cols().to_int() - 1,
   )
   let bottom_right = match
     m.scrollback.pin(
@@ -246,8 +246,8 @@ pub fn Placement::rect(self : Placement) -> @screen.Selection? {
   }
   Some(
     @screen.Selection::new(
-      { screen: self.screen, pin: top_left, },
-      { screen: self.screen, pin: bottom_right, },
+      @screen.Pin::new(screen=self.screen, pin=top_left),
+      @screen.Pin::new(screen=self.screen, pin=bottom_right),
       true,
     ),
   )
@@ -258,8 +258,8 @@ pub fn Placement::pixel_size(self : Placement) -> PixelSize {
   let m = (self.metrics)()
   self.placement.pixel_size(
     self.image_snapshot,
-    m.grid.cols,
-    m.grid.rows,
+    m.grid.cols(),
+    m.grid.rows(),
     m.width_px,
     m.height_px,
   )
@@ -270,8 +270,8 @@ pub fn Placement::grid_size(self : Placement) -> GridSize {
   let m = (self.metrics)()
   self.placement.grid_size(
     self.image_snapshot,
-    m.grid.cols,
-    m.grid.rows,
+    m.grid.cols(),
+    m.grid.rows(),
     m.width_px,
     m.height_px,
   )
@@ -296,7 +296,7 @@ pub fn Placement::viewport_position(self : Placement) -> ViewportPosition? {
       let row = screen_coord.y().reinterpret_as_int() -
         m.scrollback.viewport_row_offset()
       let bottom = row + size.rows().reinterpret_as_int()
-      if bottom <= 0 || row >= m.grid.rows.to_int() {
+      if bottom <= 0 || row >= m.grid.rows().to_int() {
         None
       } else {
         Some({ col: pin_x.to_int(), row, })

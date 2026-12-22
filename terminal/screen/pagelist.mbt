@@ -19,16 +19,48 @@ priv enum PageListRowSource {
 }
 
 ///|
-pub(all) struct PageListPoint {
+#derive(Eq, Debug)
+struct PageListPoint {
   x : CellCountInt
   y : CellCountInt
 }
 
 ///|
-pub(all) struct PageListResizeResult {
+pub fn PageListPoint::x(self : PageListPoint) -> CellCountInt {
+  self.x
+}
+
+///|
+pub fn PageListPoint::y(self : PageListPoint) -> CellCountInt {
+  self.y
+}
+
+///|
+struct PageListResizeResult {
   grid : ScreenGridState
   cursor : PageListPoint?
   saved_cursor : PageListPoint?
+}
+
+///|
+pub fn PageListResizeResult::grid(
+  self : PageListResizeResult,
+) -> ScreenGridState {
+  self.grid
+}
+
+///|
+pub fn PageListResizeResult::cursor(
+  self : PageListResizeResult,
+) -> PageListPoint? {
+  self.cursor
+}
+
+///|
+pub fn PageListResizeResult::saved_cursor(
+  self : PageListResizeResult,
+) -> PageListPoint? {
+  self.saved_cursor
 }
 
 ///|
@@ -146,13 +178,13 @@ pub fn PageList::scrollbar(
 ) -> TerminalScrollbar {
   if self.max_rows <= 0 {
     let rows = visible_rows.to_uint()
-    return TerminalScrollbar::new(rows, 0U, rows)
+    return TerminalScrollbar::new(total=rows, offset=0U, length=rows)
   }
 
   TerminalScrollbar::new(
-    self.total_rows(visible_rows),
-    self.viewport_row_offset().reinterpret_as_uint(),
-    visible_rows.to_uint(),
+    total=self.total_rows(visible_rows),
+    offset=self.viewport_row_offset().reinterpret_as_uint(),
+    length=visible_rows.to_uint(),
   )
 }
 
@@ -539,7 +571,22 @@ pub(all) enum TerminalScreen {
 }
 
 ///|
-pub(all) struct Pin {
+struct Pin {
   screen : TerminalScreen
   pin : PageListPin
+}
+
+///|
+pub fn Pin::new(screen~ : TerminalScreen, pin~ : PageListPin) -> Pin {
+  { screen, pin, }
+}
+
+///|
+pub fn Pin::screen(self : Pin) -> TerminalScreen {
+  self.screen
+}
+
+///|
+pub fn Pin::pin(self : Pin) -> PageListPin {
+  self.pin
 }

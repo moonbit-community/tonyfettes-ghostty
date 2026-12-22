@@ -90,7 +90,7 @@ test "terminal wb/covers out-of-bounds and defensive helper guards" {
     fail("expected inactive hyperlink state to stay safe")
   }
 
-  state.screen.cursor.y = 0
+  state.screen.cursor.set_y(0)
   state.screen.semantic.start_input(false)
   state.apply_semantic_after_newline()
   guard state.screen_row_snapshot(0).unwrap().semantic_prompt() ==
@@ -98,7 +98,7 @@ test "terminal wb/covers out-of-bounds and defensive helper guards" {
     fail("expected semantic continuation on in-bounds newline")
   }
 
-  state.screen.cursor.y = state.screen.grid.rows
+  state.screen.cursor.set_y(state.screen.grid.rows())
   state.screen.semantic.set_row_prompt(Prompt)
   state.sync_current_row_prompt()
   state.screen.semantic.start_input(false)
@@ -110,8 +110,7 @@ test "terminal wb/covers out-of-bounds and defensive helper guards" {
   state.print_repeat(1)
 
   state.modes = state.modes.set(ReverseWrap, true)
-  state.screen.cursor.x = 0
-  state.screen.cursor.y = state.screen.grid.rows + 1
+  state.screen.cursor.set_xy(0, state.screen.grid.rows() + 1)
   state.cursor_left(@vt.CursorMovement::new(2))
 }
 
@@ -119,9 +118,9 @@ test "terminal wb/covers out-of-bounds and defensive helper guards" {
 test "terminal wb/a full clear reclaims the intern id space" {
   let state = Terminal::new()
   state.mode_set(AltScreenSaveCursorClearEnter, true)
-  let first_style_table = state.screen.grid.style_table
-  let first_hyperlink_table = state.screen.grid.hyperlink_table
-  let first_grapheme_table = state.screen.grid.grapheme_table
+  let first_style_table = state.screen.grid.style_table()
+  let first_hyperlink_table = state.screen.grid.hyperlink_table()
+  let first_grapheme_table = state.screen.grid.grapheme_table()
 
   let a = @screen.CellStyle::new().apply_attribute(Color256Bg(1))
   let b = @screen.CellStyle::new().apply_attribute(Color256Bg(2))
@@ -156,18 +155,18 @@ test "terminal wb/a full clear reclaims the intern id space" {
     Output,
     None,
   )
-  guard state.screen.grid.style_table.len() > 1 else {
+  guard state.screen.grid.style_table().length() > 1 else {
     fail("expected distinct styles to grow the alt-screen style table")
   }
 
   state.mode_set(AltScreenSaveCursorClearEnter, false)
   state.mode_set(AltScreenSaveCursorClearEnter, true)
-  guard state.screen.grid.style_table.len() == 1 else {
+  guard state.screen.grid.style_table().length() == 1 else {
     fail("expected a full clear to reclaim the style id space")
   }
-  guard !physical_equal(state.screen.grid.style_table, first_style_table) &&
-    !physical_equal(state.screen.grid.hyperlink_table, first_hyperlink_table) &&
-    !physical_equal(state.screen.grid.grapheme_table, first_grapheme_table) else {
+  guard !physical_equal(state.screen.grid.style_table(), first_style_table) &&
+    !physical_equal(state.screen.grid.hyperlink_table(), first_hyperlink_table) &&
+    !physical_equal(state.screen.grid.grapheme_table(), first_grapheme_table) else {
     fail("expected the clear to swap in fresh intern tables")
   }
 }

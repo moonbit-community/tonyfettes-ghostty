@@ -18,7 +18,9 @@ test "stream terminal query/exposes cursor and scrollbar state" {
   }
 
   let initial = terminal.scrollbar()
-  guard initial.total() == 24U && initial.offset() == 0U && initial.len() == 24U else {
+  guard initial.total() == 24U &&
+    initial.offset() == 0U &&
+    initial.length() == 24U else {
     fail("expected default scrollbar snapshot")
   }
 
@@ -32,9 +34,9 @@ test "stream terminal query/exposes cursor and scrollbar state" {
   stream.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   let bottom = terminal.scrollbar()
-  guard bottom.total() == 5U && bottom.offset() == 3U && bottom.len() == 2U else {
+  guard bottom.total() == 5U && bottom.offset() == 3U && bottom.length() == 2U else {
     fail(
-      "expected active viewport scrollbar snapshot total=\{bottom.total()} offset=\{bottom.offset()} len=\{bottom.len()}",
+      "expected active viewport scrollbar snapshot total=\{bottom.total()} offset=\{bottom.offset()} len=\{bottom.length()}",
     )
   }
 
@@ -51,7 +53,7 @@ test "stream terminal query/exposes cursor and scrollbar state" {
   let alternate = terminal.scrollbar()
   guard alternate.total() == 2U &&
     alternate.offset() == 0U &&
-    alternate.len() == 2U else {
+    alternate.length() == 2U else {
     fail("expected zero-scrollback alternate-screen scrollbar snapshot")
   }
 }

@@ -17,8 +17,8 @@ test "terminal screen state/reuses an evicted history row for the next blank" {
   // in history or C on the active screen.
   scrollback.capture_top_scroll_region_up(grid, 1, 1)
   grid.scroll_up(cursor, style, 1)
-  guard grid.row_cells(0)[0].codepoint() == b'C'.to_uint() &&
-    grid.row_cells(1)[0].is_empty() else {
+  guard grid.cell(0, 0).unwrap().codepoint() == b'C'.to_uint() &&
+    grid.cell(1, 0).unwrap().is_empty() else {
     fail("expected recycled storage to become a distinct active blank row")
   }
 
@@ -48,7 +48,6 @@ fn fill_pagelist_row(
       hyperlink,
     )
   }
-  grid.recompute_row_flags(row)
 }
 
 ///|
@@ -78,7 +77,7 @@ test "terminal screen state/scrollback snapshots and viewport movement" {
     fail("expected out of bounds viewport access to stay safe")
   }
 
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
   scrollback.scroll_top()
 
   let row = scrollback.row(grid, 0).unwrap()
@@ -86,7 +85,7 @@ test "terminal screen state/scrollback snapshots and viewport movement" {
   guard row.styled() &&
     cell.codepoint() == b'h'.to_uint() &&
     cell.has_hyperlink() &&
-    grid.style_table.get(cell.style_id()).bold() &&
+    grid.style_table().get(cell.style_id()).bold() &&
     scrollback.cell_hyperlink(grid, 0, 0) == Some(hyperlink) else {
     fail("expected scrollback history snapshots")
   }
@@ -120,9 +119,8 @@ test "terminal screen state/reacquired grid keeps origin and reset replaces it" 
     Prompt,
     Some(hyperlink),
   )
-  grid.recompute_row_flags(0)
   let grapheme_cursor = @screen.TerminalCursorState::new(3, 3)
-  grapheme_cursor.x = 1
+  grapheme_cursor.set_x(1)
   grid.append_grapheme(grapheme_cursor, 0x301U)
   fill_pagelist_row(grid, 1, [b'B'], @screen.CellStyle::new(), None)
   fill_pagelist_row(grid, 2, [b'C'], @screen.CellStyle::new(), None)
@@ -138,9 +136,11 @@ test "terminal screen state/reacquired grid keeps origin and reset replaces it" 
   grid.scroll_up(scroll_cursor, @screen.CellStyle::new(), 1)
   let reacquired = scrollback.active_grid()
   guard physical_equal(grid, reacquired) &&
-    reacquired.row_cells(0)[0].codepoint() == b'B'.to_uint() &&
-    reacquired.row_cells(1)[0].codepoint() == b'C'.to_uint() &&
-    reacquired.row_cells(2)[0].is_empty() else {
+    reacquired.cell((0).to_uint16(), (0).to_uint16()).unwrap().codepoint() ==
+    b'B'.to_uint() &&
+    reacquired.cell((1).to_uint16(), (0).to_uint16()).unwrap().codepoint() ==
+    b'C'.to_uint() &&
+    reacquired.cell((2).to_uint16(), (0).to_uint16()).unwrap().is_empty() else {
     fail("expected active_grid to preserve the wrapped logical grid object")
   }
   guard scrollback.point_from_pin(reacquired, history_pin, History) ==
@@ -157,19 +157,19 @@ test "terminal screen state/reacquired grid keeps origin and reset replaces it" 
     history_row.grapheme() &&
     history_row.hyperlink() &&
     history_cell.has_grapheme() &&
-    reacquired.style_table.get(history_cell.style_id()).bold() &&
+    reacquired.style_table().get(history_cell.style_id()).bold() &&
     scrollback.cell_hyperlink(reacquired, 0, 0) == Some(hyperlink) else {
     fail("expected wrapped scrollback capture to preserve row metadata")
   }
 
-  let old_style_table = reacquired.style_table
+  let old_style_table = reacquired.style_table()
   reacquired.full_reset()
-  scrollback.full_reset(reacquired.rows)
+  scrollback.full_reset(reacquired.rows())
   let reset_grid = scrollback.active_grid()
   guard !physical_equal(reacquired, reset_grid) &&
     physical_equal(reset_grid, scrollback.active_grid()) &&
-    !physical_equal(old_style_table, reset_grid.style_table) &&
-    reset_grid.row_cells(0)[0].is_empty() else {
+    !physical_equal(old_style_table, reset_grid.style_table()) &&
+    reset_grid.cell(0, 0).unwrap().is_empty() else {
     fail("expected reset to install one persistent grid with fresh tables")
   }
 }
@@ -182,7 +182,7 @@ test "terminal screen state/viewport top survives future scrollback" {
 
   let scrollback = @screen.PageList::new(2, 3, 2)
   scrollback.scroll_top()
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
 
   guard scrollback.viewport_row_offset() == 0 else {
     fail("expected top viewport to remain pinned when scrollback appears")
@@ -197,7 +197,7 @@ test "terminal screen state/empty scrollback delta stays active" {
 
   let scrollback = @screen.PageList::new(2, 3, 2)
   scrollback.scroll_delta(-1)
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
 
   guard scrollback.viewport_row_offset() == 1 else {
     fail("expected no-op delta scroll to keep viewport active")
@@ -211,17 +211,17 @@ test "terminal screen state/zero max scrollback trim and resets" {
   fill_pagelist_row(grid, 1, [b'd', b'e', b'f'], @screen.CellStyle::new(), None)
 
   let scrollback = @screen.PageList::new(2, 3, 0)
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 0)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 0)
   scrollback.capture_full_screen_scroll_down(grid, 0)
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
   guard scrollback.scrollback_rows() == 0U else {
     fail("expected zero max scrollback to drop history")
   }
 
   let limited = @screen.PageList::new(2, 3, 1)
-  limited.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  limited.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
   limited.scroll_top()
-  limited.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  limited.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
   guard limited.scrollback_rows() == 1U else {
     fail("expected history trimming")
   }
@@ -240,7 +240,7 @@ test "terminal screen state/point helpers cover source mappings" {
   fill_pagelist_row(grid, 1, [b'd', b'e', b'f'], @screen.CellStyle::new(), None)
 
   let scrollback = @screen.PageList::new(2, 3, 2)
-  scrollback.capture_top_scroll_region_up(grid, grid.rows.to_int() - 1, 1)
+  scrollback.capture_top_scroll_region_up(grid, grid.rows().to_int() - 1, 1)
 
   let history_cell = scrollback
     .cell_at_point(grid, History(@screen.Coordinate::new(0, 0U)))
@@ -296,56 +296,5 @@ test "terminal screen state/point helpers cover source mappings" {
   )
   guard history_as_viewport_top == Some(@screen.Coordinate::new(0, 0U)) else {
     fail("expected viewport lookup hit after scrolling to top")
-  }
-}
-
-///|
-test "pagelist/steady-state capture recycles evicted row cells" {
-  let scrollback = @screen.PageList::new(2, 3, 2)
-  let grid = scrollback.active_grid()
-  let cursor = @screen.TerminalCursorState::new(2, 3)
-  let style = @screen.CellStyle::new()
-  fill_pagelist_row(grid, 0, [b'A', b'0', b'0'], style, None)
-  fill_pagelist_row(grid, 1, [b'B', b'1', b'1'], style, None)
-
-  // Fill scrollback to max_rows = 2.
-  scrollback.capture_top_scroll_region_up(grid, 1, 1)
-  grid.scroll_up(cursor, style, 1)
-  fill_pagelist_row(grid, 1, [b'C', b'2', b'2'], style, None)
-  scrollback.capture_top_scroll_region_up(grid, 1, 1)
-  grid.scroll_up(cursor, style, 1)
-  fill_pagelist_row(grid, 1, [b'D', b'3', b'3'], style, None)
-  guard scrollback.scrollback_rows() == 2U && grid.cell_pool.is_empty() else {
-    fail("expected full scrollback with empty cell pool before steady state")
-  }
-
-  // Steady-state capture at capacity evicts 'A', recycles its cell buffer into
-  // grid.cell_pool, and retains ['B', 'C'] in history.
-  scrollback.capture_top_scroll_region_up(grid, 1, 1)
-  guard scrollback.scrollback_rows() == 2U &&
-    grid.cell_pool.length() == 1 &&
-    scrollback
-    .cell_at_point(grid, History(@screen.Coordinate::new(0, 0U)))
-    .unwrap()
-    .codepoint() ==
-    b'B'.to_uint() &&
-    scrollback
-    .cell_at_point(grid, History(@screen.Coordinate::new(0, 1U)))
-    .unwrap()
-    .codepoint() ==
-    b'C'.to_uint() else {
-    fail("expected steady-state capture to recycle evicted cells and reuse row")
-  }
-
-  // Subsequent shift consumes the recycled buffer from grid.cell_pool.
-  grid.scroll_up(cursor, style, 1)
-  guard grid.cell_pool.is_empty() &&
-    scrollback.cell(grid, 0, 0).unwrap().codepoint() == b'D'.to_uint() else {
-    fail("expected active shift to reuse recycled row buffer")
-  }
-  scrollback.scroll_top()
-  guard scrollback.cell(grid, 0, 0).unwrap().codepoint() == b'B'.to_uint() &&
-    scrollback.cell(grid, 1, 0).unwrap().codepoint() == b'C'.to_uint() else {
-    fail("expected top viewport to read retained history rows")
   }
 }

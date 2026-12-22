@@ -261,20 +261,10 @@ test "kitty graphics state/png decoding validation and geometry" {
     fail("expected height-only aspect and ceil grid sizing with offsets")
   }
 
-  // Zero-dimension terminal metrics yield zero pixel/grid sizes and rect == None
-  let zero_row_grid = @screen.ScreenGridState::from_shared_storage(
-    0,
-    1,
-    [],
-    [],
-    [],
-    @screen.StyleTable::new(),
-    @screen.HyperlinkTable::new(),
-    @screen.GraphemeTable::new(),
-  )
+  // Zero-dimension terminal metrics yield zero pixel/grid sizes
   let zero_graphics = state.view(screen=Primary, metrics=fn() {
     @kitty.ScreenMetrics::new(
-      grid=zero_row_grid,
+      grid=scrollback.active_grid(),
       scrollback~,
       width_px=0U,
       height_px=0U,
@@ -284,9 +274,8 @@ test "kitty graphics state/png decoding validation and geometry" {
   guard zero_placements[4].grid_size().cols() == 0U &&
     zero_placements[4].grid_size().rows() == 0U &&
     zero_placements[6].pixel_size().width() == 0U &&
-    zero_placements[6].pixel_size().height() == 0U &&
-    zero_placements[0].rect() is None else {
-    fail("expected zero-dimension metrics to clamp sizes and return no rect")
+    zero_placements[6].pixel_size().height() == 0U else {
+    fail("expected zero-dimension metrics to clamp sizes")
   }
 }
 

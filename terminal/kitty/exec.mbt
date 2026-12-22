@@ -454,8 +454,8 @@ fn compute_cursor_advance(
     Pin(pin) => {
       let size = placement.grid_size(
         image,
-        grid.cols,
-        grid.rows,
+        grid.cols(),
+        grid.rows(),
         width_px,
         height_px,
       )

@@ -3,16 +3,16 @@
 struct TerminalScrollbar {
   total : UInt32
   offset : UInt32
-  len : UInt32
+  length : UInt32
 }
 
 ///|
 pub fn TerminalScrollbar::new(
-  total : UInt32,
-  offset : UInt32,
-  len : UInt32,
+  total~ : UInt32,
+  offset~ : UInt32,
+  length~ : UInt32,
 ) -> TerminalScrollbar {
-  { total, offset, len, }
+  { total, offset, length, }
 }
 
 ///|
@@ -26,6 +26,6 @@ pub fn TerminalScrollbar::offset(self : TerminalScrollbar) -> UInt32 {
 }
 
 ///|
-pub fn TerminalScrollbar::len(self : TerminalScrollbar) -> UInt32 {
-  self.len
+pub fn TerminalScrollbar::length(self : TerminalScrollbar) -> UInt32 {
+  self.length
 }

@@ -8,17 +8,6 @@ import {
 }
 
 // Values
-pub let default_page_cell_state : PageCellState
-
-pub let default_style_id : StyleId
-
-pub fn make_row_cells(Int32) -> FixedArray[PageCellState]
-
-pub let no_grapheme_id : GraphemeId
-
-pub let no_hyperlink_id : HyperlinkId
-
-pub fn screen_dimension(UInt16) -> UInt16
 
 // Errors
 
@@ -32,17 +21,15 @@ pub fn CellHyperlink::implicit_id(Self) -> Int32?
 pub fn CellHyperlink::uri(Self) -> String
 
 #derive(Eq, Hash, @debug.Debug)
-pub struct CellStyle {
-  // private fields
-}
+type CellStyle
 pub fn CellStyle::apply_attribute(Self, @vt.SgrAttribute) -> Self
 pub fn CellStyle::bg_color(Self) -> StyleColor
-pub fn CellStyle::bg_color_rgb(Self, Array[@color.RGB]) -> @color.RGB?
+pub fn CellStyle::bg_rgb(Self, ArrayView[@color.RGB]) -> @color.RGB?
 pub fn CellStyle::blink(Self) -> Bool
 pub fn CellStyle::bold(Self) -> Bool
 pub fn CellStyle::faint(Self) -> Bool
 pub fn CellStyle::fg_color(Self) -> StyleColor
-pub fn CellStyle::fg_rgb(Self, Array[@color.RGB]) -> @color.RGB?
+pub fn CellStyle::fg_rgb(Self, ArrayView[@color.RGB]) -> @color.RGB?
 pub fn CellStyle::inverse(Self) -> Bool
 pub fn CellStyle::invisible(Self) -> Bool
 pub fn CellStyle::is_default(Self) -> Bool
@@ -70,10 +57,9 @@ pub(all) enum CursorVisualStyle {
 
 #derive(Eq, Hash, @debug.Debug)
 type GraphemeId
+pub fn GraphemeId::none() -> Self
 
-pub struct GraphemeTable {
-  // private fields
-}
+type GraphemeTable
 pub fn GraphemeTable::append(Self, GraphemeId, UInt32) -> GraphemeId
 pub fn GraphemeTable::get(Self, GraphemeId) -> ReadOnlyArray[UInt32]
 pub fn GraphemeTable::new() -> Self
@@ -81,16 +67,12 @@ pub fn GraphemeTable::new() -> Self
 #derive(Eq, Hash, @debug.Debug)
 type HyperlinkId
 pub fn HyperlinkId::is_none(Self) -> Bool
+pub fn HyperlinkId::none() -> Self
 
-pub struct HyperlinkTable {
-  // private fields
-}
+type HyperlinkTable
 pub fn HyperlinkTable::get(Self, HyperlinkId) -> CellHyperlink?
 pub fn HyperlinkTable::intern(Self, CellHyperlink?) -> HyperlinkId
 pub fn HyperlinkTable::new() -> Self
-
-#derive(Eq, @debug.Debug)
-type PageCellFlags
 
 #derive(Eq, @debug.Debug)
 type PageCellState
@@ -159,16 +141,15 @@ pub fn PageList::viewport_row_offset(Self) -> Int32
 
 type PageListPin
 
-pub(all) struct PageListPoint {
-  x : UInt16
-  y : UInt16
-}
+#derive(Eq, @debug.Debug)
+type PageListPoint
+pub fn PageListPoint::x(Self) -> UInt16
+pub fn PageListPoint::y(Self) -> UInt16
 
-pub(all) struct PageListResizeResult {
-  grid : ScreenGridState
-  cursor : PageListPoint?
-  saved_cursor : PageListPoint?
-}
+type PageListResizeResult
+pub fn PageListResizeResult::cursor(Self) -> PageListPoint?
+pub fn PageListResizeResult::grid(Self) -> ScreenGridState
+pub fn PageListResizeResult::saved_cursor(Self) -> PageListPoint?
 
 #derive(Eq, @debug.Debug)
 type PageRowState
@@ -193,10 +174,10 @@ pub fn PageRowState::with_wrap_continuation(Self, Bool) -> Self
 pub fn PageRowState::wrap(Self) -> Bool
 pub fn PageRowState::wrap_continuation(Self) -> Bool
 
-pub(all) struct Pin {
-  screen : TerminalScreen
-  pin : PageListPin
-}
+type Pin
+pub fn Pin::new(screen~ : TerminalScreen, pin~ : PageListPin) -> Self
+pub fn Pin::pin(Self) -> PageListPin
+pub fn Pin::screen(Self) -> TerminalScreen
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Point {
@@ -226,6 +207,7 @@ pub fn ScreenCharsetState::new() -> Self
 pub fn ScreenCharsetState::reset(Self) -> Unit
 pub fn ScreenCharsetState::single_shift(Self) -> @vt.Slots?
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ScreenEraseDisplayMode {
   Below
   Above
@@ -233,52 +215,40 @@ pub(all) enum ScreenEraseDisplayMode {
   ScrollComplete
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ScreenEraseLineMode {
   Right
   Left
   Complete
 }
 
-pub struct ScreenGridState {
-  rows : UInt16
-  cols : UInt16
-  descs : FixedArray[PageRowState]
-  cells : FixedArray[FixedArray[PageCellState]]
-  link_ids : FixedArray[FixedArray[HyperlinkId]?]
-  cell_pool : Array[FixedArray[PageCellState]]
-  style_table : StyleTable
-  hyperlink_table : HyperlinkTable
-  grapheme_table : GraphemeTable
-  // private fields
-}
+type ScreenGridState
 pub fn ScreenGridState::append_grapheme(Self, TerminalCursorState, UInt32) -> Unit
+pub fn ScreenGridState::cell(Self, UInt16, UInt16) -> PageCellState?
+pub fn ScreenGridState::cell_hyperlink(Self, UInt16, UInt16) -> CellHyperlink?
+pub fn ScreenGridState::cols(Self) -> UInt16
 pub fn ScreenGridState::decaln(Self, CellStyle) -> Unit
 pub fn ScreenGridState::delete_chars(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
 pub fn ScreenGridState::delete_lines(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
 pub fn ScreenGridState::erase_chars(Self, TerminalCursorState, CellStyle, @vt.ProtectedMode, UInt16) -> Unit
 pub fn ScreenGridState::erase_display(Self, TerminalCursorState, CellStyle, ScreenEraseDisplayMode, @vt.ProtectedMode, Bool) -> Unit
 pub fn ScreenGridState::erase_line(Self, TerminalCursorState, CellStyle, ScreenEraseLineMode, @vt.ProtectedMode, Bool) -> Unit
-pub fn ScreenGridState::from_shared_storage(UInt16, UInt16, FixedArray[PageRowState], FixedArray[FixedArray[PageCellState]], FixedArray[FixedArray[HyperlinkId]?], StyleTable, HyperlinkTable, GraphemeTable) -> Self
 pub fn ScreenGridState::full_reset(Self) -> Unit
+pub fn ScreenGridState::grapheme_table(Self) -> GraphemeTable
+pub fn ScreenGridState::hyperlink_table(Self) -> HyperlinkTable
 pub fn ScreenGridState::index(Self, TerminalCursorState, CellStyle) -> Unit
 pub fn ScreenGridState::insert_blanks(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
 pub fn ScreenGridState::insert_lines(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
-pub fn ScreenGridState::link_id_at(Self, Int32, Int32) -> HyperlinkId
 pub fn ScreenGridState::new(UInt16, UInt16) -> Self
-pub fn ScreenGridState::new_with_table(UInt16, UInt16, StyleTable, HyperlinkTable, GraphemeTable) -> Self
 pub fn ScreenGridState::print(Self, TerminalCursorState, UInt32, Int32, CellStyle, Bool, SemanticContent, RowSemanticPrompt, CellHyperlink?, Bool, Bool) -> Unit
 pub fn ScreenGridState::print_repeat(Self, TerminalCursorState, UInt32, Int32, CellStyle, Bool, SemanticContent, RowSemanticPrompt, CellHyperlink?, Bool, Bool, UInt16) -> Unit
 pub fn ScreenGridState::print_slice(Self, TerminalCursorState, ArrayView[UInt32], CellStyle, Bool, SemanticContent, RowSemanticPrompt, CellHyperlink?, Bool, Bool) -> UInt32
-pub fn ScreenGridState::recompute_row_flags(Self, Int32) -> Unit
-pub fn ScreenGridState::recycle_row_cells(Self, FixedArray[PageCellState]) -> Unit
-pub fn ScreenGridState::replace_row(Self, Int32, PageRowState, FixedArray[PageCellState], FixedArray[HyperlinkId]?) -> Unit
 pub fn ScreenGridState::row(Self, UInt16) -> PageRowState?
-pub fn ScreenGridState::row_cells(Self, Int32) -> FixedArray[PageCellState]
-pub fn ScreenGridState::row_link_ids(Self, Int32) -> FixedArray[HyperlinkId]?
-pub fn ScreenGridState::row_state(Self, Int32) -> PageRowState
+pub fn ScreenGridState::rows(Self) -> UInt16
 pub fn ScreenGridState::scroll_down(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
 pub fn ScreenGridState::scroll_up(Self, TerminalCursorState, CellStyle, UInt16) -> Unit
 pub fn ScreenGridState::set_row_semantic_prompt(Self, UInt16, RowSemanticPrompt) -> Unit
+pub fn ScreenGridState::style_table(Self) -> StyleTable
 pub fn ScreenGridState::write_cell(Self, Int32, Int32, UInt32, PageCellWide, CellStyle, Bool, SemanticContent, CellHyperlink?) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -364,22 +334,21 @@ pub fn StyleColor::is_default(Self) -> Bool
 pub fn StyleColor::none() -> Self
 pub fn StyleColor::palette(Byte) -> Self
 pub fn StyleColor::palette_index(Self) -> Byte?
-pub fn StyleColor::resolve(Self, Array[@color.RGB]) -> @color.RGB?
+pub fn StyleColor::resolve(Self, ArrayView[@color.RGB]) -> @color.RGB?
 pub fn StyleColor::rgb(@color.RGB) -> Self
 pub fn StyleColor::rgb_value(Self) -> @color.RGB?
 
 #derive(Eq, Hash, @debug.Debug)
 type StyleId
+pub fn StyleId::default() -> Self
 pub fn StyleId::from_uint16(UInt16) -> Self
 pub fn StyleId::is_default(Self) -> Bool
 pub fn StyleId::to_uint16(Self) -> UInt16
 
-pub struct StyleTable {
-  // private fields
-}
+type StyleTable
 pub fn StyleTable::get(Self, StyleId) -> CellStyle
 pub fn StyleTable::intern(Self, CellStyle) -> StyleId
-pub fn StyleTable::len(Self) -> Int32
+pub fn StyleTable::length(Self) -> Int32
 pub fn StyleTable::new() -> Self
 
 #derive(Eq, @debug.Debug)
@@ -391,30 +360,25 @@ pub(all) enum Tag {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct TerminalCursorState {
-  mut rows : UInt16
-  mut columns : UInt16
-  mut x : UInt16
-  mut y : UInt16
-  mut visual_style : CursorVisualStyle
-  mut pending_wrap : Bool
-  mut top_margin : UInt16
-  mut bottom_margin : UInt16
-  mut left_margin : UInt16
-  mut right_margin : UInt16
-}
+type TerminalCursorState
 pub fn TerminalCursorState::apply_cursor_style(Self, @vt.CursorStyle) -> Bool
 pub fn TerminalCursorState::bottom_margin(Self) -> UInt16
+pub fn TerminalCursorState::columns(Self) -> UInt16
+pub fn TerminalCursorState::copy_from(Self, Self) -> Unit
 pub fn TerminalCursorState::full_reset(Self) -> Unit
 pub fn TerminalCursorState::left_margin(Self) -> UInt16
 pub fn TerminalCursorState::new(UInt16, UInt16) -> Self
 pub fn TerminalCursorState::pending_wrap(Self) -> Bool
 pub fn TerminalCursorState::resize(Self, UInt16, UInt16) -> Unit
 pub fn TerminalCursorState::right_margin(Self) -> UInt16
+pub fn TerminalCursorState::rows(Self) -> UInt16
 pub fn TerminalCursorState::set_cursor_pos(Self, UInt16, UInt16, Bool) -> Unit
 pub fn TerminalCursorState::set_left_and_right_margin(Self, Bool, UInt16, UInt16, Bool) -> Unit
 pub fn TerminalCursorState::set_pending_wrap(Self, Bool) -> Unit
 pub fn TerminalCursorState::set_top_and_bottom_margin(Self, UInt16, UInt16, Bool) -> Unit
+pub fn TerminalCursorState::set_x(Self, UInt16) -> Unit
+pub fn TerminalCursorState::set_xy(Self, UInt16, UInt16) -> Unit
+pub fn TerminalCursorState::set_y(Self, UInt16) -> Unit
 pub fn TerminalCursorState::top_margin(Self) -> UInt16
 pub fn TerminalCursorState::visual_style(Self) -> CursorVisualStyle
 pub fn TerminalCursorState::x(Self) -> UInt16
@@ -448,8 +412,8 @@ pub(all) enum TerminalScreen {
 
 #derive(Eq, @debug.Debug)
 type TerminalScrollbar
-pub fn TerminalScrollbar::len(Self) -> UInt32
-pub fn TerminalScrollbar::new(UInt32, UInt32, UInt32) -> Self
+pub fn TerminalScrollbar::length(Self) -> UInt32
+pub fn TerminalScrollbar::new(total~ : UInt32, offset~ : UInt32, length~ : UInt32) -> Self
 pub fn TerminalScrollbar::offset(Self) -> UInt32
 pub fn TerminalScrollbar::total(Self) -> UInt32
 

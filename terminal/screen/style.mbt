@@ -79,7 +79,7 @@ pub fn StyleColor::rgb_value(self : StyleColor) -> @color.RGB? {
 /// the only decoders of a `StyleColor`, so its representation stays internal.
 pub fn StyleColor::resolve(
   self : StyleColor,
-  palette : Array[@color.RGB],
+  palette : ArrayView[@color.RGB],
 ) -> @color.RGB? {
   let tag = self.tag()
   if tag == StyleColorPaletteTag {
@@ -163,11 +163,11 @@ fn underline_decode(bits : UInt32) -> @vt.SgrUnderline {
 ///|
 #derive(Eq, Debug, Hash)
 #valtype
-pub struct CellStyle {
-  priv fg_color : StyleColor
-  priv bg_color : StyleColor
-  priv underline_color : StyleColor
-  priv flags : UInt32
+struct CellStyle {
+  fg_color : StyleColor
+  bg_color : StyleColor
+  underline_color : StyleColor
+  flags : UInt32
 }
 
 ///|
@@ -304,7 +304,7 @@ fn CellStyle::with_underline_color(
 /// for the default (terminal-chosen) foreground.
 pub fn CellStyle::fg_rgb(
   self : CellStyle,
-  palette : Array[@color.RGB],
+  palette : ArrayView[@color.RGB],
 ) -> @color.RGB? {
   self.fg_color.resolve(palette)
 }
@@ -313,9 +313,9 @@ pub fn CellStyle::fg_rgb(
 /// Resolve the style's own background color to a concrete RGB. Note this does
 /// not account for a color-only cell whose background lives in the cell
 /// content — that precedence is handled at the render layer.
-pub fn CellStyle::bg_color_rgb(
+pub fn CellStyle::bg_rgb(
   self : CellStyle,
-  palette : Array[@color.RGB],
+  palette : ArrayView[@color.RGB],
 ) -> @color.RGB? {
   self.bg_color.resolve(palette)
 }

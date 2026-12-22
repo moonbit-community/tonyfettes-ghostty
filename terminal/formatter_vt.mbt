@@ -133,7 +133,7 @@ fn formatter_write_terminal_extras(
 
   if formatter.opts.extra.scrolling_region {
     if state.screen.cursor.top_margin() != 0 ||
-      state.screen.cursor.bottom_margin() != state.screen.grid.rows - 1 {
+      state.screen.cursor.bottom_margin() != state.screen.grid.rows() - 1 {
       buffer.write_bytesview(b"\x1B[")
       @ascii.write_uint_ascii(
         buffer,
@@ -147,7 +147,7 @@ fn formatter_write_terminal_extras(
       buffer.write_byte(b'r')
     }
     if state.screen.cursor.left_margin() != 0 ||
-      state.screen.cursor.right_margin() != state.screen.grid.cols - 1 {
+      state.screen.cursor.right_margin() != state.screen.grid.cols() - 1 {
       buffer.write_bytesview(b"\x1B[")
       @ascii.write_uint_ascii(
         buffer,
@@ -165,7 +165,7 @@ fn formatter_write_terminal_extras(
   if formatter.opts.extra.tabstops {
     buffer.write_bytesview(b"\x1B[3g")
     let mut col = 0
-    while col < state.screen.grid.cols.to_int() {
+    while col < state.screen.grid.cols().to_int() {
       if state.tabstops.get(col.to_uint16()) {
         buffer.write_bytesview(b"\x1B[")
         @ascii.write_uint_ascii(buffer, (col + 1).to_uint64())

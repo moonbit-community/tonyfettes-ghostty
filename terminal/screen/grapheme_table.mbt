@@ -10,7 +10,12 @@ struct GraphemeId(UInt16)
 
 ///|
 /// The id meaning "this cell has no combining codepoints".
-pub let no_grapheme_id : GraphemeId = GraphemeId(0)
+let no_grapheme_id : GraphemeId = GraphemeId(0)
+
+///|
+pub fn GraphemeId::none() -> GraphemeId {
+  no_grapheme_id
+}
 
 ///|
 /// The id meaning "this cell is a grapheme cluster but carries no marks yet".
@@ -29,14 +34,14 @@ fn GraphemeId::is_none(self : GraphemeId) -> Bool {
 /// hyperlink tables it never reclaims and is position-independent, so a cell's id
 /// stays valid as its row scrolls into history. The empty run is pre-seeded at id
 /// 1 (`empty_grapheme_id`); real runs get ids from 2.
-pub struct GraphemeTable {
+struct GraphemeTable {
   // id-1 indexed: `list[id - 1]` is the extras for id >= 1. `list[0]` is the
   // empty run (id 1). There is no entry for id 0 ("not a grapheme cell").
-  priv list : Array[ReadOnlyArray[UInt32]]
-  priv index : Map[ReadOnlyArray[UInt32], GraphemeId]
+  list : Array[ReadOnlyArray[UInt32]]
+  index : Map[ReadOnlyArray[UInt32], GraphemeId]
   // One-entry cache of the last interned run.
-  priv mut last_extras : ReadOnlyArray[UInt32]?
-  priv mut last_id : GraphemeId
+  mut last_extras : ReadOnlyArray[UInt32]?
+  mut last_id : GraphemeId
 }
 
 ///|
