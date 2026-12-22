@@ -1,20 +1,37 @@
 ///|
 test "charsets/non utf8 tables have length 256" {
-  assert_eq(@vt.table(Ascii).length(), 256)
-  assert_eq(@vt.table(British).length(), 256)
-  assert_eq(@vt.table(DecSpecial).length(), 256)
+  guard @vt.Charset::Ascii.table() is Some(ascii) else {
+    fail("expected ascii table")
+  }
+  guard @vt.Charset::British.table() is Some(british) else {
+    fail("expected british table")
+  }
+  guard @vt.Charset::DecSpecial.table() is Some(dec_special) else {
+    fail("expected dec special table")
+  }
+  assert_eq(ascii.length(), 256)
+  assert_eq(british.length(), 256)
+  assert_eq(dec_special.length(), 256)
 }
 
 ///|
 test "charsets/british remaps hash to pound" {
-  assert_eq(@vt.table(Ascii)[0x23], 0x23)
-  assert_eq(@vt.table(British)[0x23], 0x00A3)
-  assert_eq(@vt.table(British)[0x24], 0x24)
+  guard @vt.Charset::Ascii.table() is Some(ascii) else {
+    fail("expected ascii table")
+  }
+  guard @vt.Charset::British.table() is Some(british) else {
+    fail("expected british table")
+  }
+  assert_eq(ascii[0x23], 0x23)
+  assert_eq(british[0x23], 0x00A3)
+  assert_eq(british[0x24], 0x24)
 }
 
 ///|
 test "charsets/dec special mappings preserve line drawing entries" {
-  let table_ = @vt.table(DecSpecial)
+  guard @vt.Charset::DecSpecial.table() is Some(table_) else {
+    fail("expected dec special table")
+  }
   assert_eq(table_[0x60], 0x25C6)
   assert_eq(table_[0x61], 0x2592)
   assert_eq(table_[0x62], 0x2409)
@@ -59,6 +76,6 @@ test "charsets/slot enums are comparable" {
 }
 
 ///|
-test "panic charsets/utf8 table aborts" {
-  ignore(@vt.table(Utf8))
+test "charsets/utf8 has no mapping table" {
+  assert_eq(@vt.Charset::Utf8.table(), None)
 }

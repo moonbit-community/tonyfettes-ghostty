@@ -227,11 +227,11 @@ fn formatter_write_screen_extras(
     buffer.write_bytesview(b"\x1B[1\"q")
   }
 
-  if extra.kitty_keyboard && state.kitty_keyboard.current().0 != 0 {
+  if extra.kitty_keyboard && state.kitty_keyboard.current().bits() != 0 {
     buffer.write_bytesview(b"\x1B[=")
     @ascii.write_uint_ascii(
       buffer,
-      state.kitty_keyboard.current().0.to_uint64(),
+      state.kitty_keyboard.current().bits().to_uint64(),
     )
     buffer.write_bytesview(b";1u")
   }

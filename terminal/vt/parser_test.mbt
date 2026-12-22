@@ -35,7 +35,7 @@ test "parser/esc dispatch with intermediate" {
   guard actions.transition() is Some(EscDispatch(dispatch)) else {
     fail("expected ESC dispatch")
   }
-  guard dispatch.final_byte == b'B' && dispatch.intermediates == [b'('] else {
+  guard dispatch.final_byte() == b'B' && dispatch.intermediates() == [b'('] else {
     fail("unexpected ESC dispatch payload")
   }
   expect_action_none(actions.entry(), "unexpected ESC entry action")
@@ -54,7 +54,7 @@ test "parser/esc intermediate overflow keeps first four bytes" {
   guard actions.transition() is Some(EscDispatch(dispatch)) else {
     fail("expected ESC dispatch")
   }
-  guard dispatch.intermediates == [b'(', b')', b'*', b'+'] else {
+  guard dispatch.intermediates() == [b'(', b')', b'*', b'+'] else {
     fail("expected intermediate overflow to drop extra bytes")
   }
 }
@@ -72,8 +72,8 @@ test "parser/csi dispatch with params" {
   guard actions.transition() is Some(CsiDispatch(dispatch)) else {
     fail("expected CSI dispatch")
   }
-  guard dispatch.final_byte == b'H' else { fail("unexpected CSI final") }
-  guard dispatch.params == [1, 4] else { fail("unexpected CSI params") }
+  guard dispatch.final_byte() == b'H' else { fail("unexpected CSI final") }
+  guard dispatch.params() == [1, 4] else { fail("unexpected CSI params") }
 }
 
 ///|
@@ -88,16 +88,16 @@ test "parser/csi colon handling and blank subparams" {
   guard actions.transition() is Some(CsiDispatch(dispatch)) else {
     fail("expected CSI SGR dispatch")
   }
-  guard dispatch.final_byte == b'm' else { fail("unexpected SGR final") }
-  guard dispatch.params == [58, 2, 0, 240, 143, 104] else {
+  guard dispatch.final_byte() == b'm' else { fail("unexpected SGR final") }
+  guard dispatch.params() == [58, 2, 0, 240, 143, 104] else {
     fail("unexpected SGR params")
   }
   for index in 0..<5 {
-    guard dispatch.params_sep.is_set(index) else {
+    guard dispatch.params_sep().is_set(index) else {
       fail("expected colon separator bit at \{index}")
     }
   }
-  guard !dispatch.params_sep.is_set(5) else {
+  guard !dispatch.params_sep().is_set(5) else {
     fail("unexpected separator after final SGR param")
   }
 }
@@ -114,14 +114,14 @@ test "parser/csi mixed separators stay valid for sgr" {
   guard actions.transition() is Some(CsiDispatch(dispatch)) else {
     fail("expected mixed-separator SGR dispatch")
   }
-  guard dispatch.params == [1, 58, 2, 255, 128, 64] else {
+  guard dispatch.params() == [1, 58, 2, 255, 128, 64] else {
     fail("unexpected mixed-separator SGR params")
   }
-  guard !dispatch.params_sep.is_set(0) else {
+  guard !dispatch.params_sep().is_set(0) else {
     fail("unexpected separator bit after semicolon boundary")
   }
   for index in 1..<5 {
-    guard dispatch.params_sep.is_set(index) else {
+    guard dispatch.params_sep().is_set(index) else {
       fail("expected colon separator bit at \{index}")
     }
   }
@@ -156,11 +156,11 @@ test "parser/csi dispatch with intermediates" {
   guard actions.transition() is Some(CsiDispatch(dispatch)) else {
     fail("expected CSI dispatch with intermediates")
   }
-  guard dispatch.final_byte == b'p' else { fail("unexpected final") }
-  guard dispatch.intermediates == [b'?', b'$'] else {
+  guard dispatch.final_byte() == b'p' else { fail("unexpected final") }
+  guard dispatch.intermediates() == [b'?', b'$'] else {
     fail("unexpected intermediates")
   }
-  guard dispatch.params == [2026] else { fail("unexpected params") }
+  guard dispatch.params() == [2026] else { fail("unexpected params") }
 }
 
 ///|
@@ -192,7 +192,7 @@ test "parser/osc dispatch on bel and st ordering" {
   }
   let slash_actions = st_parser.next(b'\\')
   guard slash_actions.transition() is Some(EscDispatch(dispatch)) &&
-    dispatch.final_byte == b'\\' else {
+    dispatch.final_byte() == b'\\' else {
     fail("expected trailing ESC dispatch for ST terminator")
   }
 }
@@ -324,8 +324,7 @@ test "parser/osc5522 kitty clipboard dispatch" {
   guard command.payload() == Some("Qk9CUg==") else {
     fail("expected OSC 5522 payload")
   }
-  guard command.status() == Some(KittyClipboardOk) &&
-    command.operation() == Some(KittyClipboardRead) else {
+  guard command.status() == Some(Ok) && command.operation() == Some(Read) else {
     fail("expected OSC 5522 typed options")
   }
   guard actions.transition() is None && actions.entry() is None else {
@@ -341,9 +340,9 @@ test "parser/osc3008 and osc66 dispatch" {
   }
   let context_actions = context_parser.next(0x07)
   guard context_actions.exit() is Some(OscDispatch(ContextSignal(command))) &&
-    command.action() == ContextSignalStart &&
+    command.action() == Start &&
     command.id() == "myctx" &&
-    command.context_type() == Some(ContextSignalShell) &&
+    command.context_type() == Some(Shell) &&
     command.user() == Some("root") else {
     fail("expected OSC 3008 dispatch in exit slot")
   }
@@ -361,8 +360,8 @@ test "parser/osc3008 and osc66 dispatch" {
     command.width() == 7 &&
     command.numerator() == 13 &&
     command.denominator() == 15 &&
-    command.valign() == KittyTextSizingVBottom &&
-    command.halign() == KittyTextSizingHCenter &&
+    command.valign() == Bottom &&
+    command.halign() == Center &&
     command.text() == "long" else {
     fail("expected OSC 66 dispatch in exit slot")
   }
@@ -457,7 +456,7 @@ test "parser/csi param digits saturate and stop counting" {
   guard actions.transition() is Some(CsiDispatch(dispatch)) else {
     fail("expected CSI dispatch after long numeric run")
   }
-  guard dispatch.params == [65535] else {
+  guard dispatch.params() == [65535] else {
     fail("expected saturated CSI param value")
   }
 }
@@ -473,9 +472,9 @@ test "parser/dcs hook put unhook and params" {
   guard hook_actions.entry() is Some(DcsHook(hook)) else {
     fail("expected DCS hook on entry")
   }
-  guard hook.final_byte == b'q' &&
-    hook.intermediates == [b'+'] &&
-    hook.params == [] else {
+  guard hook.final_byte() == b'q' &&
+    hook.intermediates() == [b'+'] &&
+    hook.params() == [] else {
     fail("unexpected DCS hook payload")
   }
   guard !parser.is_ground() else { fail("expected DCS passthrough state") }
@@ -499,7 +498,7 @@ test "parser/dcs params and overflow regression" {
     expect_no_actions(param_parser.next(byte))
   }
   let hook_actions = param_parser.next(b'p')
-  guard hook_actions.entry() is Some(DcsHook(hook)) && hook.params == [1000] else {
+  guard hook_actions.entry() is Some(DcsHook(hook)) && hook.params() == [1000] else {
     fail("expected DCS params to finalize on hook")
   }
 
@@ -533,63 +532,4 @@ test "parser/apc start put and end ordering" {
     fail("expected APC end on exit")
   }
   guard parser.is_ground() else { fail("expected ground after APC end") }
-}
-
-///|
-test "parser/stream adapter limits controls and escape clearing" {
-  for count in [23, 24, 25] {
-    let parser = @vt.Parser::new()
-    for byte in b"\x1b[" {
-      expect_no_actions(parser.next_stream(byte))
-    }
-    for index in 0..<count {
-      if index > 0 {
-        expect_no_actions(parser.next_stream(b';'))
-      }
-      expect_no_actions(parser.next_stream(b'1'))
-    }
-    let actions = parser.next_stream(b'm')
-    if count <= 24 {
-      guard actions.transition() is Some(CsiDispatch(csi)) else {
-        fail("expected dispatch at parameter capacity")
-      }
-      assert_eq(csi.params.length(), count)
-    } else {
-      expect_no_actions(actions)
-    }
-  }
-  for control in 0..<32 {
-    if control == 0x1B {
-      continue
-    }
-    let parser = @vt.Parser::new()
-    for byte in b"\x1b[1" {
-      expect_no_actions(parser.next_stream(byte))
-    }
-    let actions = parser.next_stream(control.to_byte())
-    if control <= 0x0F {
-      guard actions.transition() is Some(Execute(c)) else {
-        fail("expected executed low C0")
-      }
-      assert_eq(c.to_int(), control)
-    } else {
-      expect_no_actions(actions)
-    }
-    assert_eq(parser.is_ground(), control == 0x18 || control == 0x1A)
-  }
-  let parser = @vt.Parser::new()
-  for byte in b"\x1b[?12:34$\x1b" {
-    ignore(parser.next_stream(byte))
-  }
-  expect_no_actions(parser.next_stream(b'['))
-  for byte in b"65536" {
-    expect_no_actions(parser.next_stream(byte))
-  }
-  let result = parser.next_stream(b'm')
-  guard result.transition() is Some(CsiDispatch(csi)) else {
-    fail("expected saturated CSI")
-  }
-  assert_eq(csi.intermediates.to_owned(), [])
-  assert_eq(csi.params_sep.count(), 0)
-  assert_eq(csi.params.to_owned(), [65535])
 }

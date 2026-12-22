@@ -7,45 +7,16 @@ import {
 }
 
 // Values
-pub fn c0_from_byte(Byte) -> C0?
-
-pub fn cursor_style_from_int(Int32) -> CursorStyle?
-
-pub fn decode_utf8_until_control_seq(BytesView, FixedArray[UInt32]) -> DecodeResult
-
-pub fn device_status_request_from_int(UInt16, Bool) -> DeviceStatusRequest?
-
-pub fn device_status_tag(UInt16, Bool) -> DeviceStatusTag
-
-pub fn device_status_tag_from_raw(UInt16) -> DeviceStatusTag
-
-pub fn encode(Style, Size) -> Bytes
-
-pub fn mode_from_int(UInt16, Bool) -> Mode?
-
-pub fn mode_tag(UInt16, Bool) -> ModeTag
-
-pub fn mode_tag_from_raw(UInt16) -> ModeTag
-
-pub fn modify_key_format_from_int(Int32) -> ModifyKeyFormat?
-
-pub fn rendition_aspect_from_int(UInt16) -> RenditionAspect?
-
-pub fn status_display_from_int(Int32) -> StatusDisplay?
-
-pub fn status_line_type_from_int(UInt16) -> StatusLineType?
-
-pub fn table(Charset) -> ReadOnlyArray[UInt16]
-
-pub fn terminator_init(Byte?) -> Terminator
 
 // Errors
 #derive(Eq, @debug.Debug)
 pub suberror SemanticPromptDecodeError {
   DecodeError
 }
+pub impl Show for SemanticPromptDecodeError
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum Action {
   Print(UInt32)
   Execute(Byte)
@@ -88,6 +59,7 @@ pub(all) enum C0 {
   Si
 }
 pub fn C0::code(Self) -> Byte
+pub fn C0::from_byte(Byte) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Charset {
@@ -96,21 +68,15 @@ pub(all) enum Charset {
   British
   DecSpecial
 }
+pub fn Charset::table(Self) -> ReadOnlyArray[UInt16]?
 
 #derive(Eq, @debug.Debug)
-pub struct ClipboardContents {
-  kind : Byte
-  data : String
-}
+type ClipboardContents
 pub fn ClipboardContents::data(Self) -> String
 pub fn ClipboardContents::kind(Self) -> Byte
 
 #derive(Eq, @debug.Debug)
-pub struct ColorCommand {
-  requests : Array[ColorRequest]
-  op : ColorOperation
-  terminator : Terminator
-}
+type ColorCommand
 pub fn ColorCommand::new(ColorOperation, Array[ColorRequest], Terminator) -> Self
 pub fn ColorCommand::op(Self) -> ColorOperation
 pub fn ColorCommand::requests(Self) -> Array[ColorRequest]
@@ -165,10 +131,7 @@ pub(all) enum ColorTarget {
 }
 
 #derive(Eq, @debug.Debug)
-pub struct ColoredTarget {
-  target : ColorTarget
-  color : @color.RGB
-}
+type ColoredTarget
 pub fn ColoredTarget::color(Self) -> @color.RGB
 pub fn ColoredTarget::new(ColorTarget, @color.RGB) -> Self
 pub fn ColoredTarget::target(Self) -> ColorTarget
@@ -203,20 +166,17 @@ pub(all) enum Command {
 }
 
 #derive(Eq, @debug.Debug)
-pub struct ConEmuProgressReport {
-  state : ConEmuProgressState
-  progress : Byte?
-}
+type ConEmuProgressReport
 pub fn ConEmuProgressReport::progress(Self) -> Byte?
 pub fn ConEmuProgressReport::state(Self) -> ConEmuProgressState
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConEmuProgressState {
-  ConEmuProgressRemove
-  ConEmuProgressSet
-  ConEmuProgressError
-  ConEmuProgressIndeterminate
-  ConEmuProgressPause
+  Remove
+  Set
+  Error
+  Indeterminate
+  Pause
 }
 
 #derive(Eq, @debug.Debug)
@@ -224,9 +184,9 @@ type ConEmuSleep
 pub fn ConEmuSleep::duration_ms(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
-pub enum ConEmuTabTitleChange {
-  ConEmuTabTitleReset
-  ConEmuTabTitleValue(String)
+pub(all) enum ConEmuTabTitleChange {
+  Reset
+  Value(String)
 }
 
 #derive(Eq, @debug.Debug)
@@ -235,10 +195,10 @@ pub fn ConEmuXtermEmulation::keyboard(Self) -> Bool?
 pub fn ConEmuXtermEmulation::output(Self) -> Bool?
 
 #derive(Eq, @debug.Debug)
-pub(all) struct ConfigureCharsetAction {
-  slot : Slots
-  charset : Charset
-}
+type ConfigureCharsetAction
+pub fn ConfigureCharsetAction::charset(Self) -> Charset
+pub fn ConfigureCharsetAction::new(slot~ : Slots, charset~ : Charset) -> Self
+pub fn ConfigureCharsetAction::slot(Self) -> Slots
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConformanceLevel {
@@ -260,16 +220,16 @@ pub fn ConformanceLevel::code(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ContextSignalAction {
-  ContextSignalStart
-  ContextSignalEnd
+  Start
+  End
 }
 
 #derive(Eq, @debug.Debug)
-pub enum ContextSignalExitStatus {
-  ContextSignalExitSuccess
-  ContextSignalExitFailure
-  ContextSignalExitCrash
-  ContextSignalExitInterrupt
+pub(all) enum ContextSignalExitStatus {
+  Success
+  Failure
+  Crash
+  Interrupt
 }
 
 #derive(Eq, @debug.Debug)
@@ -298,35 +258,37 @@ pub fn ContextSignalOsc::vm(Self) -> String?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ContextSignalType {
-  ContextSignalBoot
-  ContextSignalContainer
-  ContextSignalVm
-  ContextSignalElevate
-  ContextSignalChpriv
-  ContextSignalSubcontext
-  ContextSignalRemote
-  ContextSignalShell
-  ContextSignalCommand
-  ContextSignalApp
-  ContextSignalService
-  ContextSignalSession
-}
-
-pub(all) struct Csi {
-  intermediates : ArrayView[Byte]
-  params : ArrayView[UInt16]
-  params_sep : SepList
-  final_byte : Byte
+  Boot
+  Container
+  Vm
+  Elevate
+  Chpriv
+  Subcontext
+  Remote
+  Shell
+  Command
+  App
+  Service
+  Session
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct CursorMovement(UInt16)
+type Csi
+pub fn Csi::final_byte(Self) -> Byte
+pub fn Csi::intermediates(Self) -> ArrayView[Byte]
+pub fn Csi::params(Self) -> ArrayView[UInt16]
+pub fn Csi::params_sep(Self) -> SepList
 
 #derive(Eq, @debug.Debug)
-pub(all) struct CursorPosition {
-  row : UInt16
-  col : UInt16
-}
+type CursorMovement
+pub fn CursorMovement::new(UInt16) -> Self
+pub fn CursorMovement::value(Self) -> UInt16
+
+#derive(Eq, @debug.Debug)
+type CursorPosition
+pub fn CursorPosition::col(Self) -> UInt16
+pub fn CursorPosition::new(row~ : UInt16, col~ : UInt16) -> Self
+pub fn CursorPosition::row(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
 pub(all) enum CursorStyle {
@@ -338,13 +300,14 @@ pub(all) enum CursorStyle {
   BlinkingBar
   SteadyBar
 }
+pub fn CursorStyle::from_int(Int32) -> Self?
 pub fn CursorStyle::ordinal(Self) -> Int32
 
-pub(all) struct Dcs {
-  intermediates : ArrayView[Byte]
-  params : ArrayView[UInt16]
-  final_byte : Byte
-}
+#derive(Eq, @debug.Debug)
+type Dcs
+pub fn Dcs::final_byte(Self) -> Byte
+pub fn Dcs::intermediates(Self) -> ArrayView[Byte]
+pub fn Dcs::params(Self) -> ArrayView[UInt16]
 
 #derive(Eq, @debug.Debug)
 type DcsHookPayload
@@ -353,16 +316,7 @@ pub fn DcsHookPayload::intermediates(Self) -> Bytes
 pub fn DcsHookPayload::params(Self) -> ReadOnlyArray[UInt16]
 
 #derive(Eq, @debug.Debug)
-pub struct DecodeResult {
-  consumed : Int32
-  decoded : Int32
-}
-
-#derive(Eq, @debug.Debug)
-pub struct DesktopNotification {
-  title : String
-  body : String
-}
+type DesktopNotification
 pub fn DesktopNotification::body(Self) -> String
 pub fn DesktopNotification::title(Self) -> String
 
@@ -388,10 +342,13 @@ pub(all) enum DeviceStatusRequest {
   CursorPosition
   ColorScheme
 }
+pub fn DeviceStatusRequest::from_int(UInt16, question? : Bool) -> Self?
 pub fn DeviceStatusRequest::tag(Self) -> DeviceStatusTag
 
 #derive(Eq, @debug.Debug)
 type DeviceStatusTag
+pub fn DeviceStatusTag::from_raw(UInt16) -> Self
+pub fn DeviceStatusTag::new(UInt16, question? : Bool) -> Self
 pub fn DeviceStatusTag::question(Self) -> Bool
 pub fn DeviceStatusTag::raw(Self) -> UInt16
 pub fn DeviceStatusTag::value(Self) -> UInt16
@@ -412,37 +369,34 @@ pub(all) enum DeviceType {
 }
 pub fn DeviceType::code(Self) -> UInt16
 
-pub(all) struct Esc {
-  intermediates : ArrayView[Byte]
-  final_byte : Byte
-}
+#derive(Eq, @debug.Debug)
+type Esc
+pub fn Esc::final_byte(Self) -> Byte
+pub fn Esc::intermediates(Self) -> ArrayView[Byte]
 
 #derive(Eq, @debug.Debug)
-pub struct HyperlinkStart {
-  uri : String
-  id : String?
-}
+type HyperlinkStart
 pub fn HyperlinkStart::id(Self) -> String?
 pub fn HyperlinkStart::uri(Self) -> String
 
 #derive(Eq, @debug.Debug)
-pub(all) struct InvokeCharsetAction {
-  bank : ActiveSlot
-  charset : Slots
-  locking : Bool
-}
+type InvokeCharsetAction
+pub fn InvokeCharsetAction::bank(Self) -> ActiveSlot
+pub fn InvokeCharsetAction::charset(Self) -> Slots
+pub fn InvokeCharsetAction::locking(Self) -> Bool
+pub fn InvokeCharsetAction::new(bank~ : ActiveSlot, charset~ : Slots, locking~ : Bool) -> Self
 
 #derive(Eq, @debug.Debug)
-pub enum KittyClipboardLocation {
-  KittyClipboardPrimary
+pub(all) enum KittyClipboardLocation {
+  Primary
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyClipboardOperation {
-  KittyClipboardRead
-  KittyClipboardWalias
-  KittyClipboardWdata
-  KittyClipboardWrite
+  Read
+  Walias
+  Wdata
+  Write
 }
 
 #derive(Eq, @debug.Debug)
@@ -461,66 +415,63 @@ pub fn KittyClipboardOsc::terminator(Self) -> Terminator
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyClipboardStatus {
-  KittyClipboardData
-  KittyClipboardDone
-  KittyClipboardEbusy
-  KittyClipboardEinval
-  KittyClipboardEio
-  KittyClipboardEnosys
-  KittyClipboardEperm
-  KittyClipboardOk
+  Data
+  Done
+  Ebusy
+  Einval
+  Eio
+  Enosys
+  Eperm
+  Ok
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyColorKind {
-  KittyPalette(Byte)
-  KittySpecial(KittyColorSpecial)
+  Palette(Byte)
+  Special(KittyColorSpecial)
 }
 
 #derive(Eq, @debug.Debug)
-pub struct KittyColorOsc {
-  requests : Array[KittyColorRequest]
-  terminator : Terminator
-}
+type KittyColorOsc
 pub fn KittyColorOsc::requests(Self) -> Array[KittyColorRequest]
 pub fn KittyColorOsc::terminator(Self) -> Terminator
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyColorRequest {
-  KittyQuery(KittyColorKind)
-  KittySet(KittyColorSet)
-  KittyReset(KittyColorKind)
+  Query(KittyColorKind)
+  Set(KittyColorSet)
+  Reset(KittyColorKind)
 }
 
 #derive(Eq, @debug.Debug)
-pub struct KittyColorSet {
-  key : KittyColorKind
-  color : @color.RGB
-}
+type KittyColorSet
 pub fn KittyColorSet::color(Self) -> @color.RGB
 pub fn KittyColorSet::key(Self) -> KittyColorKind
 pub fn KittyColorSet::new(KittyColorKind, @color.RGB) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyColorSpecial {
-  KittyForeground
-  KittyBackground
-  KittySelectionForeground
-  KittySelectionBackground
-  KittyCursor
-  KittyCursorText
-  KittyVisualBell
-  KittySecondTransparentBackground
+  Foreground
+  Background
+  SelectionForeground
+  SelectionBackground
+  Cursor
+  CursorText
+  VisualBell
+  SecondTransparentBackground
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct KittyKeyboardFlags(Byte)
+type KittyKeyboardFlags
+pub fn KittyKeyboardFlags::bits(Self) -> Byte
+pub fn KittyKeyboardFlags::from_byte(Byte) -> Self
+pub fn KittyKeyboardFlags::none() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyTextSizingHorizontalAlign {
-  KittyTextSizingHLeft
-  KittyTextSizingHRight
-  KittyTextSizingHCenter
+  Left
+  Right
+  Center
 }
 
 #derive(Eq, @debug.Debug)
@@ -536,16 +487,16 @@ pub fn KittyTextSizingOsc::width(Self) -> Byte
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyTextSizingVerticalAlign {
-  KittyTextSizingVTop
-  KittyTextSizingVBottom
-  KittyTextSizingVCenter
+  Top
+  Bottom
+  Center
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct Margin {
-  top_left : UInt16
-  bottom_right : UInt16
-}
+type Margin
+pub fn Margin::bottom_right(Self) -> UInt16
+pub fn Margin::new(top_left~ : UInt16, bottom_right~ : UInt16) -> Self
+pub fn Margin::top_left(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Mode {
@@ -591,6 +542,7 @@ pub(all) enum Mode {
   ReportColorScheme
   InBandSizeReports
 }
+pub fn Mode::from_int(UInt16, ansi? : Bool) -> Self?
 pub fn Mode::tag(Self) -> ModeTag
 
 #derive(Eq, @debug.Debug)
@@ -612,6 +564,8 @@ pub fn ModeState::set(Self, Mode, Bool) -> Self
 #derive(Eq, @debug.Debug)
 type ModeTag
 pub fn ModeTag::ansi(Self) -> Bool
+pub fn ModeTag::from_raw(UInt16) -> Self
+pub fn ModeTag::new(UInt16, ansi? : Bool) -> Self
 pub fn ModeTag::raw(Self) -> UInt16
 pub fn ModeTag::value(Self) -> UInt16
 
@@ -624,6 +578,7 @@ pub(all) enum ModifyKeyFormat {
   OtherKeysNumericExcept
   OtherKeysNumeric
 }
+pub fn ModifyKeyFormat::from_int(Int32) -> Self?
 pub fn ModifyKeyFormat::ordinal(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
@@ -672,12 +627,9 @@ pub fn OscParser::next(Self, Byte) -> Unit
 pub fn OscParser::reset(Self) -> Unit
 
 type Parser
-pub fn Parser::enter_escape(Self) -> Unit
 pub fn Parser::is_ground(Self) -> Bool
 pub fn Parser::new() -> Self
 pub fn Parser::next(Self, Byte) -> ActionList
-pub fn Parser::next_stream(Self, Byte) -> ActionList
-pub fn Parser::reset_ground(Self) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimaryDeviceAttributeFeature {
@@ -723,6 +675,7 @@ pub(all) enum RenditionAspect {
   DefaultBg
 }
 pub fn RenditionAspect::code(Self) -> UInt16
+pub fn RenditionAspect::from_int(UInt16) -> Self?
 
 #derive(Eq, @debug.Debug)
 type Report
@@ -750,10 +703,7 @@ pub fn SecondaryDeviceAttributes::new(DeviceType, UInt16, UInt16) -> Self
 pub fn SecondaryDeviceAttributes::rom_cartridge(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
-pub struct SemanticPrompt {
-  action : SemanticPromptAction
-  options_unvalidated : Bytes
-}
+type SemanticPrompt
 pub fn SemanticPrompt::action(Self) -> SemanticPromptAction
 pub fn SemanticPrompt::aid(Self) -> String?
 pub fn SemanticPrompt::cl(Self) -> SemanticPromptClick?
@@ -803,10 +753,10 @@ pub(all) enum SemanticPromptRedraw {
   Last
 }
 
-#derive(@debug.Debug)
-pub struct SepList(UInt64)
+#derive(Eq, @debug.Debug)
+type SepList
 pub fn SepList::count(Self) -> Int32
-pub fn SepList::init_empty() -> Self
+pub fn SepList::empty() -> Self
 pub fn SepList::is_set(Self, Int32) -> Bool
 pub fn SepList::set(Self, Int32) -> Self
 
@@ -845,7 +795,7 @@ pub(all) enum SgrAttribute {
   Color256Fg(Byte)
 }
 
-#derive(@debug.Debug)
+#derive(Eq, @debug.Debug)
 type SgrParser
 pub fn SgrParser::from_params(ArrayView[UInt16], SepList) -> Self
 pub fn SgrParser::new() -> Self
@@ -865,18 +815,27 @@ pub(all) enum SgrUnderline {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SgrUnknown {
-  full : ReadOnlyArray[UInt16]
-  partial : ArrayView[UInt16]
-}
+type SgrUnknown
+pub fn SgrUnknown::full(Self) -> ReadOnlyArray[UInt16]
+pub fn SgrUnknown::new(full~ : ReadOnlyArray[UInt16], partial~ : ArrayView[UInt16]) -> Self
+pub fn SgrUnknown::partial(Self) -> ArrayView[UInt16]
 
 #derive(Eq, @debug.Debug)
 type Size
 pub fn Size::cell_height(Self) -> UInt32
 pub fn Size::cell_width(Self) -> UInt32
 pub fn Size::columns(Self) -> UInt16
-pub fn Size::new(UInt16, UInt16, UInt32, UInt32) -> Self
+pub fn Size::new(rows~ : UInt16, columns~ : UInt16, cell_width~ : UInt32, cell_height~ : UInt32) -> Self
 pub fn Size::rows(Self) -> UInt16
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SizeReportFormat {
+  Mode2048
+  Csi14t
+  Csi16t
+  Csi18t
+}
+pub fn SizeReportFormat::encode(Self, Size) -> Bytes
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SizeReportStyle {
@@ -899,6 +858,7 @@ pub(all) enum StatusDisplay {
   Main
   StatusLine
 }
+pub fn StatusDisplay::from_int(Int32) -> Self?
 pub fn StatusDisplay::ordinal(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
@@ -908,116 +868,109 @@ pub(all) enum StatusLineType {
   HostWritable
 }
 pub fn StatusLineType::code(Self) -> UInt16
+pub fn StatusLineType::from_int(UInt16) -> Self?
 
 type Stream[H]
 pub fn[H] Stream::handler(Self[H]) -> H
 pub fn[H] Stream::new(H) -> Self[H]
 pub fn[H : StreamHandler] Stream::next(Self[H], Byte) -> Unit
-pub fn[H : StreamHandler] Stream::next_slice(Self[H], Bytes) -> Unit
+pub fn[H : StreamHandler] Stream::next_slice(Self[H], BytesView) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub(all) enum StreamAction {
-  StreamPrint(UInt32)
-  StreamPrintRepeat(UInt16)
-  StreamBell
-  StreamBackspace
-  StreamHorizontalTab(UInt16)
-  StreamHorizontalTabBack(UInt16)
-  StreamLinefeed
-  StreamCarriageReturn
-  StreamIndex
-  StreamNextLine
-  StreamReverseIndex
-  StreamEnquiry
-  StreamInvokeCharset(InvokeCharsetAction)
-  StreamConfigureCharset(ConfigureCharsetAction)
-  StreamSaveCursor
-  StreamRestoreCursor
-  StreamDecaln
-  StreamFullReset
-  StreamSetMode(Mode)
-  StreamResetMode(Mode)
-  StreamRequestMode(Mode)
-  StreamRequestModeUnknown(ModeTag)
-  StreamCursorUp(CursorMovement)
-  StreamCursorDown(CursorMovement)
-  StreamCursorLeft(CursorMovement)
-  StreamCursorRight(CursorMovement)
-  StreamCursorCol(CursorMovement)
-  StreamCursorRow(CursorMovement)
-  StreamCursorColRelative(CursorMovement)
-  StreamCursorRowRelative(CursorMovement)
-  StreamCursorPos(CursorPosition)
-  StreamEraseDisplayBelow(Bool)
-  StreamEraseDisplayAbove(Bool)
-  StreamEraseDisplayComplete(Bool)
-  StreamEraseDisplayScrollback(Bool)
-  StreamEraseDisplayScrollComplete(Bool)
-  StreamEraseLineRight(Bool)
-  StreamEraseLineLeft(Bool)
-  StreamEraseLineComplete(Bool)
-  StreamEraseLineRightUnlessPendingWrap(Bool)
-  StreamDeleteChars(UInt16)
-  StreamEraseChars(UInt16)
-  StreamInsertLines(UInt16)
-  StreamSetAttribute(SgrAttribute)
-  StreamCursorStyle(CursorStyle)
-  StreamTabSet
-  StreamTabClearCurrent
-  StreamTabClearAll
-  StreamTabReset
-  StreamInsertBlanks(UInt16)
-  StreamDeleteLines(UInt16)
-  StreamScrollUp(UInt16)
-  StreamScrollDown(UInt16)
-  StreamSaveMode(Mode)
-  StreamRestoreMode(Mode)
-  StreamTopAndBottomMargin(Margin)
-  StreamLeftAndRightMargin(Margin)
-  StreamLeftAndRightMarginAmbiguous
-  StreamModifyKeyFormat(ModifyKeyFormat)
-  StreamMouseShiftCapture(Bool)
-  StreamProtectedModeOff
-  StreamProtectedModeIso
-  StreamProtectedModeDec
-  StreamSizeReport(SizeReportStyle)
-  StreamTitlePush(UInt16)
-  StreamTitlePop(UInt16)
-  StreamXtversion
-  StreamWindowTitle(String)
-  StreamClipboardContents(ClipboardContents)
-  StreamReportPwd(String)
-  StreamShowDesktopNotification(DesktopNotification)
-  StreamProgressReport(ConEmuProgressReport)
-  StreamStartHyperlink(HyperlinkStart)
-  StreamEndHyperlink
-  StreamMouseShape(MouseShape)
-  StreamKittyColorReport(KittyColorOsc)
-  StreamColorOperation(ColorCommand)
-  StreamSemanticPrompt(SemanticPrompt)
-  StreamDeviceAttributes(DeviceAttributeRequest)
-  StreamDeviceStatus(DeviceStatusRequest)
-  StreamActiveStatusDisplay(StatusDisplay)
-  StreamKittyKeyboardQuery
-  StreamKittyKeyboardPush(KittyKeyboardFlags)
-  StreamKittyKeyboardPop(UInt16)
-  StreamKittyKeyboardSet(KittyKeyboardFlags)
-  StreamKittyKeyboardSetOr(KittyKeyboardFlags)
-  StreamKittyKeyboardSetNot(KittyKeyboardFlags)
-  StreamDcsHook(DcsHookPayload)
-  StreamDcsPut(Byte)
-  StreamDcsUnhook
-  StreamApcStart
-  StreamApcPut(Byte)
-  StreamApcEnd
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Style {
-  Mode2048
-  Csi14t
-  Csi16t
-  Csi18t
+  Print(UInt32)
+  PrintRepeat(UInt16)
+  Bell
+  Backspace
+  HorizontalTab(UInt16)
+  HorizontalTabBack(UInt16)
+  Linefeed
+  CarriageReturn
+  Index
+  NextLine
+  ReverseIndex
+  Enquiry
+  InvokeCharset(InvokeCharsetAction)
+  ConfigureCharset(ConfigureCharsetAction)
+  SaveCursor
+  RestoreCursor
+  Decaln
+  FullReset
+  SetMode(Mode)
+  ResetMode(Mode)
+  RequestMode(Mode)
+  RequestModeUnknown(ModeTag)
+  CursorUp(CursorMovement)
+  CursorDown(CursorMovement)
+  CursorLeft(CursorMovement)
+  CursorRight(CursorMovement)
+  CursorCol(CursorMovement)
+  CursorRow(CursorMovement)
+  CursorColRelative(CursorMovement)
+  CursorRowRelative(CursorMovement)
+  CursorPos(CursorPosition)
+  EraseDisplayBelow(Bool)
+  EraseDisplayAbove(Bool)
+  EraseDisplayComplete(Bool)
+  EraseDisplayScrollback(Bool)
+  EraseDisplayScrollComplete(Bool)
+  EraseLineRight(Bool)
+  EraseLineLeft(Bool)
+  EraseLineComplete(Bool)
+  EraseLineRightUnlessPendingWrap(Bool)
+  DeleteChars(UInt16)
+  EraseChars(UInt16)
+  InsertLines(UInt16)
+  SetAttribute(SgrAttribute)
+  CursorStyle(CursorStyle)
+  TabSet
+  TabClearCurrent
+  TabClearAll
+  TabReset
+  InsertBlanks(UInt16)
+  DeleteLines(UInt16)
+  ScrollUp(UInt16)
+  ScrollDown(UInt16)
+  SaveMode(Mode)
+  RestoreMode(Mode)
+  TopAndBottomMargin(Margin)
+  LeftAndRightMargin(Margin)
+  LeftAndRightMarginAmbiguous
+  ModifyKeyFormat(ModifyKeyFormat)
+  MouseShiftCapture(Bool)
+  ProtectedModeOff
+  ProtectedModeIso
+  ProtectedModeDec
+  SizeReport(SizeReportStyle)
+  TitlePush(UInt16)
+  TitlePop(UInt16)
+  Xtversion
+  WindowTitle(String)
+  ClipboardContents(ClipboardContents)
+  ReportPwd(String)
+  ShowDesktopNotification(DesktopNotification)
+  ProgressReport(ConEmuProgressReport)
+  StartHyperlink(HyperlinkStart)
+  EndHyperlink
+  MouseShape(MouseShape)
+  KittyColorReport(KittyColorOsc)
+  ColorOperation(ColorCommand)
+  SemanticPrompt(SemanticPrompt)
+  DeviceAttributes(DeviceAttributeRequest)
+  DeviceStatus(DeviceStatusRequest)
+  ActiveStatusDisplay(StatusDisplay)
+  KittyKeyboardQuery
+  KittyKeyboardPush(KittyKeyboardFlags)
+  KittyKeyboardPop(UInt16)
+  KittyKeyboardSet(KittyKeyboardFlags)
+  KittyKeyboardSetOr(KittyKeyboardFlags)
+  KittyKeyboardSetNot(KittyKeyboardFlags)
+  DcsHook(DcsHookPayload)
+  DcsPut(Byte)
+  DcsUnhook
+  ApcStart
+  ApcPut(Byte)
+  ApcEnd
 }
 
 #derive(Eq, @debug.Debug)
@@ -1025,6 +978,7 @@ pub(all) enum Terminator {
   St
   Bel
 }
+pub fn Terminator::from_byte(Byte?) -> Self
 
 #derive(Eq, @debug.Debug)
 type TertiaryDeviceAttributes
@@ -1033,10 +987,10 @@ pub fn TertiaryDeviceAttributes::encode(Self) -> Bytes
 pub fn TertiaryDeviceAttributes::new(UInt32) -> Self
 pub fn TertiaryDeviceAttributes::unit_id(Self) -> UInt32
 
-pub struct Utf8Decoded {
-  value : UInt32?
-  consumed : Bool
-}
+#derive(Eq, @debug.Debug)
+type Utf8Decoded
+pub fn Utf8Decoded::consumed(Self) -> Bool
+pub fn Utf8Decoded::value(Self) -> UInt32?
 
 #derive(Eq, @debug.Debug)
 type Utf8Decoder

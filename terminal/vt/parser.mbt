@@ -20,8 +20,9 @@ const MaxParamValue : UInt16 = 65535
 /// during dispatch and copy (not store) anything that must outlive it.
 /// The record is passed by value, matching upstream `Action.CSI`; its views
 /// still borrow the same buffers, so copying the record does not snapshot them.
+#derive(Eq, Debug)
 #valtype
-pub(all) struct Csi {
+struct Csi {
   intermediates : ArrayView[Byte]
   params : ArrayView[UInt16]
   params_sep : SepList
@@ -29,10 +30,41 @@ pub(all) struct Csi {
 }
 
 ///|
+pub fn Csi::intermediates(self : Csi) -> ArrayView[Byte] {
+  self.intermediates
+}
+
+///|
+pub fn Csi::params(self : Csi) -> ArrayView[UInt16] {
+  self.params
+}
+
+///|
+pub fn Csi::params_sep(self : Csi) -> SepList {
+  self.params_sep
+}
+
+///|
+pub fn Csi::final_byte(self : Csi) -> Byte {
+  self.final_byte
+}
+
+///|
 /// Borrowed dispatch payload; see `Csi` for the aliasing/lifetime contract.
-pub(all) struct Esc {
+#derive(Eq, Debug)
+struct Esc {
   intermediates : ArrayView[Byte]
   final_byte : Byte
+}
+
+///|
+pub fn Esc::intermediates(self : Esc) -> ArrayView[Byte] {
+  self.intermediates
+}
+
+///|
+pub fn Esc::final_byte(self : Esc) -> Byte {
+  self.final_byte
 }
 
 ///|
@@ -40,13 +72,30 @@ pub(all) struct Esc {
 /// The stream layer copies these views into an owned `DcsHookPayload` because
 /// the DCS hook outlives the synchronous dispatch (mirrors upstream
 /// `dcs.zig`'s copy-into-Command).
-pub(all) struct Dcs {
+#derive(Eq, Debug)
+struct Dcs {
   intermediates : ArrayView[Byte]
   params : ArrayView[UInt16]
   final_byte : Byte
 }
 
 ///|
+pub fn Dcs::intermediates(self : Dcs) -> ArrayView[Byte] {
+  self.intermediates
+}
+
+///|
+pub fn Dcs::params(self : Dcs) -> ArrayView[UInt16] {
+  self.params
+}
+
+///|
+pub fn Dcs::final_byte(self : Dcs) -> Byte {
+  self.final_byte
+}
+
+///|
+#derive(Eq, Debug)
 pub(all) enum Action {
   Print(UInt32)
   Execute(Byte)
@@ -117,7 +166,7 @@ pub fn Parser::new() -> Parser {
     state: Ground,
     intermediates: [],
     params: [],
-    params_sep: SepList::init_empty(),
+    params_sep: SepList::empty(),
     param_acc: 0,
     param_acc_idx: 0,
     osc_parser: OscParser::new(),
@@ -133,18 +182,10 @@ pub fn Parser::is_ground(self : Parser) -> Bool {
 }
 
 ///|
-/// Force the parser into the escape state and clear its accumulators. Boundary
-/// helper for the stream layer's bare-ESC handling.
-pub fn Parser::enter_escape(self : Parser) -> Unit {
+/// Force the parser into the escape state and clear its accumulators.
+fn Parser::enter_escape(self : Parser) -> Unit {
   self.state = Escape
   self.clear()
-}
-
-///|
-/// Reset the parser to the ground state. Boundary helper for callers that need
-/// to rewind the parser without rebuilding it.
-pub fn Parser::reset_ground(self : Parser) -> Unit {
-  self.state = Ground
 }
 
 ///|
@@ -152,7 +193,7 @@ pub fn Parser::reset_ground(self : Parser) -> Unit {
 /// This preserves typed stream events, not every generic raw parser action:
 /// CsiParam ignores unhandled C0 controls and cancels CAN/SUB without Execute.
 /// Dispatch borrowed payloads synchronously before the next parser operation.
-pub fn Parser::next_stream(self : Parser, c : Byte) -> ActionList {
+fn Parser::next_stream(self : Parser, c : Byte) -> ActionList {
   if self.state is Escape {
     if c == b'[' {
       // Entering Escape already cleared all accumulators.
@@ -450,7 +491,7 @@ fn Parser::clear(self : Parser) -> Unit {
   if !self.params.is_empty() {
     self.params.clear()
   }
-  self.params_sep = SepList::init_empty()
+  self.params_sep = SepList::empty()
   self.param_acc = 0
   self.param_acc_idx = 0
 }

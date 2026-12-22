@@ -1,26 +1,26 @@
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyColorSpecial {
-  KittyForeground
-  KittyBackground
-  KittySelectionForeground
-  KittySelectionBackground
-  KittyCursor
-  KittyCursorText
-  KittyVisualBell
-  KittySecondTransparentBackground
+  Foreground
+  Background
+  SelectionForeground
+  SelectionBackground
+  Cursor
+  CursorText
+  VisualBell
+  SecondTransparentBackground
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyColorKind {
-  KittyPalette(Byte)
-  KittySpecial(KittyColorSpecial)
+  Palette(Byte)
+  Special(KittyColorSpecial)
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct KittyColorSet {
+struct KittyColorSet {
   key : KittyColorKind
   color : @color.RGB
 }
@@ -46,14 +46,14 @@ pub fn KittyColorSet::color(self : KittyColorSet) -> @color.RGB {
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyColorRequest {
-  KittyQuery(KittyColorKind)
-  KittySet(KittyColorSet)
-  KittyReset(KittyColorKind)
+  Query(KittyColorKind)
+  Set(KittyColorSet)
+  Reset(KittyColorKind)
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct KittyColorOsc {
+struct KittyColorOsc {
   requests : Array[KittyColorRequest]
   terminator : Terminator
 }
@@ -100,7 +100,10 @@ fn parse_kitty_color_command(
   }
 
   Some(
-    KittyColorProtocol({ requests, terminator: terminator_init(terminator_ch), }),
+    KittyColorProtocol({
+      requests,
+      terminator: Terminator::from_byte(terminator_ch),
+    }),
   )
 }
 
@@ -133,12 +136,12 @@ fn kitty_color_append_request(
     buffer, value_start, end_,
   )
   if trimmed_start == trimmed_end {
-    requests.push(KittyReset(kind))
+    requests.push(Reset(kind))
     return
   }
 
   if trimmed_end - trimmed_start == 1 && buffer[trimmed_start] == b'?' {
-    requests.push(KittyQuery(kind))
+    requests.push(Query(kind))
     return
   }
 
@@ -147,7 +150,7 @@ fn kitty_color_append_request(
   } noraise {
     color => color
   }
-  requests.push(KittySet(KittyColorSet::new(kind, color)))
+  requests.push(Set(KittyColorSet::new(kind, color)))
 }
 
 ///|
@@ -157,36 +160,36 @@ fn kitty_color_kind_from_bytes(
   end_ : Int32,
 ) -> KittyColorKind? {
   if @ascii.slice_equals_ascii(buffer, start, end_, "foreground") {
-    return Some(KittySpecial(KittyForeground))
+    return Some(Special(Foreground))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "background") {
-    return Some(KittySpecial(KittyBackground))
+    return Some(Special(Background))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "selection_foreground") {
-    return Some(KittySpecial(KittySelectionForeground))
+    return Some(Special(SelectionForeground))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "selection_background") {
-    return Some(KittySpecial(KittySelectionBackground))
+    return Some(Special(SelectionBackground))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "cursor") {
-    return Some(KittySpecial(KittyCursor))
+    return Some(Special(Cursor))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "cursor_text") {
-    return Some(KittySpecial(KittyCursorText))
+    return Some(Special(CursorText))
   }
   if @ascii.slice_equals_ascii(buffer, start, end_, "visual_bell") {
-    return Some(KittySpecial(KittyVisualBell))
+    return Some(Special(VisualBell))
   }
   if @ascii.slice_equals_ascii(
       buffer, start, end_, "second_transparent_background",
     ) {
-    return Some(KittySpecial(KittySecondTransparentBackground))
+    return Some(Special(SecondTransparentBackground))
   }
 
   match @ascii.parse_u32_ascii(buffer, start, end_) {
     Some(value) =>
       if value <= 255U {
-        Some(KittyPalette(value.to_byte()))
+        Some(Palette(value.to_byte()))
       } else {
         None
       }

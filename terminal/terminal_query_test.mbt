@@ -63,7 +63,7 @@ test "stream terminal query/exposes visibility mouse and kitty keyboard state" {
 
   guard terminal.cursor_visible() &&
     !terminal.mouse_tracking() &&
-    terminal.kitty_keyboard_flags().0 == 0 else {
+    terminal.kitty_keyboard_flags().bits() == 0 else {
     fail("expected default visibility and input query state")
   }
 
@@ -82,7 +82,7 @@ test "stream terminal query/exposes visibility mouse and kitty keyboard state" {
   }
 
   stream.next_slice(b"\x1B[>3u")
-  guard terminal.kitty_keyboard_flags().0 == 3 else {
+  guard terminal.kitty_keyboard_flags().bits() == 3 else {
     fail("expected kitty keyboard flag query")
   }
 }

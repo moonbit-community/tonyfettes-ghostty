@@ -72,66 +72,66 @@ pub fn ModeTag::ansi(self : ModeTag) -> Bool {
 }
 
 ///|
-pub fn mode_tag(value : UInt16, ansi : Bool) -> ModeTag {
+pub fn ModeTag::new(value : UInt16, ansi~ : Bool = false) -> ModeTag {
   {
     raw: (value & ModeTagValueMask) | (if ansi { ModeTagAnsiMask } else { 0 }),
   }
 }
 
 ///|
-pub fn mode_tag_from_raw(raw : UInt16) -> ModeTag {
+pub fn ModeTag::from_raw(raw : UInt16) -> ModeTag {
   { raw, }
 }
 
 ///|
 pub fn Mode::tag(self : Mode) -> ModeTag {
   match self {
-    DisableKeyboard => mode_tag(2, true)
-    Insert => mode_tag(4, true)
-    SendReceiveMode => mode_tag(12, true)
-    Linefeed => mode_tag(20, true)
-    CursorKeys => mode_tag(1, false)
-    Mode132Column => mode_tag(3, false)
-    SlowScroll => mode_tag(4, false)
-    ReverseColors => mode_tag(5, false)
-    Origin => mode_tag(6, false)
-    Wraparound => mode_tag(7, false)
-    Autorepeat => mode_tag(8, false)
-    MouseEventX10 => mode_tag(9, false)
-    CursorBlinking => mode_tag(12, false)
-    CursorVisible => mode_tag(25, false)
-    EnableMode3 => mode_tag(40, false)
-    ReverseWrap => mode_tag(45, false)
-    AltScreenLegacy => mode_tag(47, false)
-    KeypadKeys => mode_tag(66, false)
-    BackarrowKeyMode => mode_tag(67, false)
-    EnableLeftAndRightMargin => mode_tag(69, false)
-    MouseEventNormal => mode_tag(1000, false)
-    MouseEventButton => mode_tag(1002, false)
-    MouseEventAny => mode_tag(1003, false)
-    FocusEvent => mode_tag(1004, false)
-    MouseFormatUtf8 => mode_tag(1005, false)
-    MouseFormatSgr => mode_tag(1006, false)
-    MouseAlternateScroll => mode_tag(1007, false)
-    MouseFormatUrxvt => mode_tag(1015, false)
-    MouseFormatSgrPixels => mode_tag(1016, false)
-    IgnoreKeypadWithNumlock => mode_tag(1035, false)
-    AltEscPrefix => mode_tag(1036, false)
-    AltSendsEscape => mode_tag(1039, false)
-    ReverseWrapExtended => mode_tag(1045, false)
-    AltScreen => mode_tag(1047, false)
-    SaveCursor => mode_tag(1048, false)
-    AltScreenSaveCursorClearEnter => mode_tag(1049, false)
-    BracketedPaste => mode_tag(2004, false)
-    SynchronizedOutput => mode_tag(2026, false)
-    GraphemeCluster => mode_tag(2027, false)
-    ReportColorScheme => mode_tag(2031, false)
-    InBandSizeReports => mode_tag(2048, false)
+    DisableKeyboard => ModeTag::new(2, ansi=true)
+    Insert => ModeTag::new(4, ansi=true)
+    SendReceiveMode => ModeTag::new(12, ansi=true)
+    Linefeed => ModeTag::new(20, ansi=true)
+    CursorKeys => ModeTag::new(1)
+    Mode132Column => ModeTag::new(3)
+    SlowScroll => ModeTag::new(4)
+    ReverseColors => ModeTag::new(5)
+    Origin => ModeTag::new(6)
+    Wraparound => ModeTag::new(7)
+    Autorepeat => ModeTag::new(8)
+    MouseEventX10 => ModeTag::new(9)
+    CursorBlinking => ModeTag::new(12)
+    CursorVisible => ModeTag::new(25)
+    EnableMode3 => ModeTag::new(40)
+    ReverseWrap => ModeTag::new(45)
+    AltScreenLegacy => ModeTag::new(47)
+    KeypadKeys => ModeTag::new(66)
+    BackarrowKeyMode => ModeTag::new(67)
+    EnableLeftAndRightMargin => ModeTag::new(69)
+    MouseEventNormal => ModeTag::new(1000)
+    MouseEventButton => ModeTag::new(1002)
+    MouseEventAny => ModeTag::new(1003)
+    FocusEvent => ModeTag::new(1004)
+    MouseFormatUtf8 => ModeTag::new(1005)
+    MouseFormatSgr => ModeTag::new(1006)
+    MouseAlternateScroll => ModeTag::new(1007)
+    MouseFormatUrxvt => ModeTag::new(1015)
+    MouseFormatSgrPixels => ModeTag::new(1016)
+    IgnoreKeypadWithNumlock => ModeTag::new(1035)
+    AltEscPrefix => ModeTag::new(1036)
+    AltSendsEscape => ModeTag::new(1039)
+    ReverseWrapExtended => ModeTag::new(1045)
+    AltScreen => ModeTag::new(1047)
+    SaveCursor => ModeTag::new(1048)
+    AltScreenSaveCursorClearEnter => ModeTag::new(1049)
+    BracketedPaste => ModeTag::new(2004)
+    SynchronizedOutput => ModeTag::new(2026)
+    GraphemeCluster => ModeTag::new(2027)
+    ReportColorScheme => ModeTag::new(2031)
+    InBandSizeReports => ModeTag::new(2048)
   }
 }
 
 ///|
-pub fn mode_from_int(value : UInt16, ansi : Bool) -> Mode? {
+pub fn Mode::from_int(value : UInt16, ansi~ : Bool = false) -> Mode? {
   if ansi {
     match value {
       2 => Some(DisableKeyboard)
@@ -372,7 +372,7 @@ pub fn Report::encode(self : Report) -> Bytes {
 
 ///|
 pub fn ModeState::get_report(self : ModeState, tag : ModeTag) -> Report {
-  match mode_from_int(tag.value(), tag.ansi()) {
+  match Mode::from_int(tag.value(), ansi=tag.ansi()) {
     Some(mode) => { tag, state: if self.get(mode) { Set } else { Reset }, }
     None => { tag, state: NotRecognized, }
   }

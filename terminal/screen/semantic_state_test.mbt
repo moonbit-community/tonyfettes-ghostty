@@ -13,7 +13,7 @@ impl @vt.StreamHandler for ScreenSemanticPromptRecorder with fn print(
   self,
   codepoint,
 ) {
-  self.actions.push(StreamPrint(codepoint))
+  self.actions.push(Print(codepoint))
 }
 
 ///|
@@ -26,7 +26,7 @@ fn expect_screen_semantic_prompt(bytes : Bytes) -> @vt.SemanticPrompt raise {
   guard actions.length() == 1 else {
     fail("expected exactly one semantic prompt action")
   }
-  guard actions.get(0) is Some(StreamSemanticPrompt(prompt)) else {
+  guard actions.get(0) is Some(SemanticPrompt(prompt)) else {
     fail("expected semantic prompt action")
   }
   prompt

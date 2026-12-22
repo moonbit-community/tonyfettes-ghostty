@@ -543,10 +543,10 @@ pub fn Terminal::take_effects(self : Terminal) -> Array[Effect] {
 ///|
 pub fn Terminal::size(self : Terminal) -> @vt.Size {
   @vt.Size::new(
-    self.screen.grid.rows,
-    self.screen.grid.cols,
-    self.cell_width_px,
-    self.cell_height_px,
+    rows=self.screen.grid.rows,
+    columns=self.screen.grid.cols,
+    cell_width=self.cell_width_px,
+    cell_height=self.cell_height_px,
   )
 }
 
@@ -609,9 +609,13 @@ pub fn Terminal::resize(
   self.modes = self.modes.set(SynchronizedOutput, false)
   if self.modes.get(InBandSizeReports) {
     self.write_pty(
-      @vt.encode(
-        Mode2048,
-        @vt.Size::new(rows, columns, cell_width_px, cell_height_px),
+      @vt.SizeReportFormat::Mode2048.encode(
+        @vt.Size::new(
+          rows~,
+          columns~,
+          cell_width=cell_width_px,
+          cell_height=cell_height_px,
+        ),
       ),
     )
   }

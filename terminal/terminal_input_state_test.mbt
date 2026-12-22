@@ -40,18 +40,18 @@ test "terminal input flags/mouse shift capture and modify other keys" {
 ///|
 test "kitty keyboard state/current set and bit operations" {
   let state = @terminal.KittyKeyboardState::new()
-  guard state.current() == KittyKeyboardFlags(0) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0) else {
     fail("expected kitty keyboard defaults")
   }
 
-  state.set(KittyKeyboardFlags(0x01))
-  state.set_or(KittyKeyboardFlags(0x02))
-  guard state.current() == KittyKeyboardFlags(0x03) else {
+  state.set(@vt.KittyKeyboardFlags::from_byte(0x01))
+  state.set_or(@vt.KittyKeyboardFlags::from_byte(0x02))
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x03) else {
     fail("expected kitty keyboard set-or semantics")
   }
 
-  state.set_not(KittyKeyboardFlags(0x01))
-  guard state.current() == KittyKeyboardFlags(0x02) else {
+  state.set_not(@vt.KittyKeyboardFlags::from_byte(0x01))
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x02) else {
     fail("expected kitty keyboard set-not semantics")
   }
 }
@@ -59,19 +59,19 @@ test "kitty keyboard state/current set and bit operations" {
 ///|
 test "kitty keyboard state/push and pop follow stack order" {
   let state = @terminal.KittyKeyboardState::new()
-  state.push(KittyKeyboardFlags(0x01))
-  state.push(KittyKeyboardFlags(0x02))
-  guard state.current() == KittyKeyboardFlags(0x02) else {
+  state.push(@vt.KittyKeyboardFlags::from_byte(0x01))
+  state.push(@vt.KittyKeyboardFlags::from_byte(0x02))
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x02) else {
     fail("expected last pushed kitty keyboard flags")
   }
 
   state.pop(1)
-  guard state.current() == KittyKeyboardFlags(0x01) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x01) else {
     fail("expected kitty keyboard pop to reveal prior flags")
   }
 
   state.pop(1)
-  guard state.current() == KittyKeyboardFlags(0x00) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x00) else {
     fail("expected kitty keyboard pop to restore disabled flags")
   }
 }
@@ -80,19 +80,19 @@ test "kitty keyboard state/push and pop follow stack order" {
 test "kitty keyboard state/push wraps and large pop resets" {
   let state = @terminal.KittyKeyboardState::new()
   for i in 1..<9 {
-    state.push(KittyKeyboardFlags(i.to_byte()))
+    state.push(@vt.KittyKeyboardFlags::from_byte(i.to_byte()))
   }
-  guard state.current() == KittyKeyboardFlags(0x08) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x08) else {
     fail("expected kitty keyboard ring wrap to preserve latest flags")
   }
 
   state.pop(1)
-  guard state.current() == KittyKeyboardFlags(0x07) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x07) else {
     fail("expected kitty keyboard wraparound pop to reveal prior slot")
   }
 
   state.pop(8)
-  guard state.current() == KittyKeyboardFlags(0x00) else {
+  guard state.current() == @vt.KittyKeyboardFlags::from_byte(0x00) else {
     fail("expected large kitty keyboard pop to reset the stack")
   }
 }

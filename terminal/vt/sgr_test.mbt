@@ -40,8 +40,8 @@ test "sgr parser/unknown payload stays visible through public attribute surface"
   }
 
   guard parser.next() is Some(Unknown(unknown)) &&
-    unknown.full == [0, 4, 1] &&
-    unknown.partial == [0, 4] else {
+    unknown.full() == [0, 4, 1] &&
+    unknown.partial() == [0, 4] else {
     fail("expected unknown sgr payload to stay observable")
   }
   guard parser.next() == Some(Bold) else {
@@ -72,7 +72,7 @@ test "sgr parser/rejects oversized parameter payloads" {
 
 ///|
 fn sgr_test_parse(params : Array[UInt16]) -> @vt.SgrAttribute {
-  let parser = @vt.SgrParser::from_params(params, @vt.SepList::init_empty())
+  let parser = @vt.SgrParser::from_params(params, @vt.SepList::empty())
   parser.next().unwrap()
 }
 
@@ -81,7 +81,7 @@ fn sgr_parser_with_colons(
   params : Array[UInt16],
   colon_indices : Array[Int32],
 ) -> @vt.SgrParser {
-  let mut params_sep = @vt.SepList::init_empty()
+  let mut params_sep = @vt.SepList::empty()
   for index in colon_indices {
     params_sep = params_sep.set(index)
   }
@@ -132,7 +132,7 @@ test "sgr/parser basic direct colors and empty input" {
 test "sgr/parser multiple next calls and null termination" {
   let parser = @vt.SgrParser::from_params(
     [0, 38, 2, 40, 44, 52],
-    @vt.SepList::init_empty(),
+    @vt.SepList::empty(),
   )
   expect_sgr_next_eq(parser, Unset, "expected first value to unset")
   guard parser.next() is Some(DirectColorFg(rgb)) &&
@@ -210,7 +210,7 @@ test "sgr/fallback branches and all named color codes" {
   guard trailing_unknown.next() is Some(Unknown(unknown)) else {
     fail("expected trailing-colon run to be unknown")
   }
-  guard unknown.partial == [1] else {
+  guard unknown.partial() == [1] else {
     fail("expected trailing-colon partial slice")
   }
 
@@ -368,7 +368,7 @@ test "sgr/underline colon regressions preserve continuation" {
 test "sgr/named colors and bright colors" {
   let parser = @vt.SgrParser::from_params(
     [31, 43, 90, 103],
-    @vt.SepList::init_empty(),
+    @vt.SepList::empty(),
   )
   expect_sgr_next_eq(parser, Color8Fg(Red), "expected red fg")
   expect_sgr_next_eq(parser, Color8Bg(Yellow), "expected yellow bg")
@@ -389,16 +389,13 @@ test "sgr/named colors and bright colors" {
 test "sgr/256-color selectors" {
   let parser = @vt.SgrParser::from_params(
     [38, 5, 161, 48, 5, 236],
-    @vt.SepList::init_empty(),
+    @vt.SepList::empty(),
   )
   expect_sgr_next_eq(parser, Color256Fg(161), "expected 256 fg")
   expect_sgr_next_eq(parser, Color256Bg(236), "expected 256 bg")
   expect_sgr_none(parser, "expected 256-color parser to finish")
 
-  let underline = @vt.SgrParser::from_params(
-    [58, 5, 9],
-    @vt.SepList::init_empty(),
-  )
+  let underline = @vt.SgrParser::from_params([58, 5, 9], @vt.SepList::empty())
   expect_sgr_next_eq(
     underline,
     Color256Underline(9),
@@ -438,7 +435,7 @@ test "sgr/direct and underline colors in colon forms" {
 test "sgr/underline fg and bg mixed sequence" {
   let parser = @vt.SgrParser::from_params(
     [4, 38, 2, 255, 247, 219, 48, 2, 242, 93, 147, 4],
-    @vt.SepList::init_empty(),
+    @vt.SepList::empty(),
   )
   expect_sgr_next_eq(parser, Underline(Single), "expected first underline")
   guard parser.next() is Some(DirectColorFg(fg)) &&

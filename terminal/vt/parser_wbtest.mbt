@@ -121,3 +121,69 @@ test "parser/stream adapter matches generic dispatch and recovery" {
     assert_eq(snapshots[0], snapshots[1])
   }
 }
+
+///|
+test "parser/stream adapter limits controls and escape clearing" {
+  let expect_empty = fn(actions : ActionList) -> Unit raise {
+    guard actions.exit() is None &&
+      actions.transition() is None &&
+      actions.entry() is None else {
+      fail("expected no parser actions")
+    }
+  }
+  for count in [23, 24, 25] {
+    let parser = Parser::new()
+    for byte in b"\x1b[" {
+      expect_empty(parser.next_stream(byte))
+    }
+    for index in 0..<count {
+      if index > 0 {
+        expect_empty(parser.next_stream(b';'))
+      }
+      expect_empty(parser.next_stream(b'1'))
+    }
+    let actions = parser.next_stream(b'm')
+    if count <= 24 {
+      guard actions.transition() is Some(CsiDispatch(csi)) else {
+        fail("expected dispatch at parameter capacity")
+      }
+      assert_eq(csi.params.length(), count)
+    } else {
+      expect_empty(actions)
+    }
+  }
+  for control in 0..<32 {
+    if control == 0x1B {
+      continue
+    }
+    let parser = Parser::new()
+    for byte in b"\x1b[1" {
+      expect_empty(parser.next_stream(byte))
+    }
+    let actions = parser.next_stream(control.to_byte())
+    if control <= 0x0F {
+      guard actions.transition() is Some(Execute(c)) else {
+        fail("expected executed low C0")
+      }
+      assert_eq(c.to_int(), control)
+    } else {
+      expect_empty(actions)
+    }
+    assert_eq(parser.is_ground(), control == 0x18 || control == 0x1A)
+  }
+  let parser = Parser::new()
+  for byte in b"\x1b[?12:34$\x1b" {
+    ignore(parser.next_stream(byte))
+  }
+  expect_empty(parser.next_stream(b'['))
+  for byte in b"65536" {
+    expect_empty(parser.next_stream(byte))
+  }
+  let result = parser.next_stream(b'm')
+  guard result.transition() is Some(CsiDispatch(csi)) else {
+    fail("expected saturated CSI")
+  }
+  assert_eq(csi.intermediates.to_owned(), [])
+  assert_eq(csi.params_sep.count(), 0)
+  assert_eq(csi.params.to_owned(), [65535])
+}

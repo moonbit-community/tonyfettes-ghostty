@@ -29,9 +29,8 @@
 /// Mirrors upstream's `simd.vt.DecodeResult`. `#valtype` so it is returned by
 /// value with no heap box — the ground path calls this once per run, which is
 /// many short calls on escape-dense input.
-#derive(Eq, Debug)
 #valtype
-pub struct DecodeResult {
+priv struct DecodeResult {
   consumed : Int32
   decoded : Int32
 }
@@ -40,7 +39,7 @@ pub struct DecodeResult {
 /// Decode `input` into `output` up to (but not including) the first ESC byte,
 /// following Unicode Table 3-7 for structural validity and maximal-subpart
 /// substitution for ill-formed sequences. See the file header for the contract.
-pub fn decode_utf8_until_control_seq(
+fn decode_utf8_until_control_seq(
   input : BytesView,
   output : FixedArray[UInt32],
 ) -> DecodeResult {

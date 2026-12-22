@@ -631,19 +631,19 @@ test "terminal vt dispatch/applies charset save restore and keyboard state" {
 
   // Kitty keyboard stack push / or / not / set / pop
   feed_vt(terminal, b"\x1B[>3u\x1B[=4;2u")
-  guard terminal.kitty_keyboard_flags() == KittyKeyboardFlags(7) else {
+  guard terminal.kitty_keyboard_flags() == @vt.KittyKeyboardFlags::from_byte(7) else {
     fail("expected kitty keyboard or state")
   }
   feed_vt(terminal, b"\x1B[=1;3u")
-  guard terminal.kitty_keyboard_flags() == KittyKeyboardFlags(6) else {
+  guard terminal.kitty_keyboard_flags() == @vt.KittyKeyboardFlags::from_byte(6) else {
     fail("expected kitty keyboard not state")
   }
   feed_vt(terminal, b"\x1B[=5;1u")
-  guard terminal.kitty_keyboard_flags() == KittyKeyboardFlags(5) else {
+  guard terminal.kitty_keyboard_flags() == @vt.KittyKeyboardFlags::from_byte(5) else {
     fail("expected kitty keyboard set state")
   }
   feed_vt(terminal, b"\x1B[<9u")
-  guard terminal.kitty_keyboard_flags() == KittyKeyboardFlags(0) else {
+  guard terminal.kitty_keyboard_flags() == @vt.KittyKeyboardFlags::from_byte(0) else {
     fail("expected kitty keyboard pop reset")
   }
 }

@@ -146,7 +146,8 @@ test "stream terminal/resize updates dimensions and reports size" {
     terminal.rows() == 40 &&
     terminal.width_px() == 900U &&
     terminal.height_px() == 720U &&
-    terminal.size() == @vt.Size::new(40, 100, 9U, 18U) else {
+    terminal.size() ==
+    @vt.Size::new(rows=40, columns=100, cell_width=9U, cell_height=18U) else {
     fail("expected resize dimensions")
   }
   guard !terminal.mode_get(SynchronizedOutput) else {

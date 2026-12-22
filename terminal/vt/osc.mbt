@@ -9,7 +9,7 @@ pub(all) enum Terminator {
 }
 
 ///|
-pub fn terminator_init(ch : Byte?) -> Terminator {
+pub fn Terminator::from_byte(ch : Byte?) -> Terminator {
   match ch {
     Some(0x07) => Bel
     _ => St
@@ -54,7 +54,7 @@ pub(all) enum ColorTarget {
 
 ///|
 #derive(Eq, Debug)
-pub struct ColoredTarget {
+struct ColoredTarget {
   target : ColorTarget
   color : @color.RGB
 }
@@ -89,7 +89,7 @@ pub(all) enum ColorRequest {
 ///|
 #derive(Eq, Debug)
 #valtype
-pub struct ColorCommand {
+struct ColorCommand {
   requests : Array[ColorRequest]
   op : ColorOperation
   terminator : Terminator
@@ -121,7 +121,7 @@ pub fn ColorCommand::terminator(self : ColorCommand) -> Terminator {
 
 ///|
 #derive(Eq, Debug)
-pub struct HyperlinkStart {
+struct HyperlinkStart {
   uri : String
   id : String?
 }
@@ -138,7 +138,7 @@ pub fn HyperlinkStart::id(self : HyperlinkStart) -> String? {
 
 ///|
 #derive(Eq, Debug)
-pub struct ClipboardContents {
+struct ClipboardContents {
   kind : Byte
   data : String
 }
@@ -1054,7 +1054,11 @@ fn make_color_command(
   requests : Array[ColorRequest],
   terminator_ch : Byte?,
 ) -> Command {
-  ColorOperation({ op, requests, terminator: terminator_init(terminator_ch), })
+  ColorOperation({
+    op,
+    requests,
+    terminator: Terminator::from_byte(terminator_ch),
+  })
 }
 
 ///|

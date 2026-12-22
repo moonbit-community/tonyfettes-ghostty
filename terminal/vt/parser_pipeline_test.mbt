@@ -24,10 +24,8 @@ test "parser/osc kitty color dispatch" {
   }
   guard command.requests() ==
     [
-      KittyQuery(KittySpecial(KittyForeground)),
-      KittySet(
-        @vt.KittyColorSet::new(KittyPalette(255), @color.RGB::new(1, 2, 3)),
-      ),
+      Query(Special(Foreground)),
+      Set(@vt.KittyColorSet::new(Palette(255), @color.RGB::new(1, 2, 3))),
     ] else {
     fail("expected kitty color payload")
   }

@@ -4,17 +4,17 @@ const KittyTextSizingPayloadLimit : Int32 = 4096
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyTextSizingVerticalAlign {
-  KittyTextSizingVTop
-  KittyTextSizingVBottom
-  KittyTextSizingVCenter
+  Top
+  Bottom
+  Center
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) enum KittyTextSizingHorizontalAlign {
-  KittyTextSizingHLeft
-  KittyTextSizingHRight
-  KittyTextSizingHCenter
+  Left
+  Right
+  Center
 }
 
 ///|
@@ -110,8 +110,8 @@ fn parse_kitty_text_sizing_command(
   let mut width : Byte = 0
   let mut numerator : Byte = 0
   let mut denominator : Byte = 0
-  let mut valign = KittyTextSizingVTop
-  let mut halign = KittyTextSizingHLeft
+  let mut valign = Top
+  let mut halign = Left
 
   let mut start = 0
   while start < payload_start {
@@ -149,16 +149,16 @@ fn parse_kitty_text_sizing_command(
               }
             b'v' =>
               match parsed {
-                Some(0U) => valign = KittyTextSizingVTop
-                Some(1U) => valign = KittyTextSizingVBottom
-                Some(2U) => valign = KittyTextSizingVCenter
+                Some(0U) => valign = Top
+                Some(1U) => valign = Bottom
+                Some(2U) => valign = Center
                 _ => ()
               }
             b'h' =>
               match parsed {
-                Some(0U) => halign = KittyTextSizingHLeft
-                Some(1U) => halign = KittyTextSizingHRight
-                Some(2U) => halign = KittyTextSizingHCenter
+                Some(0U) => halign = Left
+                Some(1U) => halign = Right
+                Some(2U) => halign = Center
                 _ => ()
               }
             _ => ()
@@ -183,7 +183,7 @@ fn parse_kitty_text_sizing_command(
         valign,
         halign,
         text,
-        terminator_init(terminator_ch),
+        Terminator::from_byte(terminator_ch),
       ),
     ),
   )

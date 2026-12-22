@@ -80,7 +80,7 @@ test "terminal wb/unexposed sub-state dispatch wiring" {
 test "terminal wb/covers out-of-bounds and defensive helper guards" {
   let state = Terminal::new()
   fill_ascii(state.screen.grid, 0, [b'A', b'B', b'C'])
-  guard state.apply(StreamReverseIndex) else {
+  guard state.apply(ReverseIndex) else {
     fail("expected reverse index to be handled")
   }
 
@@ -112,7 +112,7 @@ test "terminal wb/covers out-of-bounds and defensive helper guards" {
   state.modes = state.modes.set(ReverseWrap, true)
   state.screen.cursor.x = 0
   state.screen.cursor.y = state.screen.grid.rows + 1
-  state.cursor_left(CursorMovement(2))
+  state.cursor_left(@vt.CursorMovement::new(2))
 }
 
 ///|

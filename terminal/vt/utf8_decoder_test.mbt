@@ -6,8 +6,8 @@ fn decode_sequence(bytes : Bytes) -> Array[UInt32] {
     let mut consumed = false
     while !consumed {
       let decoded = decoder.next(byte)
-      consumed = decoded.consumed
-      if decoded.value is Some(codepoint) {
+      consumed = decoded.consumed()
+      if decoded.value() is Some(codepoint) {
         out.push(codepoint)
       }
     }
@@ -44,7 +44,7 @@ test "utf8 decoder/well formed input consumes immediately" {
     0xF0, 0x9F, 0x98, 0x84, 0xE2, 0x9C, 0xA4, 0xC3, 0x81, 0x41,
   ]
   for byte in bytes {
-    assert_true(decoder.next(byte).consumed)
+    assert_true(decoder.next(byte).consumed())
   }
 }
 
@@ -62,7 +62,7 @@ test "utf8 decoder/partially invalid utf8" {
 test "utf8 decoder/invalid leading byte consumes" {
   let decoder = @vt.Utf8Decoder::new()
   let decoded = decoder.next(0x80)
-  guard decoded.value == Some(0xFFFD) && decoded.consumed else {
+  guard decoded.value() == Some(0xFFFD) && decoded.consumed() else {
     fail("expected invalid leading byte to emit replacement and consume")
   }
 }
@@ -71,17 +71,17 @@ test "utf8 decoder/invalid leading byte consumes" {
 test "utf8 decoder/invalid continuation retries same byte" {
   let decoder = @vt.Utf8Decoder::new()
   let first = decoder.next(0xE2)
-  guard first.value == None && first.consumed else {
+  guard first.value() == None && first.consumed() else {
     fail("expected decoder to start a multibyte sequence")
   }
 
   let second = decoder.next(0x41)
-  guard second.value == Some(0xFFFD) && !second.consumed else {
+  guard second.value() == Some(0xFFFD) && !second.consumed() else {
     fail("expected retry signal on invalid continuation")
   }
 
   let third = decoder.next(0x41)
-  guard third.value == Some(0x41) && third.consumed else {
+  guard third.value() == Some(0x41) && third.consumed() else {
     fail("expected the same byte to decode as ASCII on retry")
   }
 }

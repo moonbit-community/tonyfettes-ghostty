@@ -1,132 +1,132 @@
 ///|
 fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
   match action {
-    StreamPrint(codepoint) => {
+    Print(codepoint) => {
       self.print(codepoint)
       true
     }
-    StreamPrintRepeat(count) => {
+    PrintRepeat(count) => {
       self.print_repeat(count)
       true
     }
-    StreamBell => {
+    Bell => {
       self.bell()
       true
     }
-    StreamBackspace => {
-      self.cursor_left(CursorMovement(1))
+    Backspace => {
+      self.cursor_left(@vt.CursorMovement::new(1))
       true
     }
-    StreamCarriageReturn => {
+    CarriageReturn => {
       self.carriage_return()
       true
     }
-    StreamLinefeed => {
+    Linefeed => {
       self.linefeed()
       true
     }
-    StreamIndex => {
+    Index => {
       self.index()
       true
     }
-    StreamNextLine => {
+    NextLine => {
       self.index()
       self.carriage_return()
       true
     }
-    StreamReverseIndex => {
+    ReverseIndex => {
       self.reverse_index()
       true
     }
-    StreamEnquiry => {
+    Enquiry => {
       self.report_enquiry()
       true
     }
-    StreamProtectedModeOff => {
+    ProtectedModeOff => {
       self.protected_state.set(Off)
       true
     }
-    StreamProtectedModeIso => {
+    ProtectedModeIso => {
       self.protected_state.set(Iso)
       true
     }
-    StreamProtectedModeDec => {
+    ProtectedModeDec => {
       self.protected_state.set(Dec)
       true
     }
-    StreamActiveStatusDisplay(display) => {
+    ActiveStatusDisplay(display) => {
       self.display_state.set_status_display(display)
       true
     }
-    StreamMouseShape(shape) => {
+    MouseShape(shape) => {
       self.display_state.set_mouse_shape(shape)
       true
     }
-    StreamColorOperation(command) => {
+    ColorOperation(command) => {
       self.apply_color_operation(command)
       true
     }
-    StreamKittyColorReport(command) => {
+    KittyColorReport(command) => {
       self.apply_kitty_color_report(command)
       true
     }
-    StreamInvokeCharset(charset) => {
-      self.charset.invoke(charset.bank, charset.charset, charset.locking)
+    InvokeCharset(charset) => {
+      self.charset.invoke(charset.bank(), charset.charset(), charset.locking())
       true
     }
-    StreamConfigureCharset(charset) => {
-      self.charset.configure(charset.slot, charset.charset)
+    ConfigureCharset(charset) => {
+      self.charset.configure(charset.slot(), charset.charset())
       true
     }
-    StreamSaveCursor => {
+    SaveCursor => {
       self.save_cursor()
       true
     }
-    StreamRestoreCursor => {
+    RestoreCursor => {
       self.restore_cursor()
       true
     }
-    StreamSetMode(mode) => {
+    SetMode(mode) => {
       self.set_mode(mode, true)
       true
     }
-    StreamResetMode(mode) => {
+    ResetMode(mode) => {
       self.set_mode(mode, false)
       true
     }
-    StreamSaveMode(mode) => {
+    SaveMode(mode) => {
       self.modes = self.modes.save(mode)
       true
     }
-    StreamRestoreMode(mode) => {
+    RestoreMode(mode) => {
       self.set_mode(mode, self.modes.saved_value(mode))
       true
     }
-    StreamRequestMode(mode) => {
+    RequestMode(mode) => {
       self.request_mode(mode)
       true
     }
-    StreamRequestModeUnknown(tag) => {
+    RequestModeUnknown(tag) => {
       self.request_mode_unknown(tag)
       true
     }
-    StreamCursorUp(movement) => {
+    CursorUp(movement) => {
       self.cursor_up(movement)
       true
     }
-    StreamCursorDown(movement) => {
+    CursorDown(movement) => {
       self.cursor_down(movement)
       true
     }
-    StreamCursorLeft(movement) => {
+    CursorLeft(movement) => {
       self.cursor_left(movement)
       true
     }
-    StreamCursorRight(movement) => {
+    CursorRight(movement) => {
       self.cursor_right(movement)
       true
     }
-    StreamCursorCol(movement) => {
+    CursorCol(movement) => {
       self.screen.cursor.set_cursor_pos(
         self.screen.cursor.y() + 1,
         movement_count(movement),
@@ -134,7 +134,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamCursorRow(movement) => {
+    CursorRow(movement) => {
       self.screen.cursor.set_cursor_pos(
         movement_count(movement),
         self.screen.cursor.x() + 1,
@@ -142,7 +142,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamCursorColRelative(movement) => {
+    CursorColRelative(movement) => {
       self.screen.cursor.set_cursor_pos(
         self.screen.cursor.y() + 1,
         saturated_request(
@@ -152,7 +152,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamCursorRowRelative(movement) => {
+    CursorRowRelative(movement) => {
       self.screen.cursor.set_cursor_pos(
         saturated_request(
           self.screen.cursor.y().to_int() + 1 + movement_count_int(movement),
@@ -162,67 +162,67 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamCursorPos(position) => {
+    CursorPos(position) => {
       self.screen.cursor.set_cursor_pos(
-        position.row,
-        position.col,
+        position.row(),
+        position.col(),
         self.modes.get(Origin),
       )
       true
     }
-    StreamCursorStyle(style) => {
+    CursorStyle(style) => {
       self.modes = self.modes.set(
         CursorBlinking,
         self.screen.cursor.apply_cursor_style(style),
       )
       true
     }
-    StreamSetAttribute(attribute) => {
+    SetAttribute(attribute) => {
       self.set_attribute(attribute)
       true
     }
-    StreamTabSet => {
+    TabSet => {
       self.tabstops.set(self.screen.cursor.x())
       true
     }
-    StreamTabClearCurrent => {
+    TabClearCurrent => {
       self.tabstops.unset(self.screen.cursor.x())
       true
     }
-    StreamTabClearAll => {
+    TabClearAll => {
       self.tabstops.reset(0)
       true
     }
-    StreamTabReset => {
+    TabReset => {
       self.tabstops.reset(8)
       true
     }
-    StreamHorizontalTab(count) => {
+    HorizontalTab(count) => {
       self.horizontal_tab(count)
       true
     }
-    StreamHorizontalTabBack(count) => {
+    HorizontalTabBack(count) => {
       self.horizontal_tab_back(count)
       true
     }
-    StreamTopAndBottomMargin(margin) => {
+    TopAndBottomMargin(margin) => {
       self.screen.cursor.set_top_and_bottom_margin(
-        margin.top_left,
-        margin.bottom_right,
+        margin.top_left(),
+        margin.bottom_right(),
         self.modes.get(Origin),
       )
       true
     }
-    StreamLeftAndRightMargin(margin) => {
+    LeftAndRightMargin(margin) => {
       self.screen.cursor.set_left_and_right_margin(
         self.modes.get(EnableLeftAndRightMargin),
-        margin.top_left,
-        margin.bottom_right,
+        margin.top_left(),
+        margin.bottom_right(),
         self.modes.get(Origin),
       )
       true
     }
-    StreamLeftAndRightMarginAmbiguous => {
+    LeftAndRightMarginAmbiguous => {
       if self.modes.get(EnableLeftAndRightMargin) {
         self.screen.cursor.set_left_and_right_margin(
           true,
@@ -235,33 +235,33 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       }
       true
     }
-    StreamModifyKeyFormat(format) => {
+    ModifyKeyFormat(format) => {
       self.input_flags.apply_modify_key_format(format)
       true
     }
-    StreamMouseShiftCapture(enabled) => {
+    MouseShiftCapture(enabled) => {
       self.input_flags.set_mouse_shift_capture(enabled)
       true
     }
-    StreamSizeReport(style) => {
+    SizeReport(style) => {
       self.report_size(style)
       true
     }
-    StreamTitlePush(_) => true
-    StreamTitlePop(_) => true
-    StreamXtversion => {
+    TitlePush(_) => true
+    TitlePop(_) => true
+    Xtversion => {
       self.report_xtversion()
       true
     }
-    StreamWindowTitle(title) => {
+    WindowTitle(title) => {
       self.window_title(title)
       true
     }
-    StreamClipboardContents(_) => true
-    StreamReportPwd(_) => true
-    StreamShowDesktopNotification(_) => true
-    StreamProgressReport(_) => true
-    StreamEraseDisplayBelow(protected_req) => {
+    ClipboardContents(_) => true
+    ReportPwd(_) => true
+    ShowDesktopNotification(_) => true
+    ProgressReport(_) => true
+    EraseDisplayBelow(protected_req) => {
       self.screen.grid.erase_display(
         self.screen.cursor,
         self.current_style,
@@ -271,7 +271,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseDisplayAbove(protected_req) => {
+    EraseDisplayAbove(protected_req) => {
       self.screen.grid.erase_display(
         self.screen.cursor,
         self.current_style,
@@ -281,7 +281,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseDisplayComplete(protected_req) => {
+    EraseDisplayComplete(protected_req) => {
       self.screen.grid.erase_display(
         self.screen.cursor,
         self.current_style,
@@ -291,13 +291,13 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseDisplayScrollback(protected_req) => {
+    EraseDisplayScrollback(protected_req) => {
       ignore(protected_req)
       self.screen.scrollback.clear_history()
       self.scrollback_cleared = true
       true
     }
-    StreamEraseDisplayScrollComplete(protected_req) => {
+    EraseDisplayScrollComplete(protected_req) => {
       self.screen.scrollback.clear_history()
       self.scrollback_cleared = true
       self.screen.grid.erase_display(
@@ -309,7 +309,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseLineRight(protected_req) => {
+    EraseLineRight(protected_req) => {
       self.screen.grid.erase_line(
         self.screen.cursor,
         self.current_style,
@@ -319,7 +319,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseLineLeft(protected_req) => {
+    EraseLineLeft(protected_req) => {
       self.screen.grid.erase_line(
         self.screen.cursor,
         self.current_style,
@@ -329,7 +329,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseLineComplete(protected_req) => {
+    EraseLineComplete(protected_req) => {
       self.screen.grid.erase_line(
         self.screen.cursor,
         self.current_style,
@@ -339,7 +339,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseLineRightUnlessPendingWrap(protected_req) => {
+    EraseLineRightUnlessPendingWrap(protected_req) => {
       if !self.screen.cursor.pending_wrap() {
         self.screen.grid.erase_line(
           self.screen.cursor,
@@ -351,7 +351,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       }
       true
     }
-    StreamDeleteChars(count) => {
+    DeleteChars(count) => {
       self.screen.grid.delete_chars(
         self.screen.cursor,
         self.current_style,
@@ -359,7 +359,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamEraseChars(count) => {
+    EraseChars(count) => {
       self.screen.grid.erase_chars(
         self.screen.cursor,
         self.current_style,
@@ -368,7 +368,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamInsertLines(count) => {
+    InsertLines(count) => {
       self.screen.grid.insert_lines(
         self.screen.cursor,
         self.current_style,
@@ -376,7 +376,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamInsertBlanks(count) => {
+    InsertBlanks(count) => {
       self.screen.grid.insert_blanks(
         self.screen.cursor,
         self.current_style,
@@ -384,7 +384,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamDeleteLines(count) => {
+    DeleteLines(count) => {
       self.screen.grid.delete_lines(
         self.screen.cursor,
         self.current_style,
@@ -392,7 +392,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamScrollUp(count) => {
+    ScrollUp(count) => {
       if self.primary_top_scroll_region_captures_scrollback() {
         self.screen.scrollback.capture_top_scroll_region_up(
           self.screen.grid,
@@ -403,7 +403,7 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       self.screen.grid.scroll_up(self.screen.cursor, self.current_style, count)
       true
     }
-    StreamScrollDown(count) => {
+    ScrollDown(count) => {
       if self.active_screen == Primary &&
         self.screen.cursor.top_margin() == 0 &&
         self.screen.cursor.bottom_margin() == self.screen.grid.rows - 1 &&
@@ -421,61 +421,61 @@ fn Terminal::apply(self : Terminal, action : @vt.StreamAction) -> Bool {
       )
       true
     }
-    StreamDecaln => {
+    Decaln => {
       self.decaln()
       true
     }
-    StreamFullReset => {
+    FullReset => {
       self.full_reset()
       true
     }
-    StreamStartHyperlink(link) => {
+    StartHyperlink(link) => {
       self.hyperlink.start(link.uri(), link.id())
       true
     }
-    StreamEndHyperlink => {
+    EndHyperlink => {
       self.hyperlink.end()
       true
     }
-    StreamSemanticPrompt(prompt) => {
+    SemanticPrompt(prompt) => {
       self.apply_semantic_prompt(prompt)
       true
     }
-    StreamKittyKeyboardPush(flags) => {
+    KittyKeyboardPush(flags) => {
       self.kitty_keyboard.push(flags)
       true
     }
-    StreamKittyKeyboardPop(count) => {
+    KittyKeyboardPop(count) => {
       self.kitty_keyboard.pop(count)
       true
     }
-    StreamKittyKeyboardSet(flags) => {
+    KittyKeyboardSet(flags) => {
       self.kitty_keyboard.set(flags)
       true
     }
-    StreamKittyKeyboardSetOr(flags) => {
+    KittyKeyboardSetOr(flags) => {
       self.kitty_keyboard.set_or(flags)
       true
     }
-    StreamKittyKeyboardSetNot(flags) => {
+    KittyKeyboardSetNot(flags) => {
       self.kitty_keyboard.set_not(flags)
       true
     }
-    StreamDeviceAttributes(request) => {
+    DeviceAttributes(request) => {
       self.report_device_attributes(request)
       true
     }
-    StreamDeviceStatus(request) => {
+    DeviceStatus(request) => {
       self.device_status(request)
       true
     }
-    StreamKittyKeyboardQuery => {
+    KittyKeyboardQuery => {
       self.query_kitty_keyboard()
       true
     }
-    StreamDcsHook(_) => true
-    StreamDcsPut(_) => true
-    StreamDcsUnhook => true
-    StreamApcStart | StreamApcPut(_) | StreamApcEnd => true
+    DcsHook(_) => true
+    DcsPut(_) => true
+    DcsUnhook => true
+    ApcStart | ApcPut(_) | ApcEnd => true
   }
 }

@@ -19,7 +19,7 @@ test "key encoder/sync_key_encoder follows upstream terminal-derived defaults" {
     encoder.ignore_keypad_with_numlock() &&
     encoder.alt_esc_prefix() &&
     encoder.modify_other_keys_state_2() &&
-    encoder.kitty_flags() == KittyKeyboardFlags(5) &&
+    encoder.kitty_flags() == @vt.KittyKeyboardFlags::from_byte(5) &&
     encoder.macos_option_as_alt() == False &&
     encoder.backarrow_key_mode() else {
     fail("expected sync_key_encoder to reset and copy the upstream option set")

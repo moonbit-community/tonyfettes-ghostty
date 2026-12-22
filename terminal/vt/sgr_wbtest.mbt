@@ -2,7 +2,7 @@
 test "sgr/impossible colorspace guard returns none" {
   let impossible_colorspace : SgrParser = {
     params: [0, 38, 2, 0, 1, 2],
-    params_sep: SepList::init_empty(),
+    params_sep: SepList::empty(),
     idx: 1,
   }
   impossible_colorspace.params_sep = impossible_colorspace.params_sep.set(1)

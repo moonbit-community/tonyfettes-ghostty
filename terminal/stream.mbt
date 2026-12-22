@@ -7,19 +7,19 @@ priv struct TerminalStreamHandler {
 ///|
 impl @vt.StreamHandler for TerminalStreamHandler with fn vt(self, action) {
   match action {
-    StreamLinefeed => self.terminal.linefeed()
-    StreamCarriageReturn => self.terminal.carriage_return()
-    StreamApcStart => self.apc_handler.start()
-    StreamApcPut(value) => self.apc_handler.feed(value)
-    StreamApcEnd => self.terminal.handle_apc_command(self.apc_handler.end())
+    Linefeed => self.terminal.linefeed()
+    CarriageReturn => self.terminal.carriage_return()
+    ApcStart => self.apc_handler.start()
+    ApcPut(value) => self.apc_handler.feed(value)
+    ApcEnd => self.terminal.handle_apc_command(self.apc_handler.end())
     _ => ignore(self.terminal.apply(action))
   }
 }
 
 ///|
-// Print fast lane: `apply(StreamPrint(cp))` just calls `terminal.print(cp)` and
+// Print fast lane: `apply(Print(cp))` just calls `terminal.print(cp)` and
 // returns `true` (which `vt` ignores), so go straight to it and skip building
-// then matching a `StreamPrint` box on the per-character hot path.
+// then matching a `Print` box on the per-character hot path.
 impl @vt.StreamHandler for TerminalStreamHandler with fn print(self, codepoint) {
   self.terminal.print(codepoint)
 }

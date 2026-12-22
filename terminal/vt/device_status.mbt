@@ -41,7 +41,10 @@ pub fn DeviceStatusTag::question(self : DeviceStatusTag) -> Bool {
 }
 
 ///|
-pub fn device_status_tag(value : UInt16, question : Bool) -> DeviceStatusTag {
+pub fn DeviceStatusTag::new(
+  value : UInt16,
+  question~ : Bool = false,
+) -> DeviceStatusTag {
   {
     raw: (value & DeviceStatusValueMask) |
     (if question { DeviceStatusQuestionMask } else { 0 }),
@@ -49,23 +52,23 @@ pub fn device_status_tag(value : UInt16, question : Bool) -> DeviceStatusTag {
 }
 
 ///|
-pub fn device_status_tag_from_raw(raw : UInt16) -> DeviceStatusTag {
+pub fn DeviceStatusTag::from_raw(raw : UInt16) -> DeviceStatusTag {
   { raw, }
 }
 
 ///|
 pub fn DeviceStatusRequest::tag(self : DeviceStatusRequest) -> DeviceStatusTag {
   match self {
-    OperatingStatus => device_status_tag(5, false)
-    CursorPosition => device_status_tag(6, false)
-    ColorScheme => device_status_tag(996, true)
+    OperatingStatus => DeviceStatusTag::new(5)
+    CursorPosition => DeviceStatusTag::new(6)
+    ColorScheme => DeviceStatusTag::new(996, question=true)
   }
 }
 
 ///|
-pub fn device_status_request_from_int(
+pub fn DeviceStatusRequest::from_int(
   value : UInt16,
-  question : Bool,
+  question~ : Bool = false,
 ) -> DeviceStatusRequest? {
   match (value, question) {
     (5, false) => Some(OperatingStatus)
