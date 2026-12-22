@@ -128,6 +128,28 @@ pub fn PageRowState::record_cell_write(
 }
 
 ///|
+// Fused descriptor update for printed cells: sets dirty, ORs styled/hyperlink
+// bits, applies a non-None semantic prompt tag, and clears the kitty virtual
+// placeholder bit in a single bitfield write.
+#inline
+fn PageRowState::record_print_write(
+  self : PageRowState,
+  styled~ : Bool,
+  hyperlink~ : Bool,
+  row_prompt~ : RowSemanticPrompt,
+) -> PageRowState {
+  let styled_bit = if styled { RowStyledBit } else { 0 }
+  let hyperlink_bit = if hyperlink { RowHyperlinkBit } else { 0 }
+  let bits = (self.0 | RowDirtyBit | styled_bit | hyperlink_bit) &
+    RowKittyPlaceholderBit.lnot()
+  match row_prompt {
+    None => bits
+    Prompt => (bits & RowFlagMask) | (1 << RowSemanticShift)
+    PromptContinuation => (bits & RowFlagMask) | (2 << RowSemanticShift)
+  }
+}
+
+///|
 pub fn PageRowState::styled(self : PageRowState) -> Bool {
   (self.0 & RowStyledBit) != 0
 }
@@ -376,6 +398,43 @@ const CellFlagsShift : Int32 = 53
 
 ///|
 const CellFlagsMask : UInt64 = 0x3F
+
+///|
+// Overwrite masks used by the grid's run-printing fast path. If an existing
+// cell has none of these bits set, overwriting it with a narrow/wide cell needs
+// neither wide-cell neighbor cleanup nor a row-flag rescan.
+//   style_id [21,37), grapheme_id [37,53), wide [53,55), hyperlink [56,57)
+const CellOverwriteSpecialMask : UInt64 = (CellIdMask << CellStyleShift) |
+  (CellIdMask << CellGraphemeShift) |
+  (3UL << CellFlagsShift) |
+  (1UL << (CellFlagsShift + 3))
+
+///|
+// Same as `CellOverwriteSpecialMask`, omitting `style_id` when the new cell is
+// itself styled (so overwriting a styled cell cannot clear `RowStyledBit`).
+const CellOverwriteSpecialMaskNoStyle : UInt64 = (
+    CellIdMask << CellGraphemeShift
+  ) |
+  (3UL << CellFlagsShift) |
+  (1UL << (CellFlagsShift + 3))
+
+///|
+#inline
+fn PageCellState::with_base_codepoint(
+  base : PageCellState,
+  codepoint : UInt32,
+) -> PageCellState {
+  PageCellState(base.0 | codepoint.to_uint64())
+}
+
+///|
+#inline
+fn PageCellState::has_overwrite_special(
+  self : PageCellState,
+  mask : UInt64,
+) -> Bool {
+  (self.0 & mask) != 0UL
+}
 
 ///|
 // Pack the four fields into the `u64` cell. The single point where a cell is

@@ -4,6 +4,40 @@ fn expect_row(grid : ScreenGridState, row : CellCountInt) -> PageRowState {
 }
 
 ///|
+fn ScreenGridState::print_cell(
+  self : ScreenGridState,
+  cursor : TerminalCursorState,
+  codepoint : UInt32,
+  wide : PageCellWide,
+  style : CellStyle,
+  protected_flag : Bool,
+  semantic_content : SemanticContent,
+  hyperlink : CellHyperlink?,
+) -> Unit {
+  let link_id = if hyperlink is Some(_) {
+    self.hyperlink_table.intern(hyperlink)
+  } else {
+    no_hyperlink_id
+  }
+  let has_link = !link_id.is_none()
+  let style_id = self.intern_style_fast(style)
+  let has_styled = !style_id.is_default()
+  self.print_cell_with_ids(
+    cursor,
+    codepoint,
+    wide,
+    style,
+    style_id,
+    has_styled,
+    protected_flag,
+    semantic_content,
+    None,
+    link_id,
+    has_link,
+  )
+}
+
+///|
 // Resolve the style of the cell at (row, col) through the shared table — the
 // grid-method counterpart to the old `cell.style()`, since the cell now holds
 // only a `StyleId`.

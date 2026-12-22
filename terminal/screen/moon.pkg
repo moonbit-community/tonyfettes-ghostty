@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/deque",
   "tonyfettes/ghostty/terminal/color",
+  "tonyfettes/ghostty/terminal/internal/wcwidth",
   "tonyfettes/ghostty/terminal/vt",
 }

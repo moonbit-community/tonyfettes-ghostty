@@ -379,6 +379,19 @@ pub fn ScreenGridState::set_row_semantic_prompt(
 }
 
 ///|
+#inline
+fn ScreenGridState::intern_style_fast(
+  self : ScreenGridState,
+  style : CellStyle,
+) -> StyleId {
+  if style.is_default() {
+    default_style_id
+  } else {
+    self.style_table.intern(style)
+  }
+}
+
+///|
 pub fn ScreenGridState::print(
   self : ScreenGridState,
   cursor : TerminalCursorState,
@@ -396,6 +409,213 @@ pub fn ScreenGridState::print(
     return
   }
 
+  let link_id = if hyperlink is Some(_) {
+    self.hyperlink_table.intern(hyperlink)
+  } else {
+    no_hyperlink_id
+  }
+  let has_link = !link_id.is_none()
+  let style_id = self.intern_style_fast(style)
+  let has_styled = !style_id.is_default()
+  self.print_with_ids(
+    cursor, codepoint, width, style, style_id, has_styled, protected_flag, semantic_content,
+    row_prompt, link_id, has_link, wraparound, insert_mode,
+  )
+}
+
+///|
+/// Print a contiguous slice of codepoints with uniform terminal state,
+/// hoisting style/hyperlink interning and row descriptor updates out of the
+/// per-character inner loop. Returns the last printed non-zero-width codepoint
+/// (or `0U` when none were printed) so the caller can update `previous_char`.
+pub fn ScreenGridState::print_slice(
+  self : ScreenGridState,
+  cursor : TerminalCursorState,
+  codepoints : ArrayView[UInt32],
+  style : CellStyle,
+  protected_flag : Bool,
+  semantic_content : SemanticContent,
+  row_prompt : RowSemanticPrompt,
+  hyperlink : CellHyperlink?,
+  wraparound : Bool,
+  insert_mode : Bool,
+) -> UInt32 {
+  let len = codepoints.length()
+  if len == 0 {
+    return 0U
+  }
+
+  let link_id = if hyperlink is Some(_) {
+    self.hyperlink_table.intern(hyperlink)
+  } else {
+    no_hyperlink_id
+  }
+  let has_link = !link_id.is_none()
+  let style_id = self.intern_style_fast(style)
+  let has_styled = !style_id.is_default()
+  let narrow_base = PageCellState::new(
+    style_id~,
+    wide=Narrow,
+    protected_flag~,
+    hyperlink_present=has_link,
+    semantic_content~,
+  )
+  let wide_base = PageCellState::new(
+    style_id~,
+    wide=Wide,
+    protected_flag~,
+    hyperlink_present=has_link,
+    semantic_content~,
+  )
+  let spacer_tail_cell = PageCellState::new(
+    style_id~,
+    wide=SpacerTail,
+    protected_flag~,
+    hyperlink_present=has_link,
+    semantic_content~,
+  )
+  let special_mask = if has_styled {
+    CellOverwriteSpecialMaskNoStyle
+  } else {
+    CellOverwriteSpecialMask
+  }
+
+  let mut idx = 0
+  let mut last_printed : UInt32 = 0U
+  while idx < len {
+    if !insert_mode && !has_link && !cursor.pending_wrap {
+      let right_limit = if cursor.x > cursor.right_margin {
+        self.cols.to_int()
+      } else {
+        cursor.right_margin.to_int() + 1
+      }
+      let cp0 = codepoints[idx]
+      if cp0 != 0U && cp0 < 0x300U {
+        let row_idx = cursor.y.to_int()
+        let physical_row = self.physical_row(row_idx)
+        let row_cells = self.cells[physical_row]
+        let start_col = cursor.x.to_int()
+        let mut col = start_col
+        let last_col = right_limit - 1
+        let mut hit_wrap = false
+        while idx < len {
+          let cp = codepoints[idx]
+          if cp == 0U || cp >= 0x300U {
+            break
+          }
+          if row_cells[col].has_overwrite_special(special_mask) {
+            break
+          }
+          row_cells[col] = PageCellState::with_base_codepoint(narrow_base, cp)
+          idx += 1
+          if col == last_col {
+            hit_wrap = true
+            break
+          }
+          col += 1
+        }
+        if hit_wrap || col > start_col {
+          last_printed = codepoints[idx - 1]
+          self.descs[physical_row] = self.descs[physical_row].record_print_write(
+            styled=has_styled,
+            hyperlink=false,
+            row_prompt~,
+          )
+          if hit_wrap {
+            cursor.x = last_col.to_uint16()
+            cursor.pending_wrap = true
+          } else {
+            cursor.x = col.to_uint16()
+          }
+          continue
+        }
+      } else if cp0 >= 0x4E00U &&
+        cp0 <= 0xA4C6U &&
+        right_limit - cursor.left_margin.to_int() > 1 {
+        let row_idx = cursor.y.to_int()
+        let physical_row = self.physical_row(row_idx)
+        let row_cells = self.cells[physical_row]
+        let start_col = cursor.x.to_int()
+        let mut col = start_col
+        let last_col = right_limit - 1
+        let mut hit_wrap = false
+        while idx < len && col < last_col {
+          let cp = codepoints[idx]
+          if cp < 0x4E00U || cp > 0xA4C6U {
+            break
+          }
+          if row_cells[col].has_overwrite_special(special_mask) ||
+            row_cells[col + 1].has_overwrite_special(special_mask) {
+            break
+          }
+          row_cells[col] = PageCellState::with_base_codepoint(wide_base, cp)
+          row_cells[col + 1] = spacer_tail_cell
+          idx += 1
+          if col + 1 == last_col {
+            hit_wrap = true
+            break
+          }
+          col += 2
+        }
+        if hit_wrap || col > start_col {
+          last_printed = codepoints[idx - 1]
+          self.descs[physical_row] = self.descs[physical_row].record_print_write(
+            styled=has_styled,
+            hyperlink=false,
+            row_prompt~,
+          )
+          if hit_wrap {
+            cursor.x = last_col.to_uint16()
+            cursor.pending_wrap = true
+          } else {
+            cursor.x = col.to_uint16()
+          }
+          continue
+        }
+      }
+    }
+
+    let cp = codepoints[idx]
+    idx += 1
+    let width = if cp < 0x300U {
+      if cp == 0U {
+        0
+      } else {
+        1
+      }
+    } else {
+      @wcwidth.codepoint_width(cp)
+    }
+    if width <= 0 || (cp >= 0x1F3FBU && @wcwidth.is_emoji_modifier(cp)) {
+      self.append_grapheme(cursor, cp)
+      continue
+    }
+    self.print_with_ids(
+      cursor, cp, width, style, style_id, has_styled, protected_flag, semantic_content,
+      row_prompt, link_id, has_link, wraparound, insert_mode,
+    )
+    last_printed = cp
+  }
+  last_printed
+}
+
+///|
+fn ScreenGridState::print_with_ids(
+  self : ScreenGridState,
+  cursor : TerminalCursorState,
+  codepoint : UInt32,
+  width : Int32,
+  style : CellStyle,
+  style_id : StyleId,
+  has_styled : Bool,
+  protected_flag : Bool,
+  semantic_content : SemanticContent,
+  row_prompt : RowSemanticPrompt,
+  link_id : HyperlinkId,
+  has_link : Bool,
+  wraparound : Bool,
+  insert_mode : Bool,
+) -> Unit {
   let right_limit = if cursor.x > cursor.right_margin {
     self.cols.to_int()
   } else {
@@ -411,19 +631,20 @@ pub fn ScreenGridState::print(
   }
 
   match width {
-    1 => {
-      self.cursor_mark_dirty(cursor)
-      self.apply_row_prompt(cursor.y.to_int(), row_prompt)
-      self.print_cell(
+    1 =>
+      self.print_cell_with_ids(
         cursor,
         codepoint,
         Narrow,
         style,
+        style_id,
+        has_styled,
         protected_flag,
         semantic_content,
-        hyperlink,
+        row_prompt,
+        link_id,
+        has_link,
       )
-    }
     2 =>
       if right_limit - cursor.left_margin.to_int() > 1 {
         if cursor.x.to_int() == right_limit - 1 {
@@ -431,65 +652,57 @@ pub fn ScreenGridState::print(
             return
           }
 
-          self.apply_row_prompt(cursor.y.to_int(), row_prompt)
           if right_limit == self.cols.to_int() {
             let cy = cursor.y.to_int()
             self.set_row_state(cy, self.row_state(cy).with_wrap(true))
-            self.print_cell(
+            self.print_cell_with_ids(
               cursor,
               0U,
               SpacerHead,
               style,
+              style_id,
+              has_styled,
               protected_flag,
               semantic_content,
-              hyperlink,
+              row_prompt,
+              link_id,
+              has_link,
             )
           } else {
-            self.print_cell(
+            self.print_cell_with_ids(
               cursor,
               0U,
               Narrow,
               style,
+              style_id,
+              has_styled,
               protected_flag,
               semantic_content,
-              hyperlink,
+              row_prompt,
+              link_id,
+              has_link,
             )
           }
           self.print_wrap(cursor, style, semantic_content)
         }
 
-        self.cursor_mark_dirty(cursor)
-        self.apply_row_prompt(cursor.y.to_int(), row_prompt)
-        self.print_cell(
-          cursor,
-          codepoint,
-          Wide,
-          style,
-          protected_flag,
-          semantic_content,
-          hyperlink,
-        )
-        cursor.x = cursor.x + 1
-        self.print_cell(
-          cursor,
-          0U,
-          SpacerTail,
-          style,
-          protected_flag,
-          semantic_content,
-          hyperlink,
+        self.print_wide_cells_with_ids(
+          cursor, codepoint, style, style_id, has_styled, protected_flag, semantic_content,
+          row_prompt, link_id, has_link,
         )
       } else {
-        self.cursor_mark_dirty(cursor)
-        self.apply_row_prompt(cursor.y.to_int(), row_prompt)
-        self.print_cell(
+        self.print_cell_with_ids(
           cursor,
           0U,
           Narrow,
           style,
+          style_id,
+          has_styled,
           protected_flag,
           semantic_content,
-          hyperlink,
+          row_prompt,
+          link_id,
+          has_link,
         )
       }
     _ => return
@@ -920,15 +1133,19 @@ pub fn ScreenGridState::full_reset(self : ScreenGridState) -> Unit {
 }
 
 ///|
-fn ScreenGridState::print_cell(
+fn ScreenGridState::print_cell_with_ids(
   self : ScreenGridState,
   cursor : TerminalCursorState,
   codepoint : UInt32,
   wide : PageCellWide,
   style : CellStyle,
+  style_id : StyleId,
+  has_styled : Bool,
   protected_flag : Bool,
   semantic_content : SemanticContent,
-  hyperlink : CellHyperlink?,
+  row_prompt : RowSemanticPrompt,
+  link_id : HyperlinkId,
+  has_link : Bool,
 ) -> Unit {
   let row_idx = cursor.y.to_int()
   let col_idx = cursor.x.to_int()
@@ -963,27 +1180,10 @@ fn ScreenGridState::print_cell(
     Narrow | SpacerHead => ()
   }
 
-  // Keep the write and flag maintenance in this function, mirroring upstream
-  // printCell, so the old cell and physical row stay local across the write.
-  // Flags the cell being overwritten contributed to the row. If the new cell
-  // drops any of them, the row flag may need clearing, which only a full rescan
-  // can decide. Capture before the write replaces the cell object.
+  // Capture flags the overwritten cell contributed before replacing it.
   let lost_grapheme = current.has_grapheme()
   let lost_styled = current.has_styling()
   let lost_hyperlink = current.has_hyperlink()
-  // Intern the optional link; `None` is the free fast path → id 0. Guard on
-  // `Some` so the common unlinked write skips the call and its table refcount.
-  let link_id = if hyperlink is Some(_) {
-    self.hyperlink_table.intern(hyperlink)
-  } else {
-    no_hyperlink_id
-  }
-  let has_link = !link_id.is_none()
-  let style_id = self.style_table.intern(style)
-  let has_styled = !style_id.is_default()
-  // Pack into a local first so the indexed store below has no intervening call;
-  // otherwise the row array is held live across the interns and takes a per-cell
-  // incref/decref.
   let cell = PageCellState::new(
     codepoint~,
     style_id~,
@@ -996,19 +1196,94 @@ fn ScreenGridState::print_cell(
   if has_link {
     self.set_link_id(row_idx, col_idx, link_id)
   }
-  // Row-flag maintenance. `has_grapheme` of the new cell is always false on this
-  // path, so the rescan-needed test reduces to `lost_grapheme || (lost_styled &&
-  // !has_styled) || (lost_hyperlink && !has_link)`, and grapheme is never OR'd in.
+  self.descs[physical_row] = self.descs[physical_row].record_print_write(
+    styled=has_styled,
+    hyperlink=has_link,
+    row_prompt~,
+  )
   if lost_grapheme ||
     (lost_styled && !has_styled) ||
     (lost_hyperlink && !has_link) {
     self.recompute_row_flags(row_idx)
-    return
   }
-  self.descs[physical_row] = self.descs[physical_row].record_cell_write(
+}
+
+///|
+fn ScreenGridState::print_wide_cells_with_ids(
+  self : ScreenGridState,
+  cursor : TerminalCursorState,
+  codepoint : UInt32,
+  style : CellStyle,
+  style_id : StyleId,
+  has_styled : Bool,
+  protected_flag : Bool,
+  semantic_content : SemanticContent,
+  row_prompt : RowSemanticPrompt,
+  link_id : HyperlinkId,
+  has_link : Bool,
+) -> Unit {
+  let row_idx = cursor.y.to_int()
+  let col_idx = cursor.x.to_int()
+  let next_col = col_idx + 1
+  let physical_row = self.physical_row(row_idx)
+
+  let current0 = self.cells[physical_row][col_idx]
+  if current0.wide() is SpacerTail {
+    if col_idx > 0 {
+      self.clear_row_range(row_idx, col_idx - 1, col_idx + 1, style, false)
+    }
+    if row_idx > 0 && col_idx <= 1 {
+      self.clear_prev_row_spacer_head(row_idx, style)
+    }
+  }
+  let current1 = self.cells[physical_row][next_col]
+  if current1.wide() is Wide {
+    if next_col < self.cols.to_int() - 1 {
+      self.clear_row_range(row_idx, next_col, next_col + 2, style, false)
+    }
+    if row_idx > 0 && next_col <= 1 {
+      self.clear_prev_row_spacer_head(row_idx, style)
+    }
+  }
+
+  let lost_grapheme = current0.has_grapheme() || current1.has_grapheme()
+  let lost_styled = current0.has_styling() || current1.has_styling()
+  let lost_hyperlink = current0.has_hyperlink() || current1.has_hyperlink()
+
+  let wide_cell = PageCellState::new(
+    codepoint~,
+    style_id~,
+    wide=Wide,
+    protected_flag~,
+    hyperlink_present=has_link,
+    semantic_content~,
+  )
+  let tail_cell = PageCellState::new(
+    codepoint=0U,
+    style_id~,
+    wide=SpacerTail,
+    protected_flag~,
+    hyperlink_present=has_link,
+    semantic_content~,
+  )
+  let row_cells = self.cells[physical_row]
+  row_cells[col_idx] = wide_cell
+  row_cells[next_col] = tail_cell
+  if has_link {
+    self.set_link_id(row_idx, col_idx, link_id)
+    self.set_link_id(row_idx, next_col, link_id)
+  }
+  self.descs[physical_row] = self.descs[physical_row].record_print_write(
     styled=has_styled,
     hyperlink=has_link,
+    row_prompt~,
   )
+  if lost_grapheme ||
+    (lost_styled && !has_styled) ||
+    (lost_hyperlink && !has_link) {
+    self.recompute_row_flags(row_idx)
+  }
+  cursor.x = next_col.to_uint16()
 }
 
 ///|
@@ -1028,7 +1303,7 @@ fn ScreenGridState::print_wrap(
   self.index(cursor, style)
   cursor.x = cursor.left_margin
   let cy = cursor.y.to_int()
-  if semantic_content == Prompt {
+  if semantic_content is Prompt {
     self.set_row_state(
       cy,
       self.row_state(cy).with_semantic_prompt(PromptContinuation),
@@ -1398,20 +1673,6 @@ fn ScreenGridState::cursor_mark_dirty(
   let cy = cursor.y.to_int()
   let physical = self.physical_row(cy)
   self.descs[physical] = self.descs[physical].with_dirty(true)
-}
-
-///|
-fn ScreenGridState::apply_row_prompt(
-  self : ScreenGridState,
-  row_idx : Int32,
-  row_prompt : RowSemanticPrompt,
-) -> Unit {
-  if !(row_prompt is None) {
-    self.set_row_state(
-      row_idx,
-      self.row_state(row_idx).with_semantic_prompt(row_prompt),
-    )
-  }
 }
 
 ///|
