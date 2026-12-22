@@ -47,16 +47,12 @@ fn ScreenGridState::cell_style(
 }
 
 ///|
-fn ScreenGridState::cell_hyperlink(
-  self : ScreenGridState,
+fn wb_cell_hyperlink(
+  grid : ScreenGridState,
   row : Int32,
   col : Int32,
 ) -> CellHyperlink? {
-  if self.row_cells(row)[col].has_hyperlink() {
-    self.hyperlink_table.get(self.link_id_at(row, col))
-  } else {
-    None
-  }
+  grid.cell_hyperlink(row.to_uint16(), col.to_uint16())
 }
 
 ///|
@@ -313,7 +309,7 @@ test "screen grid/full-width scroll dirty flags follow moved and blank rows" {
                 desc.semantic_prompt() == Prompt &&
                 cell.codepoint() == b'A'.to_uint() + row.reinterpret_as_uint() &&
                 trailing.wide() == SpacerHead &&
-                grid.cell_hyperlink(row, 0) == Some(link) else {
+                wb_cell_hyperlink(grid, row, 0) == Some(link) else {
                 fail("expected rows outside the region to remain unchanged")
               }
               continue
@@ -330,7 +326,7 @@ test "screen grid/full-width scroll dirty flags follow moved and blank rows" {
                 desc.styled() &&
                 desc.hyperlink() &&
                 desc.semantic_prompt() == Prompt &&
-                grid.cell_hyperlink(row, 0) == Some(link) &&
+                wb_cell_hyperlink(grid, row, 0) == Some(link) &&
                 trailing.is_empty() else {
                 fail(
                   "expected moved rows to retain metadata after spacer cleanup",
@@ -343,7 +339,7 @@ test "screen grid/full-width scroll dirty flags follow moved and blank rows" {
                 !desc.grapheme() &&
                 !desc.hyperlink() &&
                 desc.semantic_prompt() == None &&
-                grid.cell_hyperlink(row, 0) == None &&
+                wb_cell_hyperlink(grid, row, 0) == None &&
                 grid.cell_style(row, 0).bg_color().palette_index() == Some(4) else {
                 fail("expected dirty colored blanks without displaced metadata")
               }
@@ -532,4 +528,123 @@ test "screen grid/all_rows_dirty_unwrapped fast index tracks clean and wrap inva
   guard grid.all_rows_dirty_unwrapped && !expect_row(grid, 0).wrap() else {
     fail("expected scroll after wrap flag to clear wrap and re-establish flag")
   }
+}
+
+///|
+test "screen grid/recompute row flags sees grapheme styling and hyperlinks" {
+  let grid = ScreenGridState::new(1, 3)
+  let mut style = CellStyle::new()
+  style = style.apply_attribute(Bold)
+  let cell = expect_cell(grid, 0, 0)
+    .with_codepoint(b'G'.to_uint(), true)
+    .with_style_id(grid.style_table.intern(style))
+    .with_hyperlink_present(true)
+  grid.row_cells(0)[0] = cell
+  grid.recompute_row_flags(0)
+  let row = expect_row(grid, 0)
+  guard row.grapheme() && row.styled() && row.hyperlink() else {
+    fail("expected recompute row flags to notice graphemes, styles, and links")
+  }
+}
+
+///|
+test "screen grid/empty shared row erase does not intern a background" {
+  let styles = StyleTable::new()
+  let grid = ScreenGridState::from_shared_storage(
+    1,
+    0,
+    FixedArray::make(1, PageRowState::new().with_wrap(true)),
+    FixedArray::make(1, FixedArray::make(0, PageCellState::new())),
+    FixedArray::make(1, None),
+    styles,
+    HyperlinkTable::new(),
+    GraphemeTable::new(),
+  )
+  let cursor = TerminalCursorState::new(1, 1)
+  let count = styles.length()
+  let colored = CellStyle::new().with_bg_color(StyleColor::palette(6))
+  grid.erase_display(cursor, colored, Complete, Off, false)
+  assert_eq(styles.length(), count)
+  assert_eq(grid.row_cells(0).length(), 0)
+  assert_eq(
+    grid.row_state(0),
+    PageRowState::new().with_styled(true).with_dirty(true),
+  )
+  grid.erase_display(cursor, CellStyle::new(), Complete, Off, false)
+  assert_eq(styles.length(), count)
+  assert_eq(grid.row_state(0), PageRowState::new().with_dirty(true))
+}
+
+///|
+test "screen grid/full row erase preserves extra backing cells" {
+  let sentinel = PageCellState::init(b'S'.to_uint())
+  let background = CellStyle::new().with_bg_color(StyleColor::palette(5))
+  for width in [1, 7, 8, 9, 15, 16, 17, 80, 81, 65535] {
+    let backing = FixedArray::make(width + 2, sentinel)
+    let styles = StyleTable::new()
+    let grid = ScreenGridState::from_shared_storage(
+      1,
+      width.to_uint16(),
+      FixedArray::make(1, PageRowState::new().with_wrap(true)),
+      FixedArray::make(1, backing),
+      FixedArray::make(1, None),
+      styles,
+      HyperlinkTable::new(),
+      GraphemeTable::new(),
+    )
+    let cursor = TerminalCursorState::new(1, width.to_uint16())
+    grid.erase_display(cursor, background, Complete, Off, false)
+    for col in 0..<width {
+      assert_eq(backing[col].codepoint(), 0U)
+      assert_eq(styles.get(backing[col].style_id()), background)
+    }
+    assert_eq(backing[width], sentinel)
+    assert_eq(backing[width + 1], sentinel)
+    assert_eq(
+      grid.row_state(0),
+      PageRowState::new().with_styled(true).with_dirty(true),
+    )
+  }
+}
+
+///|
+test "panic screen grid/full row erase rejects a short backing buffer" {
+  let grid = ScreenGridState::from_shared_storage(
+    1,
+    2,
+    FixedArray::make(1, PageRowState::new()),
+    FixedArray::make(1, FixedArray::make(1, PageCellState::new())),
+    FixedArray::make(1, None),
+    StyleTable::new(),
+    HyperlinkTable::new(),
+    GraphemeTable::new(),
+  )
+  grid.erase_display(
+    TerminalCursorState::new(1, 2),
+    CellStyle::new().with_bg_color(StyleColor::palette(7)),
+    Complete,
+    Off,
+    false,
+  )
+}
+
+///|
+test "panic screen grid/full row erase rejects empty backing for positive width" {
+  let grid = ScreenGridState::from_shared_storage(
+    1,
+    1,
+    FixedArray::make(1, PageRowState::new()),
+    FixedArray::make(1, FixedArray::make(0, PageCellState::new())),
+    FixedArray::make(1, None),
+    StyleTable::new(),
+    HyperlinkTable::new(),
+    GraphemeTable::new(),
+  )
+  grid.erase_display(
+    TerminalCursorState::new(1, 1),
+    CellStyle::new(),
+    Complete,
+    Off,
+    false,
+  )
 }

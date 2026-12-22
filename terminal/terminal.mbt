@@ -378,14 +378,14 @@ fn Terminal::point_from_point(
 ///|
 pub fn Terminal::pin(self : Terminal, point : @screen.Point) -> @screen.Pin? {
   match self.screen.scrollback.pin(self.screen.grid, point) {
-    Some(pin) => Some({ screen: self.active_screen, pin, })
+    Some(pin) => Some(@screen.Pin::new(screen=self.active_screen, pin~))
     None => None
   }
 }
 
 ///|
 pub fn Terminal::untrack_pin(self : Terminal, pin : @screen.Pin) -> Unit {
-  match pin.screen {
+  match pin.screen() {
     Primary =>
       if self.active_screen == Primary {
         self.screen.scrollback.untrack_pin_ref(pin)
@@ -407,7 +407,7 @@ pub fn Terminal::point_from_pin(
   pin : @screen.Pin,
   tag : @screen.Tag,
 ) -> @screen.Coordinate? {
-  if pin.screen != self.active_screen {
+  if pin.screen() != self.active_screen {
     return None
   }
   self.screen.scrollback.point_from_pin_ref(self.screen.grid, pin, tag)
@@ -423,12 +423,12 @@ fn Terminal::cell_at_point(
 
 ///|
 pub fn Terminal::rows(self : Terminal) -> @screen.CellCountInt {
-  self.screen.grid.rows
+  self.screen.grid.rows()
 }
 
 ///|
 pub fn Terminal::columns(self : Terminal) -> @screen.CellCountInt {
-  self.screen.grid.cols
+  self.screen.grid.cols()
 }
 
 ///|
@@ -438,7 +438,7 @@ pub fn Terminal::active_screen(self : Terminal) -> @screen.TerminalScreen {
 
 ///|
 pub fn Terminal::total_rows(self : Terminal) -> UInt32 {
-  self.screen.scrollback.total_rows(self.screen.grid.rows)
+  self.screen.scrollback.total_rows(self.screen.grid.rows())
 }
 
 ///|
@@ -448,7 +448,7 @@ pub fn Terminal::scrollback_rows(self : Terminal) -> UInt32 {
 
 ///|
 pub fn Terminal::scrollbar(self : Terminal) -> @screen.TerminalScrollbar {
-  self.screen.scrollback.scrollbar(self.screen.grid.rows)
+  self.screen.scrollback.scrollbar(self.screen.grid.rows())
 }
 
 ///|
@@ -543,8 +543,8 @@ pub fn Terminal::take_effects(self : Terminal) -> Array[Effect] {
 ///|
 pub fn Terminal::size(self : Terminal) -> @vt.Size {
   @vt.Size::new(
-    rows=self.screen.grid.rows,
-    columns=self.screen.grid.cols,
+    rows=self.screen.grid.rows(),
+    columns=self.screen.grid.cols(),
     cell_width=self.cell_width_px,
     cell_height=self.cell_height_px,
   )
@@ -588,8 +588,8 @@ pub fn Terminal::resize(
     raise InvalidDimensions(columns~, rows~)
   }
 
-  let grid_changed = columns != self.screen.grid.cols ||
-    rows != self.screen.grid.rows
+  let grid_changed = columns != self.screen.grid.cols() ||
+    rows != self.screen.grid.rows()
   if grid_changed {
     ignore(self.primary_storage.resize(rows, columns))
     ignore(self.alternate_storage.resize(rows, columns))
@@ -669,8 +669,8 @@ fn Terminal::restore_cursor(self : Terminal) -> Unit {
 
 ///|
 fn Terminal::full_reset(self : Terminal) -> Unit {
-  let rows = self.screen.grid.rows
-  let cols = self.screen.grid.cols
+  let rows = self.screen.grid.rows()
+  let cols = self.screen.grid.cols()
   self.primary_storage = TerminalScreenStorage::new(
     rows,
     cols,
@@ -786,13 +786,13 @@ pub fn Terminal::screen_cell_grapheme_codepoints_snapshot(
 // minted from it, so renderers/formatters resolve their styles through it. The
 // active grid shares its `PageList`'s table, which also covers scrollback rows.
 fn Terminal::active_style_table(self : Terminal) -> @screen.StyleTable {
-  self.screen.grid.style_table
+  self.screen.grid.style_table()
 }
 
 ///|
 // The active screen's grapheme intern table (see `active_style_table`).
 fn Terminal::active_grapheme_table(self : Terminal) -> @screen.GraphemeTable {
-  self.screen.grid.grapheme_table
+  self.screen.grid.grapheme_table()
 }
 
 ///|
@@ -800,5 +800,5 @@ fn Terminal::active_grapheme_table(self : Terminal) -> @screen.GraphemeTable {
 // by `RenderState` so a render-snapshot-driven renderer can resolve a cell's OSC 8
 // uri from the snapshot alone, the same way it resolves styles and graphemes.
 fn Terminal::active_hyperlink_table(self : Terminal) -> @screen.HyperlinkTable {
-  self.screen.grid.hyperlink_table
+  self.screen.grid.hyperlink_table()
 }

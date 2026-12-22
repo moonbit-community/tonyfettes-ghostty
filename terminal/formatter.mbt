@@ -139,7 +139,7 @@ pub fn Formatter::new(
 ///|
 pub fn Formatter::format(self : Formatter) -> Bytes {
   let state = self.terminal
-  let total_rows = state.screen.scrollback.total_rows(state.screen.grid.rows)
+  let total_rows = state.screen.scrollback.total_rows(state.screen.grid.rows())
   if total_rows == 0U {
     return b""
   }
@@ -196,7 +196,7 @@ fn formatter_selection_bounds(
   state : Terminal,
   total_rows : UInt32,
 ) -> FormatterSelectionBounds? {
-  let cols = state.screen.grid.cols
+  let cols = state.screen.grid.cols()
   if cols == 0 {
     return None
   }
@@ -335,7 +335,9 @@ fn formatter_write_content(
                     blank_cells = 0
                   }
 
-                  let style = state.screen.grid.style_table.get(cell.style_id())
+                  let style = state.screen.grid
+                    .style_table()
+                    .get(cell.style_id())
                   let hyperlink = if formatter.opts.emit == Html {
                     // The id lives in the row's `link_ids` side array, resolved by
                     // position (the cell carries only a presence bit).
@@ -361,7 +363,7 @@ fn formatter_write_content(
                   formatter_write_cell_text(
                     formatter.opts.emit,
                     cell,
-                    state.screen.grid.grapheme_table.get(cell.grapheme_id()),
+                    state.screen.grid.grapheme_table().get(cell.grapheme_id()),
                     buffer,
                   )
                   x += 1
@@ -384,7 +386,7 @@ fn formatter_row_bounds(
   bounds : FormatterSelectionBounds,
   row : Int32,
 ) -> FormatterRowBounds? {
-  let cols = state.screen.grid.cols.to_int()
+  let cols = state.screen.grid.cols().to_int()
   if cols <= 0 {
     return None
   }

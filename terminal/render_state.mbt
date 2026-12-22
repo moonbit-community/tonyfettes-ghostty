@@ -416,7 +416,10 @@ fn snapshot_render_link_ids(
       let arr = match links {
         Some(arr) => arr
         None => {
-          let arr = FixedArray::make(cells.length(), @screen.no_hyperlink_id)
+          let arr = FixedArray::make(
+            cells.length(),
+            @screen.HyperlinkId::none(),
+          )
           links = Some(arr)
           arr
         }
@@ -547,7 +550,7 @@ fn render_cell_hyperlink_at(
       if cell.has_hyperlink() {
         let id = match state.row_link_ids[row_idx] {
           Some(links) => links[col_idx]
-          None => @screen.no_hyperlink_id
+          None => @screen.HyperlinkId::none()
         }
         state.hyperlink_table.get(id)
       } else {
@@ -596,7 +599,7 @@ fn render_cell_background_color(
 ) -> @color.RGB? {
   // Every cell keeps its background in the style now (no separate background
   // content kind), so this is just the style's resolved bg.
-  style.bg_color_rgb(palette)
+  style.bg_rgb(palette)
 }
 
 ///|

@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum ScreenEraseLineMode {
   Right
   Left
@@ -6,6 +7,7 @@ pub(all) enum ScreenEraseLineMode {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ScreenEraseDisplayMode {
   Below
   Above
@@ -34,7 +36,7 @@ pub(all) enum ScreenEraseDisplayMode {
 // value grid is the follow-on `#valtype PageCellState` change.)
 
 ///|
-pub fn make_row_cells(cols : Int32) -> FixedArray[PageCellState] {
+fn make_row_cells(cols : Int32) -> FixedArray[PageCellState] {
   // Allocate the row's cells in one shot. `FixedArray::make` fills every slot
   // with a copy of the (immutable value) blank cell — a single allocation,
   // versus a `push` loop that reallocs and ref-blits the growing buffer
@@ -48,7 +50,7 @@ pub fn make_row_cells(cols : Int32) -> FixedArray[PageCellState] {
 /// array handles, but it constructs a view through `from_shared_storage` and
 /// accesses logical rows through grid methods instead of assuming physical
 /// index zero is the visible top.
-pub struct ScreenGridState {
+struct ScreenGridState {
   rows : CellCountInt
   cols : CellCountInt
   // Parallel per-row arrays: `descs[i]` and `cells[i]` are row `i`'s descriptor
@@ -87,16 +89,82 @@ pub struct ScreenGridState {
   // Physical slot for logical row zero. Keeping this on the persistent grid
   // object makes a full-screen row relocation a scalar update; all three
   // parallel arrays map through the same value and therefore stay paired.
-  priv mut row_origin : Int32
+  mut row_origin : Int32
   // Whether any row on the active grid may contain a trailing `SpacerHead`
   // cell. False for all non-wide/unwrapped screens, letting full-width scrolls
   // skip dereferencing every surviving row's cell array.
-  priv mut has_spacer_head : Bool
+  mut has_spacer_head : Bool
   // Whether every row in `descs` already has `dirty == true`, `wrap == false`,
   // and `wrap_continuation == false`. True after a whole-screen scroll and
   // preserved by prints and blank-row fills, letting subsequent whole-screen
   // scrolls skip the per-row `descs` sweep completely.
-  priv mut all_rows_dirty_unwrapped : Bool
+  mut all_rows_dirty_unwrapped : Bool
+}
+
+///|
+pub fn ScreenGridState::rows(self : ScreenGridState) -> CellCountInt {
+  self.rows
+}
+
+///|
+pub fn ScreenGridState::cols(self : ScreenGridState) -> CellCountInt {
+  self.cols
+}
+
+///|
+pub fn ScreenGridState::style_table(self : ScreenGridState) -> StyleTable {
+  self.style_table
+}
+
+///|
+pub fn ScreenGridState::hyperlink_table(
+  self : ScreenGridState,
+) -> HyperlinkTable {
+  self.hyperlink_table
+}
+
+///|
+pub fn ScreenGridState::grapheme_table(self : ScreenGridState) -> GraphemeTable {
+  self.grapheme_table
+}
+
+///|
+pub fn ScreenGridState::cell(
+  self : ScreenGridState,
+  row : CellCountInt,
+  col : CellCountInt,
+) -> PageCellState? {
+  let row_idx = row.to_int()
+  let col_idx = col.to_int()
+  if row_idx < 0 ||
+    row_idx >= self.rows.to_int() ||
+    col_idx < 0 ||
+    col_idx >= self.cols.to_int() {
+    None
+  } else {
+    Some(self.row_cells(row_idx)[col_idx])
+  }
+}
+
+///|
+pub fn ScreenGridState::cell_hyperlink(
+  self : ScreenGridState,
+  row : CellCountInt,
+  col : CellCountInt,
+) -> CellHyperlink? {
+  let row_idx = row.to_int()
+  let col_idx = col.to_int()
+  if row_idx < 0 ||
+    row_idx >= self.rows.to_int() ||
+    col_idx < 0 ||
+    col_idx >= self.cols.to_int() {
+    return None
+  }
+  if self.row_cells(row_idx)[col_idx].has_hyperlink() {
+    self.hyperlink_table.get(self.link_id_at(row_idx, col_idx))
+  } else {
+    None
+  }
 }
 
 ///|
@@ -116,7 +184,7 @@ pub fn ScreenGridState::new(
 }
 
 ///|
-pub fn ScreenGridState::new_with_table(
+fn ScreenGridState::new_with_table(
   rows : CellCountInt,
   cols : CellCountInt,
   style_table : StyleTable,
@@ -151,7 +219,7 @@ pub fn ScreenGridState::new_with_table(
 /// zero is logical row zero. Each row buffer must contain at least `cols`
 /// cells; extra backing cells are outside the logical grid. Zero columns are
 /// allowed when constructing shared storage.
-pub fn ScreenGridState::from_shared_storage(
+fn ScreenGridState::from_shared_storage(
   rows : CellCountInt,
   cols : CellCountInt,
   descs : FixedArray[PageRowState],
@@ -209,7 +277,7 @@ fn ScreenGridState::physical_row(
 ///|
 /// Return the descriptor for a known in-range logical row.
 #inline
-pub fn ScreenGridState::row_state(
+fn ScreenGridState::row_state(
   self : ScreenGridState,
   row_idx : Int32,
 ) -> PageRowState {
@@ -233,7 +301,7 @@ fn ScreenGridState::set_row_state(
 ///|
 /// Return the cell buffer for a known in-range logical row.
 #inline
-pub fn ScreenGridState::row_cells(
+fn ScreenGridState::row_cells(
   self : ScreenGridState,
   row_idx : Int32,
 ) -> FixedArray[PageCellState] {
@@ -243,7 +311,7 @@ pub fn ScreenGridState::row_cells(
 ///|
 /// Return the optional hyperlink-id buffer for a known in-range logical row.
 #inline
-pub fn ScreenGridState::row_link_ids(
+fn ScreenGridState::row_link_ids(
   self : ScreenGridState,
   row_idx : Int32,
 ) -> FixedArray[HyperlinkId]? {
@@ -265,7 +333,7 @@ fn ScreenGridState::set_row_link_ids(
 /// Replace all three storage components for one known in-range logical row.
 /// `PageList` uses this while rebuilding a normalized grid from resized or
 /// reflowed rows.
-pub fn ScreenGridState::replace_row(
+fn ScreenGridState::replace_row(
   self : ScreenGridState,
   row_idx : Int32,
   desc : PageRowState,
@@ -293,7 +361,7 @@ pub fn ScreenGridState::replace_row(
 /// should gate on the cell's `has_hyperlink()` presence bit; a non-none result
 /// here always coincides with that bit being set, but the converse read of a
 /// dead slot is harmless.
-pub fn ScreenGridState::link_id_at(
+fn ScreenGridState::link_id_at(
   self : ScreenGridState,
   row_idx : Int32,
   col_idx : Int32,
@@ -329,7 +397,7 @@ fn ScreenGridState::set_link_id(
 /// Offer a `cols`-wide cell array (from a row evicted out of scrollback) to the
 /// blank-row free list. Wrong-width arrays (e.g. across a resize) and overflow
 /// past the screen height are dropped to GC rather than pooled.
-pub fn ScreenGridState::recycle_row_cells(
+fn ScreenGridState::recycle_row_cells(
   self : ScreenGridState,
   cells : FixedArray[PageCellState],
 ) -> Unit {
@@ -1994,6 +2062,12 @@ pub fn ScreenGridState::write_cell(
   if has_link {
     self.set_link_id(row_idx, col_idx, link_id)
   }
+  self.set_row_state(
+    row_idx,
+    self
+    .row_state(row_idx)
+    .record_cell_write(styled=!style.is_default(), hyperlink=has_link),
+  )
 }
 
 ///|
@@ -2015,7 +2089,7 @@ fn ScreenGridState::move_cell_in_row(
 }
 
 ///|
-pub fn ScreenGridState::recompute_row_flags(
+fn ScreenGridState::recompute_row_flags(
   self : ScreenGridState,
   row_idx : Int32,
 ) -> Unit {
@@ -2049,7 +2123,7 @@ pub fn ScreenGridState::recompute_row_flags(
 }
 
 ///|
-pub fn screen_dimension(value : CellCountInt) -> CellCountInt {
+fn screen_dimension(value : CellCountInt) -> CellCountInt {
   if value == 0 {
     1
   } else {
