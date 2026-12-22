@@ -15,7 +15,6 @@ import {
 type MouseEncoder
 pub fn MouseEncoder::any_button_pressed(Self) -> Bool
 pub fn MouseEncoder::encode(Self, @input.MouseInputEvent) -> Bytes
-pub fn MouseEncoder::equal(Self, Self) -> Bool
 pub fn MouseEncoder::event(Self) -> @input.MouseEvent
 pub fn MouseEncoder::format(Self) -> @input.MouseFormat
 pub fn MouseEncoder::new() -> Self
@@ -33,7 +32,6 @@ pub fn MouseEncoder::track_last_cell(Self) -> Bool
 type MouseEncoderSize
 pub fn MouseEncoderSize::cell_height(Self) -> UInt32
 pub fn MouseEncoderSize::cell_width(Self) -> UInt32
-pub fn MouseEncoderSize::equal(Self, Self) -> Bool
 pub fn MouseEncoderSize::new(UInt32, UInt32, UInt32, UInt32, padding_top? : UInt32, padding_bottom? : UInt32, padding_right? : UInt32, padding_left? : UInt32) -> Self?
 pub fn MouseEncoderSize::padding_bottom(Self) -> UInt32
 pub fn MouseEncoderSize::padding_left(Self) -> UInt32

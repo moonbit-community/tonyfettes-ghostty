@@ -14,7 +14,6 @@ pub fn paste_is_safe(Bytes) -> Bool
 #derive(Eq, @debug.Debug)
 type PasteOptions
 pub fn PasteOptions::encode(Self, Bytes) -> Bytes
-pub fn PasteOptions::equal(Self, Self) -> Bool
 pub fn PasteOptions::new(Bool) -> Self
 
 // Type aliases

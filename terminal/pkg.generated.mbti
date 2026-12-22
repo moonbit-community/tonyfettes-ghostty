@@ -43,7 +43,6 @@ pub fn terminal_system_set_log((SystemLogLevel, Bytes, Bytes) -> Unit) -> Unit
 // Types and methods
 #derive(Eq, @debug.Debug)
 type BuildInfo
-pub fn BuildInfo::equal(Self, Self) -> Bool
 pub fn BuildInfo::kitty_graphics(Self) -> Bool
 pub fn BuildInfo::optimize(Self) -> OptimizeMode
 pub fn BuildInfo::simd(Self) -> Bool
@@ -54,7 +53,6 @@ pub fn BuildInfo::version_string(Self) -> String
 #derive(Eq, @debug.Debug)
 type BuildVersion
 pub fn BuildVersion::build(Self) -> String?
-pub fn BuildVersion::equal(Self, Self) -> Bool
 pub fn BuildVersion::major(Self) -> UInt32
 pub fn BuildVersion::minor(Self) -> UInt32
 pub fn BuildVersion::patch(Self) -> UInt32
@@ -67,7 +65,6 @@ pub(all) enum Format {
   Vt
   Html
 }
-pub fn Format::equal(Self, Self) -> Bool
 
 type Formatter
 pub fn Formatter::format(Self) -> Bytes
@@ -79,7 +76,6 @@ pub fn FormatterOptions::new(Format, unwrap? : Bool, trim? : Bool, selection? : 
 #derive(Eq, @debug.Debug)
 type FormatterScreenExtra
 pub fn FormatterScreenExtra::all() -> Self
-pub fn FormatterScreenExtra::equal(Self, Self) -> Bool
 pub fn FormatterScreenExtra::new(cursor? : Bool, style? : Bool, hyperlink? : Bool, protection? : Bool, kitty_keyboard? : Bool, charsets? : Bool) -> Self
 pub fn FormatterScreenExtra::none() -> Self
 pub fn FormatterScreenExtra::styles() -> Self
@@ -87,7 +83,6 @@ pub fn FormatterScreenExtra::styles() -> Self
 #derive(Eq, @debug.Debug)
 type FormatterTerminalExtra
 pub fn FormatterTerminalExtra::all() -> Self
-pub fn FormatterTerminalExtra::equal(Self, Self) -> Bool
 pub fn FormatterTerminalExtra::new(palette? : Bool, modes? : Bool, scrolling_region? : Bool, tabstops? : Bool, pwd? : Bool, keyboard? : Bool, screen? : FormatterScreenExtra) -> Self
 pub fn FormatterTerminalExtra::none() -> Self
 pub fn FormatterTerminalExtra::styles() -> Self
@@ -105,7 +100,6 @@ pub(all) enum KittyGraphicsCompression {
   None
   ZlibDeflate
 }
-pub fn KittyGraphicsCompression::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KittyGraphicsFormat {
@@ -113,13 +107,11 @@ pub(all) enum KittyGraphicsFormat {
   Rgba
   Png
 }
-pub fn KittyGraphicsFormat::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type KittyImage
 pub fn KittyImage::compression(Self) -> KittyGraphicsCompression
 pub fn KittyImage::data(Self) -> Bytes
-pub fn KittyImage::equal(Self, Self) -> Bool
 pub fn KittyImage::format(Self) -> KittyGraphicsFormat
 pub fn KittyImage::height(Self) -> UInt32
 pub fn KittyImage::id(Self) -> UInt32
@@ -129,7 +121,6 @@ pub fn KittyImage::width(Self) -> UInt32
 #derive(Eq, @debug.Debug)
 type KittyKeyboardState
 pub fn KittyKeyboardState::current(Self) -> @stream.KittyKeyboardFlags
-pub fn KittyKeyboardState::equal(Self, Self) -> Bool
 pub fn KittyKeyboardState::new() -> Self
 pub fn KittyKeyboardState::pop(Self, UInt16) -> Unit
 pub fn KittyKeyboardState::push(Self, @stream.KittyKeyboardFlags) -> Unit
@@ -162,7 +153,6 @@ pub fn KittyPlacement::z(Self) -> Int32
 #derive(Eq, @debug.Debug)
 type KittyPlacementGridSize
 pub fn KittyPlacementGridSize::cols(Self) -> UInt32
-pub fn KittyPlacementGridSize::equal(Self, Self) -> Bool
 pub fn KittyPlacementGridSize::rows(Self) -> UInt32
 
 type KittyPlacementIterator
@@ -175,17 +165,14 @@ pub(all) enum KittyPlacementLayer {
   BelowText
   AboveText
 }
-pub fn KittyPlacementLayer::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type KittyPlacementPixelSize
-pub fn KittyPlacementPixelSize::equal(Self, Self) -> Bool
 pub fn KittyPlacementPixelSize::height(Self) -> UInt32
 pub fn KittyPlacementPixelSize::width(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 type KittyPlacementRenderInfo
-pub fn KittyPlacementRenderInfo::equal(Self, Self) -> Bool
 pub fn KittyPlacementRenderInfo::grid_size(Self) -> KittyPlacementGridSize
 pub fn KittyPlacementRenderInfo::pixel_size(Self) -> KittyPlacementPixelSize
 pub fn KittyPlacementRenderInfo::source_rect(Self) -> KittyPlacementSourceRect
@@ -193,7 +180,6 @@ pub fn KittyPlacementRenderInfo::viewport_position(Self) -> KittyPlacementViewpo
 
 #derive(Eq, @debug.Debug)
 type KittyPlacementSourceRect
-pub fn KittyPlacementSourceRect::equal(Self, Self) -> Bool
 pub fn KittyPlacementSourceRect::height(Self) -> UInt32
 pub fn KittyPlacementSourceRect::width(Self) -> UInt32
 pub fn KittyPlacementSourceRect::x(Self) -> UInt32
@@ -202,7 +188,6 @@ pub fn KittyPlacementSourceRect::y(Self) -> UInt32
 #derive(Eq, @debug.Debug)
 type KittyPlacementViewportPosition
 pub fn KittyPlacementViewportPosition::col(Self) -> Int32
-pub fn KittyPlacementViewportPosition::equal(Self, Self) -> Bool
 pub fn KittyPlacementViewportPosition::row(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
@@ -212,7 +197,6 @@ pub(all) enum OptimizeMode {
   ReleaseSmall
   ReleaseFast
 }
-pub fn OptimizeMode::equal(Self, Self) -> Bool
 
 #derive(Eq)
 pub(all) enum RenderDirty {
@@ -220,7 +204,6 @@ pub(all) enum RenderDirty {
   Partial
   Full
 }
-pub fn RenderDirty::equal(Self, Self) -> Bool
 
 type RenderRowCells
 pub fn RenderRowCells::background_color(Self) -> @color.RGB?
@@ -345,7 +328,6 @@ pub fn StreamTerminal::width_px(Self) -> UInt32
 #derive(Eq, @debug.Debug)
 type SystemImage
 pub fn SystemImage::data(Self) -> Bytes
-pub fn SystemImage::equal(Self, Self) -> Bool
 pub fn SystemImage::height(Self) -> UInt32
 pub fn SystemImage::new(UInt32, UInt32, Bytes) -> Self
 pub fn SystemImage::width(Self) -> UInt32
@@ -357,12 +339,10 @@ pub(all) enum SystemLogLevel {
   Info
   Debug
 }
-pub fn SystemLogLevel::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type TerminalInputFlags
 pub fn TerminalInputFlags::apply_modify_key_format(Self, @ansi.ModifyKeyFormat) -> Unit
-pub fn TerminalInputFlags::equal(Self, Self) -> Bool
 pub fn TerminalInputFlags::full_reset(Self) -> Unit
 pub fn TerminalInputFlags::modify_other_keys_2(Self) -> Bool
 pub fn TerminalInputFlags::mouse_shift_capture(Self) -> Bool?
@@ -371,7 +351,6 @@ pub fn TerminalInputFlags::set_mouse_shift_capture(Self, Bool) -> Unit
 
 #derive(Eq, @debug.Debug)
 type TerminalSurfaceTypeInfo
-pub fn TerminalSurfaceTypeInfo::equal(Self, Self) -> Bool
 pub fn TerminalSurfaceTypeInfo::mapping(Self) -> TerminalSurfaceTypeMapping
 pub fn TerminalSurfaceTypeInfo::moonbit_surface(Self) -> String
 pub fn TerminalSurfaceTypeInfo::note(Self) -> String?
@@ -383,7 +362,6 @@ pub(all) enum TerminalSurfaceTypeMapping {
   Native
   Absorbed
 }
-pub fn TerminalSurfaceTypeMapping::equal(Self, Self) -> Bool
 
 // Type aliases
 pub using @selection {type Selection}

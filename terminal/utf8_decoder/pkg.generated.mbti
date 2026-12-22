@@ -16,7 +16,6 @@ pub struct DecodeResult {
   consumed : Int32
   decoded : Int32
 }
-pub fn DecodeResult::equal(Self, Self) -> Bool
 
 pub struct Utf8Decoded {
   value : UInt32?
@@ -25,7 +24,6 @@ pub struct Utf8Decoded {
 
 #derive(Eq, @debug.Debug)
 type Utf8Decoder
-pub fn Utf8Decoder::equal(Self, Self) -> Bool
 pub fn Utf8Decoder::is_accept_state(Self) -> Bool
 pub fn Utf8Decoder::new() -> Self
 pub fn Utf8Decoder::next(Self, Byte) -> Utf8Decoded

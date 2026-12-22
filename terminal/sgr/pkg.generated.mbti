@@ -47,7 +47,6 @@ pub(all) enum SgrAttribute {
   Color256Bg(Byte)
   Color256Fg(Byte)
 }
-pub fn SgrAttribute::equal(Self, Self) -> Bool
 
 #derive(@debug.Debug)
 type SgrParser
@@ -67,14 +66,12 @@ pub(all) enum SgrUnderline {
   Dotted
   Dashed
 }
-pub fn SgrUnderline::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SgrUnknown {
   full : ReadOnlyArray[UInt16]
   partial : ArrayView[UInt16]
 }
-pub fn SgrUnknown::equal(Self, Self) -> Bool
 
 // Type aliases
 

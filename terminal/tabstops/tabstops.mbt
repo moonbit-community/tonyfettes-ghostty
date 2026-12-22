@@ -118,16 +118,3 @@ fn TerminalTabstopsState::in_bounds(
 ) -> Bool {
   col >= 0 && col < self.cols
 }
-
-///|
-pub extend TerminalTabstopsState with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TerminalTabstopsState with Eq::{not_equal}
-
-///|
-#deprecated("Use `Debug::to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TerminalTabstopsState with @debug.Debug::{to_repr}

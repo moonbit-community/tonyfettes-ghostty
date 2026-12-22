@@ -73,7 +73,6 @@ type ScreenCharsetState
 pub fn ScreenCharsetState::charset(Self, @charsets.Slots) -> @charsets.Charset
 pub fn ScreenCharsetState::configure(Self, @charsets.Slots, @charsets.Charset) -> Unit
 pub fn ScreenCharsetState::consume_single_shift(Self) -> @charsets.Slots?
-pub fn ScreenCharsetState::equal(Self, Self) -> Bool
 pub fn ScreenCharsetState::gl(Self) -> @charsets.Slots
 pub fn ScreenCharsetState::gr(Self) -> @charsets.Slots
 pub fn ScreenCharsetState::invoke(Self, @charsets.ActiveSlot, @charsets.Slots, Bool) -> Unit
@@ -85,7 +84,6 @@ pub fn ScreenCharsetState::single_shift(Self) -> @charsets.Slots?
 type ScreenSavedCursor
 pub fn ScreenSavedCursor::charset(Self) -> ScreenCharsetState
 pub fn ScreenSavedCursor::cursor_protected(Self) -> Bool
-pub fn ScreenSavedCursor::equal(Self, Self) -> Bool
 pub fn ScreenSavedCursor::origin(Self) -> Bool
 pub fn ScreenSavedCursor::pending_wrap(Self) -> Bool
 pub fn ScreenSavedCursor::style(Self) -> @style.CellStyle
@@ -94,7 +92,6 @@ pub fn ScreenSavedCursor::y(Self) -> UInt16
 
 #derive(Eq, @debug.Debug)
 type ScreenSavedCursorState
-pub fn ScreenSavedCursorState::equal(Self, Self) -> Bool
 pub fn ScreenSavedCursorState::has_saved(Self) -> Bool
 pub fn ScreenSavedCursorState::new() -> Self
 pub fn ScreenSavedCursorState::reset(Self) -> Unit
@@ -107,11 +104,9 @@ pub(all) enum TerminalScreen {
   Primary
   Alternate
 }
-pub fn TerminalScreen::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type TerminalScrollbar
-pub fn TerminalScrollbar::equal(Self, Self) -> Bool
 pub fn TerminalScrollbar::len(Self) -> UInt32
 pub fn TerminalScrollbar::new(UInt32, UInt32, UInt32) -> Self
 pub fn TerminalScrollbar::offset(Self) -> UInt32

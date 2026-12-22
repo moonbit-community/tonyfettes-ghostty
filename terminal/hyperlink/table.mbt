@@ -125,35 +125,3 @@ pub fn HyperlinkTable::get(
     Some(self.list[id.0.to_int() - 1])
   }
 }
-
-///|
-pub extend CellHyperlink with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend CellHyperlink with Eq::{not_equal}
-
-///|
-#deprecated("Use `Debug::to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend CellHyperlink with @debug.Debug::{to_repr}
-
-///|
-pub extend CellHyperlink with Hash::{hash, hash_combine}
-
-///|
-pub extend HyperlinkId with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend HyperlinkId with Eq::{not_equal}
-
-///|
-#deprecated("Use `Debug::to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend HyperlinkId with @debug.Debug::{to_repr}
-
-///|
-pub extend HyperlinkId with Hash::{hash, hash_combine}

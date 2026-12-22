@@ -17,7 +17,6 @@ pub(all) enum SizeReportStyle {
   Csi18t
   Csi21t
 }
-pub fn SizeReportStyle::equal(Self, Self) -> Bool
 
 // Type aliases
 

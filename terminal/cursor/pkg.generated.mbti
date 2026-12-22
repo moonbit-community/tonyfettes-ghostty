@@ -17,7 +17,6 @@ pub(all) enum CursorVisualStyle {
   Bar
   Underline
 }
-pub fn CursorVisualStyle::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TerminalCursorState {
@@ -34,7 +33,6 @@ pub(all) struct TerminalCursorState {
 }
 pub fn TerminalCursorState::apply_cursor_style(Self, @ansi.CursorStyle) -> Bool
 pub fn TerminalCursorState::bottom_margin(Self) -> UInt16
-pub fn TerminalCursorState::equal(Self, Self) -> Bool
 pub fn TerminalCursorState::full_reset(Self) -> Unit
 pub fn TerminalCursorState::left_margin(Self) -> UInt16
 pub fn TerminalCursorState::new(UInt16, UInt16) -> Self

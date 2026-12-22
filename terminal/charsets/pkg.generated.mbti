@@ -16,7 +16,6 @@ pub(all) enum ActiveSlot {
   Gl
   Gr
 }
-pub fn ActiveSlot::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Charset {
@@ -25,7 +24,6 @@ pub(all) enum Charset {
   British
   DecSpecial
 }
-pub fn Charset::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Slots {
@@ -34,7 +32,6 @@ pub(all) enum Slots {
   G2
   G3
 }
-pub fn Slots::equal(Self, Self) -> Bool
 
 // Type aliases
 pub type CharsetTable = ReadOnlyArray[UInt16]

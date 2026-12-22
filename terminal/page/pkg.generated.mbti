@@ -16,9 +16,6 @@ pub let no_grapheme_id : GraphemeId
 // Types and methods
 #derive(Eq, Hash, @debug.Debug)
 type GraphemeId
-pub fn GraphemeId::equal(Self, Self) -> Bool
-pub fn GraphemeId::hash(Self) -> Int32
-pub fn GraphemeId::hash_combine(Self, Hasher) -> Unit
 
 pub struct GraphemeTable {
   // private fields
@@ -29,12 +26,10 @@ pub fn GraphemeTable::new() -> Self
 
 #derive(Eq, @debug.Debug)
 type PageCellFlags
-pub fn PageCellFlags::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type PageCellState
 pub fn PageCellState::codepoint(Self) -> UInt32
-pub fn PageCellState::equal(Self, Self) -> Bool
 pub fn PageCellState::grapheme_id(Self) -> GraphemeId
 pub fn PageCellState::grid_width(Self) -> Int32
 pub fn PageCellState::has_grapheme(Self) -> Bool
@@ -63,12 +58,10 @@ pub(all) enum PageCellWide {
   SpacerTail
   SpacerHead
 }
-pub fn PageCellWide::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 type PageRowState
 pub fn PageRowState::dirty(Self) -> Bool
-pub fn PageRowState::equal(Self, Self) -> Bool
 pub fn PageRowState::equals_ignoring_dirty(Self, Self) -> Bool
 pub fn PageRowState::grapheme(Self) -> Bool
 pub fn PageRowState::hyperlink(Self) -> Bool
@@ -95,7 +88,6 @@ pub(all) enum RowSemanticPrompt {
   Prompt
   PromptContinuation
 }
-pub fn RowSemanticPrompt::equal(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SemanticContent {
@@ -103,7 +95,6 @@ pub(all) enum SemanticContent {
   Input
   Prompt
 }
-pub fn SemanticContent::equal(Self, Self) -> Bool
 
 // Type aliases
 

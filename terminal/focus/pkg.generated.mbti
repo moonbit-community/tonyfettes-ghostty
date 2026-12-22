@@ -16,7 +16,6 @@ pub(all) enum FocusEvent {
   Lost
 }
 pub fn FocusEvent::encode(Self) -> Bytes
-pub fn FocusEvent::equal(Self, Self) -> Bool
 
 // Type aliases
 

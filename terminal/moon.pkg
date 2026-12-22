@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/core/debug",
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/utf8",
   "tonyfettes/ghostty/terminal/ansi",
