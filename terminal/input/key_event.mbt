@@ -235,19 +235,17 @@ pub(all) enum Key {
 }
 
 ///|
-/// Abstract (no `pub`): a host key event whose fields are consumed together by
-/// `KeyEncoder` (a `key` that disagrees with `utf8`/`unshifted_codepoint`
-/// encodes nonsense). Build one with `new` + the `set_*` mutators and read it
-/// through the getters, so malformed field combinations aren't part of the ABI.
+/// Abstract (no `pub`): an immutable host key event consumed by `KeyEncoder`.
+/// Construct via `KeyEvent::new(...)` and read through the getters.
 #derive(Eq, Debug)
 struct KeyEvent {
-  mut action : KeyAction
-  mut key : Key
-  mut mods : KeyMods
-  mut consumed_mods : KeyMods
-  mut composing : Bool
-  mut utf8 : Bytes
-  mut unshifted_codepoint : UInt32
+  action : KeyAction
+  key : Key
+  mods : KeyMods
+  consumed_mods : KeyMods
+  composing : Bool
+  utf8 : Bytes
+  unshifted_codepoint : UInt32
 }
 
 ///|
@@ -320,8 +318,50 @@ let key_codepoint_map : ReadOnlyArray[(UInt32, Key)] = [
 ]
 
 ///|
-pub fn KeyMods::new() -> KeyMods {
-  KeyMods(0)
+pub fn KeyMods::new(
+  shift~ : Bool = false,
+  ctrl~ : Bool = false,
+  alt~ : Bool = false,
+  super_~ : Bool = false,
+  caps_lock~ : Bool = false,
+  num_lock~ : Bool = false,
+  shift_side~ : KeyModSide = Left,
+  ctrl_side~ : KeyModSide = Left,
+  alt_side~ : KeyModSide = Left,
+  super_side~ : KeyModSide = Left,
+) -> KeyMods {
+  let mut raw : UInt16 = 0
+  if shift {
+    raw = raw | KeyModsShiftMask
+  }
+  if ctrl {
+    raw = raw | KeyModsCtrlMask
+  }
+  if alt {
+    raw = raw | KeyModsAltMask
+  }
+  if super_ {
+    raw = raw | KeyModsSuperMask
+  }
+  if caps_lock {
+    raw = raw | KeyModsCapsLockMask
+  }
+  if num_lock {
+    raw = raw | KeyModsNumLockMask
+  }
+  if shift_side == Right {
+    raw = raw | KeyModsShiftSideMask
+  }
+  if ctrl_side == Right {
+    raw = raw | KeyModsCtrlSideMask
+  }
+  if alt_side == Right {
+    raw = raw | KeyModsAltSideMask
+  }
+  if super_side == Right {
+    raw = raw | KeyModsSuperSideMask
+  }
+  KeyMods(raw)
 }
 
 ///|
@@ -455,16 +495,16 @@ pub fn Key::codepoint(self : Key) -> UInt32? {
 }
 
 ///|
-pub fn KeyEvent::new() -> KeyEvent {
-  {
-    action: Press,
-    key: Unidentified,
-    mods: KeyMods::new(),
-    consumed_mods: KeyMods::new(),
-    composing: false,
-    utf8: b"",
-    unshifted_codepoint: 0U,
-  }
+pub fn KeyEvent::new(
+  key~ : Key = Unidentified,
+  action~ : KeyAction = Press,
+  mods~ : KeyMods = KeyMods::new(),
+  consumed_mods~ : KeyMods = KeyMods::new(),
+  composing~ : Bool = false,
+  utf8~ : Bytes = b"",
+  unshifted_codepoint~ : UInt32 = 0U,
+) -> KeyEvent {
+  { action, key, mods, consumed_mods, composing, utf8, unshifted_codepoint, }
 }
 
 ///|
@@ -473,18 +513,8 @@ pub fn KeyEvent::action(self : KeyEvent) -> KeyAction {
 }
 
 ///|
-pub fn KeyEvent::set_action(self : KeyEvent, value : KeyAction) -> Unit {
-  self.action = value
-}
-
-///|
 pub fn KeyEvent::key(self : KeyEvent) -> Key {
   self.key
-}
-
-///|
-pub fn KeyEvent::set_key(self : KeyEvent, value : Key) -> Unit {
-  self.key = value
 }
 
 ///|
@@ -493,18 +523,8 @@ pub fn KeyEvent::mods(self : KeyEvent) -> KeyMods {
 }
 
 ///|
-pub fn KeyEvent::set_mods(self : KeyEvent, value : KeyMods) -> Unit {
-  self.mods = value
-}
-
-///|
 pub fn KeyEvent::consumed_mods(self : KeyEvent) -> KeyMods {
   self.consumed_mods
-}
-
-///|
-pub fn KeyEvent::set_consumed_mods(self : KeyEvent, value : KeyMods) -> Unit {
-  self.consumed_mods = value
 }
 
 ///|
@@ -513,31 +533,13 @@ pub fn KeyEvent::composing(self : KeyEvent) -> Bool {
 }
 
 ///|
-pub fn KeyEvent::set_composing(self : KeyEvent, value : Bool) -> Unit {
-  self.composing = value
-}
-
-///|
 pub fn KeyEvent::utf8(self : KeyEvent) -> Bytes {
   self.utf8
 }
 
 ///|
-pub fn KeyEvent::set_utf8(self : KeyEvent, value : Bytes) -> Unit {
-  self.utf8 = value
-}
-
-///|
 pub fn KeyEvent::unshifted_codepoint(self : KeyEvent) -> UInt32 {
   self.unshifted_codepoint
-}
-
-///|
-pub fn KeyEvent::set_unshifted_codepoint(
-  self : KeyEvent,
-  value : UInt32,
-) -> Unit {
-  self.unshifted_codepoint = value
 }
 
 ///|

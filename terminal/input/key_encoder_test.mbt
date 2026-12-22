@@ -8,15 +8,15 @@ fn make_key_event(
   consumed_mods~ : @input.KeyMods = @input.KeyMods::new(),
   composing~ : Bool = false,
 ) -> @input.KeyEvent {
-  let event = @input.KeyEvent::new()
-  event.set_key(key)
-  event.set_mods(mods)
-  event.set_utf8(utf8)
-  event.set_unshifted_codepoint(unshifted_codepoint)
-  event.set_action(action)
-  event.set_consumed_mods(consumed_mods)
-  event.set_composing(composing)
-  event
+  @input.KeyEvent::new(
+    key~,
+    action~,
+    mods~,
+    consumed_mods~,
+    composing~,
+    utf8~,
+    unshifted_codepoint~,
+  )
 }
 
 ///|
