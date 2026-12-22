@@ -134,7 +134,7 @@ fn KittyGraphicsPlacement::is_virtual(self : KittyGraphicsPlacement) -> Bool {
 }
 
 ///|
-fn KittyGraphicsPlacement::deinit(
+fn KittyGraphicsPlacement::untrack(
   self : KittyGraphicsPlacement,
   scrollback : @screen.PageList,
 ) -> Unit {
@@ -411,7 +411,7 @@ fn KittyGraphicsState::add_placement(
       existing.image_id == image_id &&
       existing.external &&
       existing.placement_id == placement_id {
-      existing.deinit(scrollback)
+      existing.untrack(scrollback)
     } else {
       next.push(existing)
     }
@@ -459,7 +459,7 @@ fn KittyGraphicsState::delete_by_id(
     }
     if matches {
       removed = true
-      placement.deinit(scrollback)
+      placement.untrack(scrollback)
     } else {
       next.push(placement)
     }
@@ -494,7 +494,7 @@ fn KittyGraphicsState::clear_placements(
   scrollback : @screen.PageList,
 ) -> Unit {
   for placement in self.placements {
-    placement.deinit(scrollback)
+    placement.untrack(scrollback)
   }
   self.placements = []
 }

@@ -36,8 +36,6 @@ test "kitty graphics/exposes empty owner defaults" {
     !(graphics.placement_iterator().next() is Some(_)) else {
     fail("expected default kitty graphics owner state")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -68,9 +66,6 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
     rejected.length() == 1 else {
     fail("expected terminal without png decoder to reject png transmit")
   }
-
-  without_decoder.deinit()
-  terminal.deinit()
 }
 
 ///|
@@ -141,7 +136,6 @@ test "kitty graphics/image lookup and placement geometry match transmitted state
   }
 
   terminal.untrack_selection(rect)
-  terminal.deinit()
 }
 
 ///|
@@ -165,7 +159,6 @@ test "kitty graphics/placement pin survives column resize reflow" {
   }
 
   terminal.untrack_selection(rect)
-  terminal.deinit()
 }
 
 ///|
@@ -198,8 +191,6 @@ test "kitty graphics/source rect and virtual placement stay typed" {
     virtual_placement.viewport_position() == None else {
     fail("expected explicit source rect and virtual placement behavior")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -225,8 +216,6 @@ test "kitty graphics/zero cell metrics keep geometry absent" {
     placement.render_info().viewport_position() == None else {
     fail("expected zero pixel cell metrics to suppress grid geometry")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -248,8 +237,6 @@ test "kitty graphics/stale placements drop coordinate queries after reset" {
   guard rect_missing && placement.viewport_position() == None else {
     fail("expected reset to invalidate stale placement row-id queries")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -281,8 +268,6 @@ test "kitty graphics/layer filters and inactive screen handles stay queryable" {
       "expected primary kitty graphics handle to survive active-screen switch",
     )
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -309,8 +294,6 @@ test "kitty graphics/alternate owner survives screen switches" {
     viewport.row() == 0 else {
     fail("expected alternate-screen kitty graphics handles to stay live")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -334,8 +317,6 @@ test "kitty graphics/viewport position tracks visible and off-screen placements"
   guard next_placement(terminal.kitty_graphics()).viewport_position() == None else {
     fail("expected fully off-screen placement to report no viewport position")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -368,8 +349,6 @@ test "kitty graphics/rgba placement clamps to screen bounds" {
   guard placement.render_info().viewport_position() == Some(viewport) else {
     fail("expected rgba render info to retain viewport position")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -401,6 +380,4 @@ test "kitty graphics/no-op delete selectors preserve visible state" {
     placement.rect().unwrap().rectangle() else {
     fail("expected no-op kitty delete selectors to preserve image state")
   }
-
-  terminal.deinit()
 }

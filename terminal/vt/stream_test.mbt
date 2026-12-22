@@ -1,7 +1,6 @@
 ///|
 struct Recorder {
   actions : Array[@vt.StreamAction]
-  deinitialized : Array[Bool]
 }
 
 ///|
@@ -15,20 +14,14 @@ impl StreamHandler for Recorder with fn print(self, codepoint) {
 }
 
 ///|
-impl StreamHandler for Recorder with fn deinit(self) {
-  self.deinitialized.push(true)
-}
-
-///|
-fn new_stream() -> (@vt.Stream[Recorder], Array[@vt.StreamAction], Array[Bool]) {
+fn new_stream() -> (@vt.Stream[Recorder], Array[@vt.StreamAction]) {
   let actions : Array[@vt.StreamAction] = []
-  let deinitialized : Array[Bool] = []
-  (@vt.Stream::new({ actions, deinitialized, }), actions, deinitialized)
+  (@vt.Stream::new({ actions, }), actions)
 }
 
 ///|
 test "stream/print ascii" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next(b'x')
   guard actions == [StreamPrint(b'x'.to_uint())] else {
     fail("expected ASCII print action")
@@ -37,7 +30,7 @@ test "stream/print ascii" {
 
 ///|
 test "stream/invalid utf8 emits replacement char" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice([0xFF])
   guard actions == [StreamPrint(0xFFFDU)] else {
     fail("expected replacement character action")
@@ -46,7 +39,7 @@ test "stream/invalid utf8 emits replacement char" {
 
 ///|
 test "stream/incomplete utf8 completes across slices" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   let expected_empty : Array[@vt.StreamAction] = []
   stream.next_slice([0xE0])
   guard actions == expected_empty else {
@@ -66,7 +59,7 @@ test "stream/incomplete utf8 completes across slices" {
 
 ///|
 test "stream/c0 controls map to base actions" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   let bytes : Bytes = [0x05, 0x07, 0x08, 0x09, 0x0A, 0x0D, 0x0E, 0x0F]
   for byte in bytes {
     stream.next(byte)
@@ -89,7 +82,7 @@ test "stream/c0 controls map to base actions" {
 
 ///|
 test "stream/ignored escape sequence does not block later text" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B(Bz")
   guard actions ==
     [
@@ -102,7 +95,7 @@ test "stream/ignored escape sequence does not block later text" {
 
 ///|
 test "stream/next handles escape state incrementally" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next(0x1B)
   stream.next(b'[')
   stream.next(b'm')
@@ -114,7 +107,7 @@ test "stream/next handles escape state incrementally" {
 
 ///|
 test "stream/invalid continuation retries same byte as ascii" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice([0xE2])
   stream.next_slice(b"A")
   guard actions == [StreamPrint(0xFFFDU), StreamPrint(b'A'.to_uint())] else {
@@ -124,7 +117,7 @@ test "stream/invalid continuation retries same byte as ascii" {
 
 ///|
 test "stream/incomplete escape at slice end leaves no actions" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next(0x1B)
   stream.next_slice(b"[")
   let expected_empty : Array[@vt.StreamAction] = []
@@ -135,7 +128,7 @@ test "stream/incomplete escape at slice end leaves no actions" {
 
 ///|
 test "stream/slice fast path can enter escape after printable text" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"a\x1B[")
   guard actions == [StreamPrint(b'a'.to_uint())] else {
     fail("expected printable prefix before incomplete CSI")
@@ -144,7 +137,7 @@ test "stream/slice fast path can enter escape after printable text" {
 
 ///|
 test "stream/ignored c0 and parser execute fallback stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next(0x00)
   stream.next(0x01)
   stream.next(0x02)
@@ -158,7 +151,7 @@ test "stream/ignored c0 and parser execute fallback stay silent" {
 
 ///|
 test "stream/csi placeholder returns to ground" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[1Hz")
   guard actions ==
     [StreamCursorPos({ row: 1, col: 1, }), StreamPrint(b'z'.to_uint())] else {
@@ -168,7 +161,7 @@ test "stream/csi placeholder returns to ground" {
 
 ///|
 test "stream/osc dispatch subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]0;hi\x07z\x1B]2;ok\x1B\\!")
   guard actions ==
     [
@@ -183,7 +176,7 @@ test "stream/osc dispatch subset" {
 
 ///|
 test "stream/osc report pwd mouse shape and color operation subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B]7;file:///tmp\x07\x1B]22;pointer\x07\x1B]4;1;?\x1B\\",
   )
@@ -199,7 +192,7 @@ test "stream/osc report pwd mouse shape and color operation subset" {
 
 ///|
 test "stream/osc ignored and invalid commands stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B]1;icon\x07\x1B]22;nosuchshape\x07\x1B]99;ignored\x07z",
   )
@@ -210,7 +203,7 @@ test "stream/osc ignored and invalid commands stay silent" {
 
 ///|
 test "stream/osc clipboard dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]52;;?\x07z")
   guard actions.length() == 2 else {
     fail("expected clipboard action and later printable text")
@@ -227,7 +220,7 @@ test "stream/osc clipboard dispatch" {
 
 ///|
 test "stream/osc kitty color dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]21;foreground=?\x07z")
   guard actions.length() == 2 else {
     fail("expected kitty color action and later printable text")
@@ -248,7 +241,7 @@ test "stream/osc kitty color dispatch" {
 
 ///|
 test "stream/osc9 desktop notification dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]9;hello world\x07z")
   guard actions.length() == 2 else {
     fail("expected OSC 9 notification action and later printable text")
@@ -269,7 +262,7 @@ test "stream/osc9 desktop notification dispatch" {
 
 ///|
 test "stream/osc9 progress report dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]9;4;1;50\x07z")
   guard actions.length() == 2 else {
     fail("expected OSC 9 progress action and later printable text")
@@ -290,7 +283,7 @@ test "stream/osc9 progress report dispatch" {
 
 ///|
 test "stream/osc9 long-tail no-op commands stay silent by upstream design" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B]9;1;250\x07\x1B]9;2;ok\x07\x1B]9;3;tab\x07\x1B]9;5\x07\x1B]9;6;macro\x07\x1B]9;7;proc\x07\x1B]9;8;PATH\x07\x1B]9;10;3\x07\x1B]9;11;note\x07z",
   )
@@ -303,7 +296,7 @@ test "stream/osc9 long-tail no-op commands stay silent by upstream design" {
 
 ///|
 test "stream/osc9 report pwd and semantic prompt reuse existing dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]9;9;file:///tmp\x07\x1B]9;12;abc\x07z")
   guard actions.length() == 3 else {
     fail("expected OSC 9 compatibility dispatch plus printable text")
@@ -322,7 +315,7 @@ test "stream/osc9 report pwd and semantic prompt reuse existing dispatch" {
 
 ///|
 test "stream/osc777 desktop notification dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]777;notify;Title;Body\x07z")
   guard actions.length() == 2 else {
     fail("expected OSC 777 notification action and later printable text")
@@ -343,7 +336,7 @@ test "stream/osc777 desktop notification dispatch" {
 
 ///|
 test "stream/osc1337 copy reuses clipboard dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]1337;Copy=:YWJjMTIz\x07z")
   guard actions.length() == 2 else {
     fail("expected clipboard bridge action and later printable text")
@@ -360,7 +353,7 @@ test "stream/osc1337 copy reuses clipboard dispatch" {
 
 ///|
 test "stream/osc1337 current-dir reuses report-pwd dispatch" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]1337;CurrentDir=file:///tmp\x07z")
   guard actions == [StreamReportPwd("file:///tmp"), StreamPrint(b'z'.to_uint())] else {
     fail("expected OSC 1337 current-dir to reuse report-pwd dispatch")
@@ -369,7 +362,7 @@ test "stream/osc1337 current-dir reuses report-pwd dispatch" {
 
 ///|
 test "stream/osc5522 kitty clipboard stays silent by upstream design" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]5522;type=read:status=OK;Qk9CUg==\x07z")
   guard actions == [StreamPrint(b'z'.to_uint())] else {
     fail(
@@ -380,7 +373,7 @@ test "stream/osc5522 kitty clipboard stays silent by upstream design" {
 
 ///|
 test "stream/osc3008 and osc66 stay silent by upstream design" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]3008;start=myctx;type=shell\x07\x1B]66;s=2;ok\x07z")
   guard actions == [StreamPrint(b'z'.to_uint())] else {
     fail("expected OSC 3008 and OSC 66 to stay silent by upstream design")
@@ -389,7 +382,7 @@ test "stream/osc3008 and osc66 stay silent by upstream design" {
 
 ///|
 test "stream/slice walker handles in-flight escape after printable prefix" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"a\x1B(B")
   guard actions ==
     [
@@ -402,7 +395,7 @@ test "stream/slice walker handles in-flight escape after printable prefix" {
 
 ///|
 test "stream/osc semantic prompt dispatch and return to ground" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]133;A;aid=foo;cl=line\x07z")
   guard actions.length() == 2 else {
     fail("expected semantic prompt action and later printable text")
@@ -426,7 +419,7 @@ test "stream/osc semantic prompt dispatch and return to ground" {
 
 ///|
 test "stream/osc hyperlink dispatch and return to ground" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B]8;id=foo;http://example.com\x07x\x1B]8;;\x07y")
   guard actions.length() == 4 else {
     fail("expected hyperlink actions and later printable text")
@@ -449,7 +442,7 @@ test "stream/osc hyperlink dispatch and return to ground" {
 
 ///|
 test "stream/dcs passthrough emits lifecycle" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1BP1;2+qa\x1B\\z")
   guard actions.length() == 4 else {
     fail("expected DCS lifecycle passthrough plus later printable text")
@@ -475,7 +468,7 @@ test "stream/dcs passthrough emits lifecycle" {
 
 ///|
 test "stream/apc passthrough emits lifecycle" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B_a\x1B\\z")
   guard actions ==
     [
@@ -490,7 +483,7 @@ test "stream/apc passthrough emits lifecycle" {
 
 ///|
 test "stream/esc configure charset subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B(B\x1B)A\x1B*0\x1B+B\x1B-B")
   guard actions ==
     [
@@ -505,7 +498,7 @@ test "stream/esc configure charset subset" {
 
 ///|
 test "stream/esc save restore and keypad mode" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B7\x1B8\x1B=\x1B>\x1B(7")
   guard actions ==
     [
@@ -520,7 +513,7 @@ test "stream/esc save restore and keypad mode" {
 
 ///|
 test "stream/esc invoke charset subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1BN\x1BO\x1Bn\x1Bo\x1B~\x1B}\x1B|")
   guard actions ==
     [
@@ -542,7 +535,7 @@ test "stream/c1 byte executes via parser when non-ground" {
   // through the VT "anywhere" transition: 0x84 (IND) -> ESC D -> Index. This is
   // the only path that reaches `execute`'s C1 branch now that ground-state lone
   // C1 bytes decode to U+FFFD (a C1 in ground never reaches the parser).
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[\x84")
   guard actions == [StreamIndex] else {
     fail("expected C1 IND in a CSI to execute as Index")
@@ -555,7 +548,7 @@ test "stream/lone c1 byte decodes to U+FFFD in ground state" {
   // no lead, i.e. ill-formed UTF-8. Matching upstream's `nextUtf8`, the ground
   // path decodes it to U+FFFD and prints it rather than executing it as a C1
   // control. C1 controls only execute via the 7-bit `ESC <final>` form.
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice([0x8E])
   guard actions == [StreamPrint(0xFFFDU)] else {
     fail("expected lone C1 byte to decode to U+FFFD and print")
@@ -564,7 +557,7 @@ test "stream/lone c1 byte decodes to U+FFFD in ground state" {
 
 ///|
 test "stream/unknown escape still returns to ground" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B%Gz")
   guard actions == [StreamPrint(b'z'.to_uint())] else {
     fail("expected printable text after unknown escape")
@@ -573,7 +566,7 @@ test "stream/unknown escape still returns to ground" {
 
 ///|
 test "stream/csi cursor right subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[C\x1B[5C\x1B[5;4C\x1B[?3C")
   guard actions ==
     [StreamCursorRight(CursorMovement(1)), StreamCursorRight(CursorMovement(5))] else {
@@ -583,7 +576,7 @@ test "stream/csi cursor right subset" {
 
 ///|
 test "stream/csi set and reset mode subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[?6h\x1B[?6l\x1B[4h\x1B[4l\x1B[>5h")
   guard actions ==
     [
@@ -598,7 +591,7 @@ test "stream/csi set and reset mode subset" {
 
 ///|
 test "stream/csi erase display subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[?J\x1B[?1J\x1B[?2J\x1B[?3J\x1B[J\x1B[22J\x1B[99J\x1B[>0J\x1B[1;2J",
   )
@@ -617,7 +610,7 @@ test "stream/csi erase display subset" {
 
 ///|
 test "stream/csi erase line subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[?K\x1B[?1K\x1B[K\x1B[2K\x1B[4K\x1B[99K\x1B[<1K\x1B[1;2K",
   )
@@ -635,7 +628,7 @@ test "stream/csi erase line subset" {
 
 ///|
 test "stream/csi cursor style subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[ q\x1B[1 q\x1B[?0 q\x1B[q\x1B[1;2 q")
   guard actions ==
     [StreamCursorStyle(Default), StreamCursorStyle(BlinkingBlock)] else {
@@ -645,7 +638,7 @@ test "stream/csi cursor style subset" {
 
 ///|
 test "stream/csi tab control subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[W\x1B[0W\x1B[2W\x1B[5W\x1B[?2W\x1B[?5W\x1B[?1;2;3W")
   guard actions ==
     [
@@ -661,7 +654,7 @@ test "stream/csi tab control subset" {
 
 ///|
 test "stream/csi tab clear subset and overflow regression" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[0g\x1B[3g\x1B[388888888888888888888888888888888888g")
   guard actions == [StreamTabClearCurrent, StreamTabClearAll] else {
     fail("expected tab-clear subset")
@@ -670,7 +663,7 @@ test "stream/csi tab clear subset and overflow regression" {
 
 ///|
 test "stream/csi tab clear ignores empty and multi-param forms" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[g\x1B[1;2g\x1B[0g")
   guard actions == [StreamTabClearCurrent] else {
     fail("expected unsupported tab-clear forms to stay silent")
@@ -679,7 +672,7 @@ test "stream/csi tab clear ignores empty and multi-param forms" {
 
 ///|
 test "stream/csi insert blanks subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[42@\x1B[0@\x1B[?42@")
   guard actions == [StreamInsertBlanks(42), StreamInsertBlanks(1)] else {
     fail("expected insert-blanks subset")
@@ -688,7 +681,7 @@ test "stream/csi insert blanks subset" {
 
 ///|
 test "stream/csi insert blanks defaults and ignores multi-param forms" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[@\x1B[1;2@\x1B[3@")
   guard actions == [StreamInsertBlanks(1), StreamInsertBlanks(3)] else {
     fail("expected default insert-blanks and ignored multi-param form")
@@ -697,7 +690,7 @@ test "stream/csi insert blanks defaults and ignores multi-param forms" {
 
 ///|
 test "stream/csi shift escape subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[>s\x1B[>0s\x1B[>1s\x1B[>2s\x1B[1 s")
   guard actions ==
     [
@@ -711,7 +704,7 @@ test "stream/csi shift escape subset" {
 
 ///|
 test "stream/csi save and restore cursor controls" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[s\x1B[u\x1B[1s")
   guard actions ==
     [
@@ -725,7 +718,7 @@ test "stream/csi save and restore cursor controls" {
 
 ///|
 test "stream/csi cursor motion subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[A\x1B[5k\x1B[B\x1B[2D\x1B[3j\x1B[G\x1B[\x60\x1B[7\x60\x1B[a\x1B[8a\x1B[d\x1B[9d\x1B[e\x1B[10e\x1B[1;2A\x1B[?3B",
   )
@@ -752,7 +745,7 @@ test "stream/csi cursor motion subset" {
 
 ///|
 test "stream/csi cursor position and tab movement subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[E\x1B[2F\x1B[H\x1B[3H\x1B[4;5f\x1B[I\x1B[6Z\x1B[1;2H\x1B[1;2;3H\x1B[?3I",
   )
@@ -775,7 +768,7 @@ test "stream/csi cursor position and tab movement subset" {
 
 ///|
 test "stream/csi editing count subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[L\x1B[2M\x1B[3P\x1B[S\x1B[4T\x1B[5X\x1B[b\x1B[6b\x1B[1;2L\x1B[?3P",
   )
@@ -796,7 +789,7 @@ test "stream/csi editing count subset" {
 
 ///|
 test "stream/csi margins subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[r\x1B[3r\x1B[4;5r\x1B[s\x1B[6s\x1B[7;8s\x1B[1;2;3r\x1B[1;2;3s",
   )
@@ -815,7 +808,7 @@ test "stream/csi margins subset" {
 
 ///|
 test "stream/csi save and restore mode subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[?6s\x1B[?69;7s\x1B[?6r\x1B[?69;7r\x1B[?9999s\x1B[?9999r",
   )
@@ -834,7 +827,7 @@ test "stream/csi save and restore mode subset" {
 
 ///|
 test "stream/csi margin and mode invalid forms stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[>1r\x1B[>2s\x1B[1;2;3r\x1B[1;2;3s")
   let expected_empty : Array[@vt.StreamAction] = []
   guard actions == expected_empty else {
@@ -844,7 +837,7 @@ test "stream/csi margin and mode invalid forms stay silent" {
 
 ///|
 test "stream/esc control and reset subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1BD\x1BE\x1BH\x1BM\x1BV\x1BW\x1BZ\x1Bc\x1B#8\x1B(8\x1B[8",
   )
@@ -866,7 +859,7 @@ test "stream/esc control and reset subset" {
 
 ///|
 test "stream/csi device and protected subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[c\x1B[>c\x1B[=c\x1B[5n\x1B[?996n\x1B[>n\x1B[4$p\x1B[?9999$p\x1B[\"q\x1B[1\"q\x1B[2\"q\x1B[>q\x1B[0$}\x1B[1$}",
   )
@@ -893,7 +886,7 @@ test "stream/csi device and protected subset" {
 
 ///|
 test "stream/csi device and protected invalid forms stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[1;2n\x1B[?5;6n\x1B[$p\x1B[1;2$p\x1B[3\"q\x1B[2$}\x1B[$}\x1B[?0$}\x1B[!c",
   )
@@ -905,7 +898,7 @@ test "stream/csi device and protected invalid forms stay silent" {
 
 ///|
 test "stream/csi sgr subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[m\x1B[1m\x1B[4:3m\x1B[38;2;1;2;3m\x1B[1:2m\x1B[58:5:9m",
   )
@@ -924,7 +917,7 @@ test "stream/csi sgr subset" {
 
 ///|
 test "stream/csi modify key format subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[>m\x1B[>0m\x1B[>1m\x1B[>2m\x1B[>4m\x1B[>4;2m\x1B[>0;9m\x1B[>1;9m\x1B[>2;9m",
   )
@@ -946,7 +939,7 @@ test "stream/csi modify key format subset" {
 
 ///|
 test "stream/csi modify key format invalid forms stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[>3m\x1B[>5m\x1B[>4;1m\x1B[>4;2;3m\x1B[=1m\x1B[?4m\x1B[0~",
   )
@@ -958,7 +951,7 @@ test "stream/csi modify key format invalid forms stay silent" {
 
 ///|
 test "stream/csi kitty keyboard subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[?u\x1B[?1u\x1B[>u\x1B[>3u\x1B[<u\x1B[<5u\x1B[=u\x1B[=4u\x1B[=5;2u\x1B[=6;3u",
   )
@@ -981,7 +974,7 @@ test "stream/csi kitty keyboard subset" {
 
 ///|
 test "stream/csi kitty keyboard upstream tolerance subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[>1;9u\x1B[<1;9u\x1B[=7;2;99u")
   guard actions ==
     [
@@ -995,7 +988,7 @@ test "stream/csi kitty keyboard upstream tolerance subset" {
 
 ///|
 test "stream/csi kitty keyboard invalid forms stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[>32u\x1B[=32u\x1B[=1;4u\x1B[!u")
   let expected_empty : Array[@vt.StreamAction] = []
   guard actions == expected_empty else {
@@ -1005,7 +998,7 @@ test "stream/csi kitty keyboard invalid forms stay silent" {
 
 ///|
 test "stream/csi size report subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[14t\x1B[16t\x1B[18t\x1B[21t")
   guard actions ==
     [
@@ -1020,7 +1013,7 @@ test "stream/csi size report subset" {
 
 ///|
 test "stream/csi invalid size report forms stay silent" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[19t\x1B[14;1t\x1B[21;2t\x1B[>14t")
   let expected_empty : Array[@vt.StreamAction] = []
   guard actions == expected_empty else {
@@ -1030,7 +1023,7 @@ test "stream/csi invalid size report forms stay silent" {
 
 ///|
 test "stream/csi title stack subset" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(
     b"\x1B[22;0t\x1B[22;2t\x1B[22;0;5t\x1B[23;0t\x1B[23;2t\x1B[23;0;5t",
   )
@@ -1049,19 +1042,12 @@ test "stream/csi title stack subset" {
 
 ///|
 test "stream/csi title stack rejects unsupported scopes and arity" {
-  let (stream, actions, _) = new_stream()
+  let (stream, actions) = new_stream()
   stream.next_slice(b"\x1B[22;1t\x1B[23;1t\x1B[22t\x1B[23t\x1B[22;0;5;9t")
   let expected_empty : Array[@vt.StreamAction] = []
   guard actions == expected_empty else {
     fail("expected invalid title stack forms to stay silent")
   }
-}
-
-///|
-test "stream/deinit delegates to handler" {
-  let (stream, _, deinitialized) = new_stream()
-  stream.deinit()
-  assert_true(deinitialized == [true])
 }
 
 ///|
@@ -1074,12 +1060,12 @@ test "stream/csi fast paths preserve events at every chunk split" {
     b"\x1b[1:2$\x1b\x1b[3m\x1b[0m",
   ]
   for input in inputs {
-    let (byte_stream, expected, _) = new_stream()
+    let (byte_stream, expected) = new_stream()
     for byte in input {
       byte_stream.next(byte)
     }
     for split in 0..<=input.length() {
-      let (chunk_stream, actual, _) = new_stream()
+      let (chunk_stream, actual) = new_stream()
       chunk_stream.next_slice(input[:split].to_owned())
       chunk_stream.next_slice(input[split:].to_owned())
       assert_eq(actual, expected)
@@ -1110,13 +1096,8 @@ impl StreamHandler for TypedSgrRecorder with fn set_attribute(self, attribute) {
 }
 
 ///|
-impl StreamHandler for TypedSgrRecorder with fn deinit(_self) {
-  ()
-}
-
-///|
 test "stream/typed SGR override preserves default event ordering" {
-  let (default_stream, default_actions, _) = new_stream()
+  let (default_stream, default_actions) = new_stream()
   let typed_actions : Array[@vt.StreamAction] = []
   let vt_actions : Array[@vt.StreamAction] = []
   let typed_stream = @vt.Stream::new(TypedSgrRecorder::{
@@ -1149,13 +1130,11 @@ test "stream/typed SGR override preserves default event ordering" {
   guard vt_actions == [StreamCarriageReturn] else {
     fail("typed SGR override must bypass vt attribute deliveries")
   }
-  default_stream.deinit()
-  typed_stream.deinit()
 }
 
 ///|
 test "stream/default and typed SGR handlers retain owned unknown slices" {
-  let (default_stream, default_actions, _) = new_stream()
+  let (default_stream, default_actions) = new_stream()
   let typed_actions : Array[@vt.StreamAction] = []
   let typed_stream = @vt.Stream::new(TypedSgrRecorder::{
     actions: typed_actions,

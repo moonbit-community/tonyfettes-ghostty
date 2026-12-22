@@ -71,7 +71,6 @@ test "osc parser/retained color command survives parser reuse" {
   )
   feed_osc_bytes(parser, b"4;9;green")
   parser.reset()
-  parser.deinit()
 
   let expected : Array[@vt.ColorRequest] = [
     Set(@vt.ColoredTarget::new(Palette(1), @color.RGB::new(255, 0, 0))),

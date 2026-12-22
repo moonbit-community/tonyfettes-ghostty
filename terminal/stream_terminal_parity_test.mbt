@@ -34,8 +34,6 @@ test "stream terminal parity/vt_write" {
   guard terminal.cursor_x() == 5 && terminal.cursor_y() == 0 else {
     fail("expected printable write parity")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -52,8 +50,6 @@ test "stream terminal parity/vt_write split escape sequence" {
     terminal.screen_cell_style_snapshot(0, 6).unwrap().bold() else {
     fail("expected split escape sequence parity")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -62,8 +58,6 @@ test "stream terminal parity/write_pty effect" {
 
   terminal.next_slice(b"\x1B[?7$p")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?7;1$y")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -74,8 +68,6 @@ test "stream terminal parity/ring_bell effect" {
   assert_eq(terminal.take_effects(), [RingBell])
   terminal.next_slice(b"\x07\x07")
   assert_eq(terminal.take_effects(), [RingBell, RingBell])
-
-  terminal.deinit()
 }
 
 ///|
@@ -84,8 +76,6 @@ test "stream terminal parity/enquiry config" {
 
   terminal.next(0x05)
   assert_eq(terminal.take_effects(), [WritePty(b"OK")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -94,8 +84,6 @@ test "stream terminal parity/xtversion config" {
 
   terminal.next_slice(b"\x1B[>q")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1BP>|myterm 1.0\x1B\\")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -104,8 +92,6 @@ test "stream terminal parity/xtversion without config reports default" {
 
   terminal.next_slice(b"\x1B[>q")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1BP>|libghostty\x1B\\")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -119,8 +105,6 @@ test "stream terminal parity/set_title effect" {
   guard terminal.title() == Some("World") else {
     fail("expected title state parity")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -156,8 +140,6 @@ test "stream terminal parity/replaces host config with default fallback paths" {
     WritePty(b"\x1B[8;24;80t"),
     WritePty(b"\x1B[?62;22c"),
   ])
-
-  terminal.deinit()
 }
 
 ///|
@@ -171,8 +153,6 @@ test "stream terminal parity/size reports follow terminal geometry" {
     WritePty(b"\x1B[6;16;8t"),
     WritePty(b"\x1B[8;24;80t"),
   ])
-
-  terminal.deinit()
 }
 
 ///|
@@ -210,8 +190,6 @@ test "stream terminal parity/metadata mode and reset controls" {
   }
   guard terminal.cursor_x() == 0 else { fail("expected reset cursor x") }
   guard terminal.cursor_y() == 0 else { fail("expected reset cursor y") }
-
-  terminal.deinit()
 }
 
 ///|
@@ -225,8 +203,6 @@ test "stream terminal parity/device_attributes config primary" {
 
   terminal.next_slice(b"\x1B[c")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?64;22;52c")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -240,8 +216,6 @@ test "stream terminal parity/device_attributes config secondary" {
 
   terminal.next_slice(b"\x1B[>c")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B[>1;10;0c")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -255,8 +229,6 @@ test "stream terminal parity/device_attributes config tertiary" {
 
   terminal.next_slice(b"\x1B[=c")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1BP!|AABBCCDD\x1B\\")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -265,8 +237,6 @@ test "stream terminal parity/device_attributes without config uses default" {
 
   terminal.next_slice(b"\x1B[c")
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B[?62;22c")])
-
-  terminal.deinit()
 }
 
 ///|
@@ -279,6 +249,4 @@ test "stream terminal parity/get title set via vt_write" {
   guard terminal.title() == Some("VT Title") else {
     fail("expected title snapshot parity")
   }
-
-  terminal.deinit()
 }

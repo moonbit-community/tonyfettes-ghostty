@@ -20,8 +20,6 @@ test "render state/internal fallback helpers stay safe" {
     missing_cells[1].is_zero() else {
     fail("expected out-of-range row snapshots to degrade safely")
   }
-
-  terminal.deinit()
 }
 
 ///|

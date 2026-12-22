@@ -78,8 +78,6 @@ test "formatter helpers/cover guard branches and ordering helpers" {
     formatter_charset_designator(G0) == b'(' else {
     fail("expected charset helper defaults")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -159,9 +157,6 @@ test "formatter helpers/cover row bounds and sparse content paths" {
       }
     None => fail("expected missing-row probe to hit missing-cell guard")
   }
-
-  sparse.deinit()
-  terminal.deinit()
 }
 
 ///|
@@ -368,8 +363,6 @@ test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
     !wb_bytes_contains(gr_zero_buffer.contents(), b"\x1B~") else {
     fail("expected GR G0 charset branch to stay silent")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -391,5 +384,4 @@ test "formatter helpers/cover explicit empty format guard" {
   guard formatter.format() == b"" else {
     fail("expected zero-row formatter guard")
   }
-  terminal.deinit()
 }

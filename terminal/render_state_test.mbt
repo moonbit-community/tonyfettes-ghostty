@@ -54,8 +54,6 @@ test "render state/update captures terminal snapshot and reverse colors" {
     !state.cursor_password_input() else {
     fail("expected render snapshot to reflect terminal state")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -71,8 +69,6 @@ test "render state/palette snapshot is cloned" {
   guard state.palette()[0] == original else {
     fail("expected cloned palette snapshots")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -87,8 +83,6 @@ test "render state/update is false when snapshot is stable" {
   guard state.dirty() == False else {
     fail("expected stable render snapshot to stay clean")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -104,8 +98,6 @@ test "render state/update becomes partial after terminal mutation" {
   guard state.dirty() == Partial else {
     fail("expected terminal mutation to dirty render state partially")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -132,8 +124,6 @@ test "render state/hyperlink-only uri change dirties the row" {
   guard state.dirty() == Partial else {
     fail("expected a hyperlink-only uri change to mark the row dirty")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -157,8 +147,6 @@ test "render state/full reset reusing intern ids still forces damage" {
   guard state.dirty() == Full else {
     fail("expected a full reset that reuses intern ids to force full damage")
   }
-
-  terminal.deinit()
 }
 
 ///|
@@ -188,6 +176,4 @@ test "render state/cursor viewport follows terminal viewport" {
     state.dirty() == Full else {
     fail("expected cursor viewport to disappear when scrolled away")
   }
-
-  terminal.deinit()
 }

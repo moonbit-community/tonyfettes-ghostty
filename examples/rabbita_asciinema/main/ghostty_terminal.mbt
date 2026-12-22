@@ -96,12 +96,6 @@ fn GhosttyTerminal::new(
 }
 
 ///|
-#warnings("-unused_value")
-fn GhosttyTerminal::deinit(self : GhosttyTerminal) -> Unit {
-  self.terminal.deinit()
-}
-
-///|
 fn GhosttyTerminal::refresh(self : GhosttyTerminal) -> Unit {
   self.render.update(self.terminal)
 }
@@ -199,30 +193,6 @@ fn GhosttyTerminal::cursor_x(self : GhosttyTerminal) -> Int32 {
 ///|
 fn GhosttyTerminal::cursor_y(self : GhosttyTerminal) -> Int32 {
   self.terminal.cursor_y().to_int()
-}
-
-///|
-#warnings("-unused_value")
-fn GhosttyTerminal::plain_viewport(self : GhosttyTerminal) -> String {
-  let out = Buffer()
-  let rows = self.rows()
-  let cols = self.cols()
-  for row in 0..<rows {
-    if row > 0 {
-      out.write_byte(b'\n')
-    }
-    for col in 0..<cols {
-      let cell = self.terminal.screen_cell_snapshot(
-        row.to_uint16(),
-        col.to_uint16(),
-      )
-      match cell {
-        Some(cell) => out.write_string_utf8(self.cell_text(row, col, cell))
-        None => out.write_byte(b' ')
-      }
-    }
-  }
-  @utf8.decode_lossy(out.contents())
 }
 
 ///|

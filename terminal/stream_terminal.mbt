@@ -25,11 +25,6 @@ impl @vt.StreamHandler for StreamTerminalHandler with fn set_attribute(
 }
 
 ///|
-impl @vt.StreamHandler for StreamTerminalHandler with fn deinit(_self) {
-  ()
-}
-
-///|
 struct StreamTerminal {
   stream : @vt.Stream[StreamTerminalHandler]
 }
@@ -52,11 +47,6 @@ pub fn StreamTerminal::new(
     ),
   )
   { stream: @vt.Stream::new({ bridge, }), }
-}
-
-///|
-pub fn StreamTerminal::deinit(self : StreamTerminal) -> Unit {
-  self.stream.deinit()
 }
 
 ///|

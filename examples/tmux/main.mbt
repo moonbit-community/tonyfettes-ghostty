@@ -628,7 +628,6 @@ async fn Pane::flush_effects(self : Pane) -> Unit {
 ///|
 fn Pane::shutdown(self : Pane) -> Unit {
   self.task.cancel()
-  self.terminal.deinit()
 }
 
 ///|
