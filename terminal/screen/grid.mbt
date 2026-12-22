@@ -92,6 +92,11 @@ pub struct ScreenGridState {
   // cell. False for all non-wide/unwrapped screens, letting full-width scrolls
   // skip dereferencing every surviving row's cell array.
   priv mut has_spacer_head : Bool
+  // Whether every row in `descs` already has `dirty == true`, `wrap == false`,
+  // and `wrap_continuation == false`. True after a whole-screen scroll and
+  // preserved by prints and blank-row fills, letting subsequent whole-screen
+  // scrolls skip the per-row `descs` sweep completely.
+  priv mut all_rows_dirty_unwrapped : Bool
 }
 
 ///|
@@ -180,6 +185,7 @@ pub fn ScreenGridState::from_shared_storage(
     grapheme_table,
     row_origin: 0,
     has_spacer_head,
+    all_rows_dirty_unwrapped: false,
   }
 }
 
@@ -219,6 +225,9 @@ fn ScreenGridState::set_row_state(
   desc : PageRowState,
 ) -> Unit {
   self.descs[self.physical_row(row_idx)] = desc
+  if !desc.dirty() || desc.wrap() || desc.wrap_continuation() {
+    self.all_rows_dirty_unwrapped = false
+  }
 }
 
 ///|
@@ -267,6 +276,9 @@ pub fn ScreenGridState::replace_row(
   self.descs[physical] = desc
   self.cells[physical] = cells
   self.link_ids[physical] = link_ids
+  if !desc.dirty() || desc.wrap() || desc.wrap_continuation() {
+    self.all_rows_dirty_unwrapped = false
+  }
   let last_col = self.cols.to_int() - 1
   if last_col >= 0 &&
     last_col < cells.length() &&
@@ -341,6 +353,16 @@ fn ScreenGridState::set_blank_row(
   row_idx : Int32,
   style : CellStyle,
 ) -> Unit {
+  self.set_blank_row_physical(self.physical_row(row_idx), style)
+}
+
+///|
+fn ScreenGridState::set_blank_row_physical(
+  self : ScreenGridState,
+  physical : Int32,
+  style : CellStyle,
+) -> Unit {
+  let is_default_bg = style.bg_color().is_default()
   let cells = if self.cell_pool.length() > 0 {
     // The length check proves the unchecked pop is valid and avoids allocating
     // and dropping an `Option[FixedArray[PageCellState]]` for every pooled
@@ -350,19 +372,21 @@ fn ScreenGridState::set_blank_row(
     // refilling the pooled buffer. Colored erase still interns the same
     // background-only style, but now does so once per row rather than once
     // per cell.
-    let cell = blank_cell(style, self.style_table)
+    let cell = if is_default_bg {
+      default_page_cell_state
+    } else {
+      blank_cell(style, self.style_table)
+    }
     cells.fill(cell)
     cells
+  } else if is_default_bg {
+    FixedArray::make(self.cols.to_int(), default_page_cell_state)
   } else {
     make_blank_row_cells(self.cols.to_int(), style, self.style_table)
   }
   // A blank row carries no hyperlinks; replacing the three logical components
-  // together keeps their physical slot paired across origin wrap. Map once and
-  // store directly: `replace_row` remains public for PageList rebuilds, but an
-  // extra call here showed up on every full-screen linefeed.
-  let physical = self.physical_row(row_idx)
-  let desc = PageRowState::blank_dirty(styled=blank_row_is_styled(style))
-  self.descs[physical] = desc
+  // together keeps their physical slot paired across origin wrap.
+  self.descs[physical] = PageRowState::blank_dirty(styled=!is_default_bg)
   self.cells[physical] = cells
   self.link_ids[physical] = None
 }
@@ -424,6 +448,47 @@ pub fn ScreenGridState::print(
 ) -> Unit {
   if width <= 0 {
     return
+  }
+
+  // Fast lane for single narrow characters without hyperlinks, insert mode, or
+  // pending wrap (the common case for short lines like `x\n` in scroll logs).
+  if width == 1 && hyperlink is None && !insert_mode && !cursor.pending_wrap {
+    let col_idx = cursor.x.to_int()
+    let right_limit = if cursor.x > cursor.right_margin {
+      self.cols.to_int()
+    } else {
+      cursor.right_margin.to_int() + 1
+    }
+    let physical_row = self.physical_row(cursor.y.to_int())
+    let row_cells = self.cells[physical_row]
+    let style_id = self.intern_style_fast(style)
+    let has_styled = !style_id.is_default()
+    let special_mask = if has_styled {
+      CellOverwriteSpecialMaskNoStyle
+    } else {
+      CellOverwriteSpecialMask
+    }
+    if !row_cells[col_idx].has_overwrite_special(special_mask) {
+      row_cells[col_idx] = PageCellState::new(
+        codepoint~,
+        style_id~,
+        wide=Narrow,
+        protected_flag~,
+        hyperlink_present=false,
+        semantic_content~,
+      )
+      self.descs[physical_row] = self.descs[physical_row].record_print_write(
+        styled=has_styled,
+        hyperlink=false,
+        row_prompt~,
+      )
+      if col_idx == right_limit - 1 {
+        cursor.pending_wrap = true
+      } else {
+        cursor.x = (col_idx + 1).to_uint16()
+      }
+      return
+    }
   }
 
   let link_id = if hyperlink is Some(_) {
@@ -1343,6 +1408,23 @@ pub fn ScreenGridState::index(
 ) -> Unit {
   if cursor.y == cursor.bottom_margin {
     if cursor.left_margin == 0 && cursor.right_margin == self.cols - 1 {
+      // Steady-state whole-screen 1-row scroll: every row is already dirty,
+      // unwrapped, and spacer-head-free, so advance `row_origin` by 1 and
+      // blank the old top slot (which is now logical bottom) directly.
+      if cursor.top_margin == 0 &&
+        cursor.bottom_margin == self.rows - 1 &&
+        !self.has_spacer_head &&
+        self.all_rows_dirty_unwrapped {
+        let old_origin = self.row_origin
+        let next_origin = old_origin + 1
+        self.row_origin = if next_origin >= self.rows.to_int() {
+          0
+        } else {
+          next_origin
+        }
+        self.set_blank_row_physical(old_origin, style)
+        return
+      }
       self.shift_full_width_up(
         cursor.top_margin.to_int(),
         cursor.bottom_margin.to_int(),
@@ -1451,9 +1533,12 @@ fn ScreenGridState::shift_full_width_down(
       }
     } else if whole_screen {
       // Every physical slot is either a survivor or about to be overwritten by
-      // `set_blank_row` below, so update the compact descriptor array linearly.
-      for i in 0..<self.descs.length() {
-        self.descs[i] = self.descs[i].mark_shifted()
+      // `set_blank_row` below, so update the compact descriptor array linearly
+      // (skipping the sweep altogether when every row is already dirty & unwrapped).
+      if !self.all_rows_dirty_unwrapped {
+        for i in 0..<self.descs.length() {
+          self.descs[i] = self.descs[i].mark_shifted()
+        }
       }
     } else {
       let mut src = bottom - count
@@ -1465,6 +1550,7 @@ fn ScreenGridState::shift_full_width_down(
     }
   }
   if whole_screen {
+    self.all_rows_dirty_unwrapped = true
     // Moving the logical top backward exposes the old bottom slots as the new
     // top. Those slots are replaced with blank rows below.
     let origin = self.row_origin - count
@@ -1568,9 +1654,11 @@ fn ScreenGridState::shift_full_width_up(
     } else if whole_screen {
       // Every physical slot is either a survivor or about to be overwritten by
       // `set_blank_row` below, so update the compact descriptor array linearly
-      // without touching any cell buffers.
-      for i in 0..<self.descs.length() {
-        self.descs[i] = self.descs[i].mark_shifted()
+      // (skipping the sweep altogether when every row is already dirty & unwrapped).
+      if !self.all_rows_dirty_unwrapped {
+        for i in 0..<self.descs.length() {
+          self.descs[i] = self.descs[i].mark_shifted()
+        }
       }
     } else {
       let mut src = start_y + count
@@ -1582,6 +1670,7 @@ fn ScreenGridState::shift_full_width_up(
     }
   }
   if whole_screen {
+    self.all_rows_dirty_unwrapped = true
     // The old top slots become the blank rows at the logical bottom after this
     // scalar origin update. `count <= rows`, so one subtraction wraps it.
     let origin = self.row_origin + count

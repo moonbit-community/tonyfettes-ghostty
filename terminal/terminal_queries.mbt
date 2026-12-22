@@ -77,6 +77,7 @@ fn Terminal::sync_current_row_prompt(self : Terminal) -> Unit {
 }
 
 ///|
+#inline
 fn Terminal::apply_semantic_after_newline(self : Terminal) -> Unit {
   // A tag pattern lowers to a scalar test; derived enum equality is an
   // out-of-line polymorphic call on this per-linefeed path.

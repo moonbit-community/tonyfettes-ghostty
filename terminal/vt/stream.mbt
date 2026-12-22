@@ -323,7 +323,11 @@ fn[H : StreamHandler] Stream::next_slice_capped(
       // C0 controls <= 0x0F execute; everything else (incl. 0x10-0x1F and
       // ill-formed U+FFFD) prints. Matches upstream's `cp <= 0xF` dispatch.
       if cp <= 0x0FU {
-        self.execute(cp.to_byte())
+        match cp {
+          0x0AU | 0x0BU | 0x0CU => self.emit(StreamLinefeed)
+          0x0DU => self.emit(StreamCarriageReturn)
+          _ => self.execute(cp.to_byte())
+        }
         i += 1
       } else {
         let run_start = i
@@ -1012,19 +1016,18 @@ fn[H : StreamHandler] Stream::execute(self : Stream[H], byte : Byte) -> Unit {
     return
   }
 
-  match c0_from_byte(byte) {
-    Some(Nul) | Some(Soh) | Some(Stx) => ()
-    Some(Enq) => self.emit(StreamEnquiry)
-    Some(Bel) => self.emit(StreamBell)
-    Some(Bs) => self.emit(StreamBackspace)
-    Some(Ht) => self.emit(StreamHorizontalTab(1))
-    Some(Lf) | Some(Vt) | Some(Ff) => self.emit(StreamLinefeed)
-    Some(Cr) => self.emit(StreamCarriageReturn)
-    Some(So) =>
+  match byte {
+    0x0A | 0x0B | 0x0C => self.emit(StreamLinefeed)
+    0x0D => self.emit(StreamCarriageReturn)
+    0x08 => self.emit(StreamBackspace)
+    0x09 => self.emit(StreamHorizontalTab(1))
+    0x07 => self.emit(StreamBell)
+    0x05 => self.emit(StreamEnquiry)
+    0x0E =>
       self.emit(StreamInvokeCharset({ bank: Gl, charset: G1, locking: false, }))
-    Some(Si) =>
+    0x0F =>
       self.emit(StreamInvokeCharset({ bank: Gl, charset: G0, locking: false, }))
-    None => ()
+    _ => ()
   }
 }
 
