@@ -312,6 +312,50 @@ fn OscParser::allocating_capture(self : OscParser) -> Bool {
 }
 
 ///|
+/// Bulk-feed a slice of OSC body bytes (all >= 0x20, mirroring upstream
+/// `OscParser.nextSlice`). Runs the short prefix state machine until capture
+/// starts, then blits the remaining payload in one copy.
+fn OscParser::next_slice(self : OscParser, input : BytesView) -> Unit {
+  if self.state is Invalid {
+    return
+  }
+  let len = input.length()
+  let mut offset = 0
+  while !self.capturing {
+    if offset >= len {
+      return
+    }
+    self.next(input[offset])
+    offset += 1
+    if self.state is Invalid {
+      return
+    }
+  }
+  let rem_len = len - offset
+  if rem_len <= 0 {
+    return
+  }
+  let new_len = self.buffer_len + rem_len
+  if !self.allocating_capture() && new_len > OscMaxBuf - 1 {
+    self.state = Invalid
+    self.capturing = false
+    self.buffer_len = 0
+    return
+  }
+  if new_len > self.buffer.length() {
+    let mut cap = self.buffer.length()
+    while cap < new_len {
+      cap = cap * 2
+    }
+    let grown = FixedArray::make(cap, (0 : Byte))
+    self.buffer.blit_to(grown, len=self.buffer_len)
+    self.buffer = grown
+  }
+  self.buffer.blit_from_bytesview(self.buffer_len, input[offset:])
+  self.buffer_len = new_len
+}
+
+///|
 pub fn OscParser::next(self : OscParser, byte : Byte) -> Unit {
   if self.capturing {
     self.push_capture(byte)
@@ -669,8 +713,22 @@ pub fn OscParser::end(self : OscParser, terminator_ch : Byte?) -> Command? {
       } else {
         None
       }
-    Prefix4 => Some(parse_color_command(Prefix4, buffer, terminator_ch))
-    Prefix5 => Some(parse_color_command(Prefix5, buffer, terminator_ch))
+    Prefix4 =>
+      Some(
+        make_color_command(
+          Osc4,
+          parse_get_set_ansi_color(Osc4, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix5 =>
+      Some(
+        make_color_command(
+          Osc5,
+          parse_get_set_ansi_color(Osc5, buffer),
+          terminator_ch,
+        ),
+      )
     Prefix52 =>
       if self.capturing {
         parse_clipboard_command(buffer)
@@ -713,10 +771,38 @@ pub fn OscParser::end(self : OscParser, terminator_ch : Byte?) -> Command? {
       } else {
         None
       }
-    Prefix10 => Some(parse_color_command(Prefix10, buffer, terminator_ch))
-    Prefix11 => Some(parse_color_command(Prefix11, buffer, terminator_ch))
-    Prefix12 => Some(parse_color_command(Prefix12, buffer, terminator_ch))
-    Prefix13 => Some(parse_color_command(Prefix13, buffer, terminator_ch))
+    Prefix10 =>
+      Some(
+        make_color_command(
+          Osc10,
+          parse_get_set_dynamic_color(Foreground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix11 =>
+      Some(
+        make_color_command(
+          Osc11,
+          parse_get_set_dynamic_color(Background, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix12 =>
+      Some(
+        make_color_command(
+          Osc12,
+          parse_get_set_dynamic_color(Cursor, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix13 =>
+      Some(
+        make_color_command(
+          Osc13,
+          parse_get_set_dynamic_color(PointerForeground, buffer),
+          terminator_ch,
+        ),
+      )
     Prefix133 =>
       if self.capturing {
         parse_semantic_prompt_command(buffer)
@@ -729,25 +815,144 @@ pub fn OscParser::end(self : OscParser, terminator_ch : Byte?) -> Command? {
       } else {
         None
       }
-    Prefix14 => Some(parse_color_command(Prefix14, buffer, terminator_ch))
-    Prefix15 => Some(parse_color_command(Prefix15, buffer, terminator_ch))
-    Prefix16 => Some(parse_color_command(Prefix16, buffer, terminator_ch))
-    Prefix17 => Some(parse_color_command(Prefix17, buffer, terminator_ch))
-    Prefix18 => Some(parse_color_command(Prefix18, buffer, terminator_ch))
-    Prefix19 => Some(parse_color_command(Prefix19, buffer, terminator_ch))
+    Prefix14 =>
+      Some(
+        make_color_command(
+          Osc14,
+          parse_get_set_dynamic_color(PointerBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix15 =>
+      Some(
+        make_color_command(
+          Osc15,
+          parse_get_set_dynamic_color(TektronixForeground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix16 =>
+      Some(
+        make_color_command(
+          Osc16,
+          parse_get_set_dynamic_color(TektronixBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix17 =>
+      Some(
+        make_color_command(
+          Osc17,
+          parse_get_set_dynamic_color(HighlightBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix18 =>
+      Some(
+        make_color_command(
+          Osc18,
+          parse_get_set_dynamic_color(TektronixCursor, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix19 =>
+      Some(
+        make_color_command(
+          Osc19,
+          parse_get_set_dynamic_color(HighlightForeground, buffer),
+          terminator_ch,
+        ),
+      )
     Prefix22 =>
       captured_command(self.capturing, MouseShape(captured_string(buffer)))
-    Prefix104 => Some(parse_color_command(Prefix104, buffer, terminator_ch))
-    Prefix110 => Some(parse_color_command(Prefix110, buffer, terminator_ch))
-    Prefix111 => Some(parse_color_command(Prefix111, buffer, terminator_ch))
-    Prefix112 => Some(parse_color_command(Prefix112, buffer, terminator_ch))
-    Prefix113 => Some(parse_color_command(Prefix113, buffer, terminator_ch))
-    Prefix114 => Some(parse_color_command(Prefix114, buffer, terminator_ch))
-    Prefix115 => Some(parse_color_command(Prefix115, buffer, terminator_ch))
-    Prefix116 => Some(parse_color_command(Prefix116, buffer, terminator_ch))
-    Prefix117 => Some(parse_color_command(Prefix117, buffer, terminator_ch))
-    Prefix118 => Some(parse_color_command(Prefix118, buffer, terminator_ch))
-    Prefix119 => Some(parse_color_command(Prefix119, buffer, terminator_ch))
+    Prefix104 =>
+      Some(
+        make_color_command(
+          Osc104,
+          parse_reset_ansi_color(Osc104, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix110 =>
+      Some(
+        make_color_command(
+          Osc110,
+          parse_reset_dynamic_color(Foreground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix111 =>
+      Some(
+        make_color_command(
+          Osc111,
+          parse_reset_dynamic_color(Background, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix112 =>
+      Some(
+        make_color_command(
+          Osc112,
+          parse_reset_dynamic_color(Cursor, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix113 =>
+      Some(
+        make_color_command(
+          Osc113,
+          parse_reset_dynamic_color(PointerForeground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix114 =>
+      Some(
+        make_color_command(
+          Osc114,
+          parse_reset_dynamic_color(PointerBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix115 =>
+      Some(
+        make_color_command(
+          Osc115,
+          parse_reset_dynamic_color(TektronixForeground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix116 =>
+      Some(
+        make_color_command(
+          Osc116,
+          parse_reset_dynamic_color(TektronixBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix117 =>
+      Some(
+        make_color_command(
+          Osc117,
+          parse_reset_dynamic_color(HighlightBackground, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix118 =>
+      Some(
+        make_color_command(
+          Osc118,
+          parse_reset_dynamic_color(TektronixCursor, buffer),
+          terminator_ch,
+        ),
+      )
+    Prefix119 =>
+      Some(
+        make_color_command(
+          Osc119,
+          parse_reset_dynamic_color(HighlightForeground, buffer),
+          terminator_ch,
+        ),
+      )
   }
   self.reset()
   result
@@ -844,17 +1049,12 @@ fn captured_string(buffer : BytesView) -> String {
 }
 
 ///|
-fn parse_color_command(
-  state : OscParserState,
-  buffer : BytesView,
+fn make_color_command(
+  op : ColorOperation,
+  requests : Array[ColorRequest],
   terminator_ch : Byte?,
 ) -> Command {
-  guard color_operation_from_state(state) is Some(op) else { return Invalid }
-  ColorOperation({
-    op,
-    requests: parse_color_requests(op, buffer),
-    terminator: terminator_init(terminator_ch),
-  })
+  ColorOperation({ op, requests, terminator: terminator_init(terminator_ch), })
 }
 
 ///|
@@ -868,8 +1068,9 @@ fn parse_color_command(
 /// tokens (leading or consecutive `;`). Returns `body.length()` when none
 /// remain — so e.g. `4;;1;red` still yields the `1;red` pair.
 fn token_start(body : BytesView, from : Int32) -> Int32 {
+  let len = body.length()
   let mut cursor = from
-  while cursor < body.length() && body[cursor] == b';' {
+  while cursor < len && body[cursor] == b';' {
     cursor += 1
   }
   cursor
@@ -879,73 +1080,12 @@ fn token_start(body : BytesView, from : Int32) -> Int32 {
 /// End index (exclusive) of the token beginning at `start`: the next `;` or the
 /// end of `body`. `end == body.length()` marks the last token.
 fn token_end(body : BytesView, start : Int32) -> Int32 {
-  if @ascii.find_byte(body, start, body.length(), b';') is Some(index) {
-    index
-  } else {
-    body.length()
+  let len = body.length()
+  let mut cursor = start
+  while cursor < len && body[cursor] != b';' {
+    cursor += 1
   }
-}
-
-///|
-fn color_operation_from_state(state : OscParserState) -> ColorOperation? {
-  match state {
-    Prefix4 => Some(Osc4)
-    Prefix5 => Some(Osc5)
-    Prefix10 => Some(Osc10)
-    Prefix11 => Some(Osc11)
-    Prefix12 => Some(Osc12)
-    Prefix13 => Some(Osc13)
-    Prefix14 => Some(Osc14)
-    Prefix15 => Some(Osc15)
-    Prefix16 => Some(Osc16)
-    Prefix17 => Some(Osc17)
-    Prefix18 => Some(Osc18)
-    Prefix19 => Some(Osc19)
-    Prefix104 => Some(Osc104)
-    Prefix110 => Some(Osc110)
-    Prefix111 => Some(Osc111)
-    Prefix112 => Some(Osc112)
-    Prefix113 => Some(Osc113)
-    Prefix114 => Some(Osc114)
-    Prefix115 => Some(Osc115)
-    Prefix116 => Some(Osc116)
-    Prefix117 => Some(Osc117)
-    Prefix118 => Some(Osc118)
-    Prefix119 => Some(Osc119)
-    _ => None
-  }
-}
-
-///|
-fn parse_color_requests(
-  op : ColorOperation,
-  body : BytesView,
-) -> Array[ColorRequest] {
-  match op {
-    Osc4 => parse_get_set_ansi_color(op, body)
-    Osc5 => parse_get_set_ansi_color(op, body)
-    Osc104 => parse_reset_ansi_color(op, body)
-    Osc10 => parse_get_set_dynamic_color(Foreground, body)
-    Osc11 => parse_get_set_dynamic_color(Background, body)
-    Osc12 => parse_get_set_dynamic_color(Cursor, body)
-    Osc13 => parse_get_set_dynamic_color(PointerForeground, body)
-    Osc14 => parse_get_set_dynamic_color(PointerBackground, body)
-    Osc15 => parse_get_set_dynamic_color(TektronixForeground, body)
-    Osc16 => parse_get_set_dynamic_color(TektronixBackground, body)
-    Osc17 => parse_get_set_dynamic_color(HighlightBackground, body)
-    Osc18 => parse_get_set_dynamic_color(TektronixCursor, body)
-    Osc19 => parse_get_set_dynamic_color(HighlightForeground, body)
-    Osc110 => parse_reset_dynamic_color(Foreground, body)
-    Osc111 => parse_reset_dynamic_color(Background, body)
-    Osc112 => parse_reset_dynamic_color(Cursor, body)
-    Osc113 => parse_reset_dynamic_color(PointerForeground, body)
-    Osc114 => parse_reset_dynamic_color(PointerBackground, body)
-    Osc115 => parse_reset_dynamic_color(TektronixForeground, body)
-    Osc116 => parse_reset_dynamic_color(TektronixBackground, body)
-    Osc117 => parse_reset_dynamic_color(HighlightBackground, body)
-    Osc118 => parse_reset_dynamic_color(TektronixCursor, body)
-    Osc119 => parse_reset_dynamic_color(HighlightForeground, body)
-  }
+  cursor
 }
 
 ///|
@@ -953,13 +1093,42 @@ fn parse_get_set_ansi_color(
   op : ColorOperation,
   body : BytesView,
 ) -> Array[ColorRequest] {
-  let result : Array[ColorRequest] = []
+  let len = body.length()
   // Read `c;spec` pairs over non-empty `;`-tokens (upstream `tokenizeScalar`
   // drops empty tokens). A missing spec token or any malformed token stops
   // parsing and returns what was accumulated (xterm behavior).
-  for cursor = 0 {
+  let color_start = token_start(body, 0)
+  if color_start >= len {
+    return []
+  }
+  let color_end = token_end(body, color_start)
+  guard parse_decimal(body, color_start, color_end) is Some(color) else {
+    return []
+  }
+  let spec_start = token_start(body, color_end)
+  if spec_start >= len {
+    return []
+  }
+  let spec_end = token_end(body, spec_start)
+  guard ansi_target_from_index(op, color) is Some(target) else { return [] }
+  let first : ColorRequest = if spec_end - spec_start == 1 &&
+    body[spec_start] == b'?' {
+    Query(target)
+  } else {
+    let rgb = try @color.RGB::parse(body[spec_start:spec_end]) catch {
+      _ => return []
+    } noraise {
+      rgb => rgb
+    }
+    Set({ target, color: rgb, })
+  }
+  if spec_end >= len {
+    return [first]
+  }
+  let result : Array[ColorRequest] = [first]
+  for cursor = spec_end {
     let color_start = token_start(body, cursor)
-    if color_start >= body.length() {
+    if color_start >= len {
       break
     }
     let color_end = token_end(body, color_start)
@@ -967,7 +1136,7 @@ fn parse_get_set_ansi_color(
       break
     }
     let spec_start = token_start(body, color_end)
-    if spec_start >= body.length() {
+    if spec_start >= len {
       break
     }
     let spec_end = token_end(body, spec_start)
@@ -1022,14 +1191,34 @@ fn parse_get_set_dynamic_color(
   start : @color.Dynamic,
   body : BytesView,
 ) -> Array[ColorRequest] {
-  let result : Array[ColorRequest] = []
+  let len = body.length()
   // One spec per successive dynamic slot, over non-empty `;`-tokens (upstream
   // `tokenizeScalar` drops empties). Stop when the tokens or the slots run out,
-  // or on a malformed spec. The cursor and next slot thread through the loop.
-  for cursor = 0, current = Some(start) {
+  // or on a malformed spec.
+  let spec_start = token_start(body, 0)
+  if spec_start >= len {
+    return []
+  }
+  let spec_end = token_end(body, spec_start)
+  let first : ColorRequest = if spec_end - spec_start == 1 &&
+    body[spec_start] == b'?' {
+    Query(Dynamic(start))
+  } else {
+    let rgb = try @color.RGB::parse(body[spec_start:spec_end]) catch {
+      _ => return []
+    } noraise {
+      rgb => rgb
+    }
+    Set({ target: Dynamic(start), color: rgb, })
+  }
+  if spec_end >= len {
+    return [first]
+  }
+  let result : Array[ColorRequest] = [first]
+  for cursor = spec_end, current = start.next() {
     guard current is Some(dynamic) else { break }
     let spec_start = token_start(body, cursor)
-    if spec_start >= body.length() {
+    if spec_start >= len {
       break
     }
     let spec_end = token_end(body, spec_start)

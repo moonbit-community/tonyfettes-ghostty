@@ -783,6 +783,46 @@ fn clone_palette(source : Array[RGB]) -> Array[RGB] {
 }
 
 ///|
+/// 256-entry lookup table mapping ASCII hex digits (`0-9`, `a-f`, `A-F`) to
+/// `0..15` and every other byte to `0xFF`. Lets callers validate multiple hex
+/// digits with a single bitwise OR (`(a | b | ...) >= 16`) and zero `Option`
+/// boxing.
+let hex_digit_table : ReadOnlyArray[Byte] = [
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 10, 11, 12, 13, 14, 15, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 10, 11, 12, 13, 14, 15, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+]
+
+///|
+#inline
+fn hex_val(byte : Byte) -> Int32 {
+  hex_digit_table[byte.to_int()].to_int()
+}
+
+///|
+/// Exact floor scaling of a 16-bit color channel (`x / 257`) without division:
+/// since `257 * hi = 256 * hi + hi`, `x / 257 == hi` when `lo >= hi`, else `hi - 1`.
+#inline
+fn scale_hex16(hi : Int32, lo : Int32) -> Byte {
+  (if lo < hi { hi - 1 } else { hi }).to_byte()
+}
+
+///|
 /// Parse a color spec (`#rgb`, `rgb:`/`rgbi:`, or an X11 name) from a byte view.
 /// Takes a `BytesView` (matching upstream's `[]const u8`) so the OSC path parses
 /// the capture in place without decoding it to a `String`.
@@ -797,13 +837,12 @@ pub fn RGB::parse(value : BytesView) -> RGB raise ColorParseError {
     // can never be X11 named colors, so route them straight to the spec parser
     // instead of first scanning the whole named-color table (the dominant cost
     // on color-heavy OSC streams).
-    [b'r', b'g', b'b', b':', ..] | [b'r', b'g', b'b', b'i', ..] =>
-      parse_rgb_spec(value)
+    [b'r', b'g', b'b', b':', ..] => parse_rgb_hex_spec(value)
+    [b'r', b'g', b'b', b'i', b':', ..] => parse_rgbi_spec(value)
     _ =>
-      if x11_color_lookup(value) is Some(rgb) {
-        rgb
-      } else {
-        parse_rgb_spec(value)
+      match x11_color_lookup(value) {
+        Some(rgb) => rgb
+        None => raise InvalidFormat
       }
   }
 }
@@ -811,18 +850,35 @@ pub fn RGB::parse(value : BytesView) -> RGB raise ColorParseError {
 ///|
 fn parse_hash_rgb(value : BytesView) -> RGB raise ColorParseError {
   match value.length() {
-    4 =>
+    7 => {
+      let r0 = hex_val(value[1])
+      let r1 = hex_val(value[2])
+      let g0 = hex_val(value[3])
+      let g1 = hex_val(value[4])
+      let b0 = hex_val(value[5])
+      let b1 = hex_val(value[6])
+      if (r0 | r1 | g0 | g1 | b0 | b1) >= 16 {
+        raise InvalidFormat
+      }
       RGB::new(
-        parse_hex_component(value, 1, 2),
-        parse_hex_component(value, 2, 3),
-        parse_hex_component(value, 3, 4),
+        ((r0 << 4) | r1).to_byte(),
+        ((g0 << 4) | g1).to_byte(),
+        ((b0 << 4) | b1).to_byte(),
       )
-    7 =>
+    }
+    4 => {
+      let r = hex_val(value[1])
+      let g = hex_val(value[2])
+      let b = hex_val(value[3])
+      if (r | g | b) >= 16 {
+        raise InvalidFormat
+      }
       RGB::new(
-        parse_hex_component(value, 1, 3),
-        parse_hex_component(value, 3, 5),
-        parse_hex_component(value, 5, 7),
+        ((r << 4) | r).to_byte(),
+        ((g << 4) | g).to_byte(),
+        ((b << 4) | b).to_byte(),
       )
+    }
     10 =>
       RGB::new(
         parse_hex_component(value, 1, 4),
@@ -840,27 +896,101 @@ fn parse_hash_rgb(value : BytesView) -> RGB raise ColorParseError {
 }
 
 ///|
-fn parse_rgb_spec(value : BytesView) -> RGB raise ColorParseError {
-  if value.length() < 6 {
+/// Parse `rgb:R/G/B` where `value[0..4]` is already known to be `"rgb:"`.
+fn parse_rgb_hex_spec(value : BytesView) -> RGB raise ColorParseError {
+  let len = value.length()
+  // Fast path for the canonical 16-bit-per-channel X11/OSC format
+  // `rgb:RRRR/GGGG/BBBB` (18 bytes).
+  if len == 18 && value[8] == b'/' && value[13] == b'/' {
+    let r0 = hex_val(value[4])
+    let r1 = hex_val(value[5])
+    let r2 = hex_val(value[6])
+    let r3 = hex_val(value[7])
+    let g0 = hex_val(value[9])
+    let g1 = hex_val(value[10])
+    let g2 = hex_val(value[11])
+    let g3 = hex_val(value[12])
+    let b0 = hex_val(value[14])
+    let b1 = hex_val(value[15])
+    let b2 = hex_val(value[16])
+    let b3 = hex_val(value[17])
+    if (r0 | r1 | r2 | r3 | g0 | g1 | g2 | g3 | b0 | b1 | b2 | b3) >= 16 {
+      raise InvalidFormat
+    }
+    return RGB::new(
+      scale_hex16((r0 << 4) | r1, (r2 << 4) | r3),
+      scale_hex16((g0 << 4) | g1, (g2 << 4) | g3),
+      scale_hex16((b0 << 4) | b1, (b2 << 4) | b3),
+    )
+  }
+
+  // General single-pass `rgb:R/G/B` with 1..4 hex digits per channel.
+  if len < 9 {
     raise InvalidFormat
   }
-  guard value[0] == b'r' && value[1] == b'g' && value[2] == b'b' else {
+  let mut i = 4
+  let mut r_acc = 0
+  let mut r_width = 0
+  while i < len && value[i] != b'/' {
+    let d = hex_val(value[i])
+    if d >= 16 || r_width >= 4 {
+      raise InvalidFormat
+    }
+    r_acc = (r_acc << 4) | d
+    r_width += 1
+    i += 1
+  }
+  if r_width == 0 || i >= len {
+    raise InvalidFormat
+  }
+  i += 1
+
+  let mut g_acc = 0
+  let mut g_width = 0
+  while i < len && value[i] != b'/' {
+    let d = hex_val(value[i])
+    if d >= 16 || g_width >= 4 {
+      raise InvalidFormat
+    }
+    g_acc = (g_acc << 4) | d
+    g_width += 1
+    i += 1
+  }
+  if g_width == 0 || i >= len {
+    raise InvalidFormat
+  }
+  i += 1
+
+  let mut b_acc = 0
+  let mut b_width = 0
+  while i < len {
+    let d = hex_val(value[i])
+    if d >= 16 || b_width >= 4 {
+      raise InvalidFormat
+    }
+    b_acc = (b_acc << 4) | d
+    b_width += 1
+    i += 1
+  }
+  if b_width == 0 {
     raise InvalidFormat
   }
 
-  let mut index = 3
-  let use_intensity = if index < value.length() && value[index] == b'i' {
-    index += 1
-    true
-  } else {
-    false
-  }
+  RGB::new(
+    scale_hex_width(r_acc, r_width),
+    scale_hex_width(g_acc, g_width),
+    scale_hex_width(b_acc, b_width),
+  )
+}
 
-  guard index < value.length() && value[index] == b':' else {
+///|
+/// Parse `rgbi:R/G/B` where `value[0..5]` is already known to be `"rgbi:"`.
+fn parse_rgbi_spec(value : BytesView) -> RGB raise ColorParseError {
+  let len = value.length()
+  if len < 10 {
     raise InvalidFormat
   }
-  index += 1
-
+  let index = 5
   let slash1 = find_char(value, index, b'/')
   let slash2 = if slash1 is Some(pos) {
     find_char(value, pos + 1, b'/')
@@ -871,19 +1001,24 @@ fn parse_rgb_spec(value : BytesView) -> RGB raise ColorParseError {
     raise InvalidFormat
   }
   guard find_char(value, second + 1, b'/') == None else { raise InvalidFormat }
+  RGB::new(
+    parse_intensity_component(value, index, first),
+    parse_intensity_component(value, first + 1, second),
+    parse_intensity_component(value, second + 1, len),
+  )
+}
 
-  if use_intensity {
-    RGB::new(
-      parse_intensity_component(value, index, first),
-      parse_intensity_component(value, first + 1, second),
-      parse_intensity_component(value, second + 1, value.length()),
-    )
+///|
+#inline
+fn scale_hex_width(value : Int32, width : Int32) -> Byte {
+  if width == 1 {
+    ((value << 4) | value).to_byte()
+  } else if width == 2 {
+    value.to_byte()
+  } else if width == 3 {
+    (value * 255 / 4095).to_byte()
   } else {
-    RGB::new(
-      parse_hex_component(value, index, first),
-      parse_hex_component(value, first + 1, second),
-      parse_hex_component(value, second + 1, value.length()),
-    )
+    scale_hex16(value >> 8, value & 0xFF)
   }
 }
 
@@ -899,21 +1034,15 @@ fn parse_hex_component(
   let mut result = 0
   let mut i = start
   while i < end_ {
-    guard hex_digit(value[i]) is Some(digit) else { raise InvalidFormat }
-    result = result * 16 + digit
+    let digit = hex_val(value[i])
+    if digit >= 16 {
+      raise InvalidFormat
+    }
+    result = (result << 4) | digit
     i += 1
   }
 
-  if width == 1 {
-    (result * 17).to_byte()
-  } else if width == 2 {
-    result.to_byte()
-  } else if width == 3 {
-    (result * 255 / 4095).to_byte()
-  } else {
-    // 65535 = 255 * 257; preserve floor scaling, not high-byte truncation.
-    (result / 257).to_byte()
-  }
+  scale_hex_width(result, width)
 }
 
 ///|
@@ -972,17 +1101,4 @@ fn find_char(value : BytesView, start : Int32, target : Byte) -> Int32? {
     i += 1
   }
   None
-}
-
-///|
-fn hex_digit(value : Byte) -> Int32? {
-  if value >= b'0' && value <= b'9' {
-    Some(value.to_int() - b'0'.to_int())
-  } else if value >= b'a' && value <= b'f' {
-    Some(value.to_int() - b'a'.to_int() + 10)
-  } else if value >= b'A' && value <= b'F' {
-    Some(value.to_int() - b'A'.to_int() + 10)
-  } else {
-    None
-  }
 }
