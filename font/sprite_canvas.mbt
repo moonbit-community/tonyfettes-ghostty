@@ -23,28 +23,19 @@ pub fn SpriteColor::value(self : SpriteColor) -> Byte {
 }
 
 ///|
-#derive(Eq, Debug)
-pub(all) struct SpritePoint[T] {
+priv struct SpritePoint[T] {
   x : T
   y : T
 }
 
 ///|
-#derive(Eq, Debug)
-pub(all) struct SpriteLine[T] {
+priv struct SpriteBox[T] {
   p0 : SpritePoint[T]
   p1 : SpritePoint[T]
 }
 
 ///|
-#derive(Eq, Debug)
-pub(all) struct SpriteBox[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-}
-
-///|
-pub fn SpriteBox::rect(self : SpriteBox[Int32]) -> SpriteRect[Int32] {
+fn SpriteBox::rect(self : SpriteBox[Int32]) -> SpriteRect[Int32] {
   let tl_x = @cmp.minimum(self.p0.x, self.p1.x)
   let tl_y = @cmp.minimum(self.p0.y, self.p1.y)
   let br_x = @cmp.maximum(self.p0.x, self.p1.x)
@@ -54,7 +45,7 @@ pub fn SpriteBox::rect(self : SpriteBox[Int32]) -> SpriteRect[Int32] {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct SpriteRect[T] {
+struct SpriteRect[T] {
   x : T
   y : T
   width : T
@@ -62,26 +53,39 @@ pub(all) struct SpriteRect[T] {
 }
 
 ///|
-#derive(Eq, Debug)
-pub(all) struct SpriteTriangle[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-  p2 : SpritePoint[T]
+pub fn[T] SpriteRect::new(
+  x~ : T,
+  y~ : T,
+  width~ : T,
+  height~ : T,
+) -> SpriteRect[T] {
+  { x, y, width, height, }
+}
+
+///|
+pub fn[T] SpriteRect::x(self : SpriteRect[T]) -> T {
+  self.x
+}
+
+///|
+pub fn[T] SpriteRect::y(self : SpriteRect[T]) -> T {
+  self.y
+}
+
+///|
+pub fn[T] SpriteRect::width(self : SpriteRect[T]) -> T {
+  self.width
+}
+
+///|
+pub fn[T] SpriteRect::height(self : SpriteRect[T]) -> T {
+  self.height
 }
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct SpriteQuad[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-  p2 : SpritePoint[T]
-  p3 : SpritePoint[T]
-}
-
-///|
-#derive(Eq, Debug)
-pub(all) struct SpriteCanvas {
-  mut data : Array[Byte]
+struct SpriteCanvas {
+  data : Array[Byte]
   width : UInt32
   height : UInt32
   padding_x : UInt32
@@ -94,10 +98,10 @@ pub(all) struct SpriteCanvas {
 
 ///|
 pub fn SpriteCanvas::new(
-  width : UInt32,
-  height : UInt32,
-  padding_x : UInt32,
-  padding_y : UInt32,
+  width~ : UInt32,
+  height~ : UInt32,
+  padding_x~ : UInt32 = 0U,
+  padding_y~ : UInt32 = 0U,
 ) -> SpriteCanvas {
   let surface_width = width + 2U * padding_x
   let surface_height = height + 2U * padding_y
@@ -118,12 +122,57 @@ pub fn SpriteCanvas::new(
 }
 
 ///|
+pub fn SpriteCanvas::data(self : SpriteCanvas) -> ArrayView[Byte] {
+  self.data
+}
+
+///|
+pub fn SpriteCanvas::width(self : SpriteCanvas) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn SpriteCanvas::height(self : SpriteCanvas) -> UInt32 {
+  self.height
+}
+
+///|
+pub fn SpriteCanvas::padding_x(self : SpriteCanvas) -> UInt32 {
+  self.padding_x
+}
+
+///|
+pub fn SpriteCanvas::padding_y(self : SpriteCanvas) -> UInt32 {
+  self.padding_y
+}
+
+///|
+pub fn SpriteCanvas::clip_top(self : SpriteCanvas) -> UInt32 {
+  self.clip_top
+}
+
+///|
+pub fn SpriteCanvas::clip_left(self : SpriteCanvas) -> UInt32 {
+  self.clip_left
+}
+
+///|
+pub fn SpriteCanvas::clip_right(self : SpriteCanvas) -> UInt32 {
+  self.clip_right
+}
+
+///|
+pub fn SpriteCanvas::clip_bottom(self : SpriteCanvas) -> UInt32 {
+  self.clip_bottom
+}
+
+///|
 pub fn SpriteCanvas::write_atlas(
   self : SpriteCanvas,
   atlas : Atlas,
 ) -> AtlasRegion raise AtlasError {
   guard atlas.format == Grayscale else {
-    abort("SpriteCanvas requires a grayscale atlas")
+    raise IncompatibleFormat(expected=Grayscale, actual=atlas.format)
   }
 
   self.trim()
@@ -137,15 +186,15 @@ pub fn SpriteCanvas::write_atlas(
     self.clip_bottom,
   )
 
-  let region = atlas.reserve(region_width, region_height)
+  let region = atlas.reserve(width=region_width, height=region_height)
 
   if region.width > 0U && region.height > 0U {
     atlas.set_from_larger(
       region,
       self.data.exact_view(),
-      self.width,
-      self.clip_left,
-      self.clip_top,
+      src_width=self.width,
+      src_x=self.clip_left,
+      src_y=self.clip_top,
     )
   }
 

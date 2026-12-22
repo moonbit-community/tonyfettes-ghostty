@@ -37,10 +37,8 @@ test "special draw saturating add matches zig saturating arithmetic" {
 test "panic horizontal box dash rejects unsupported count" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   dash_horizontal(
     metrics,
@@ -55,10 +53,8 @@ test "panic horizontal box dash rejects unsupported count" {
 test "panic vertical box dash rejects unsupported count" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   dash_vertical(
     metrics,
@@ -73,10 +69,8 @@ test "panic vertical box dash rejects unsupported count" {
 test "panic box draw rejects deferred arc and diagonal range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw2500_257f(
     0x256DU,
@@ -91,10 +85,8 @@ test "panic box draw rejects deferred arc and diagonal range" {
 test "panic box draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw2500_257f(
     0x24FFU,
@@ -109,10 +101,8 @@ test "panic box draw rejects codepoint outside range" {
 test "panic horizontal legacy line composite rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1cc1b_1cc1e(
     0x1CC1AU,
@@ -127,10 +117,8 @@ test "panic horizontal legacy line composite rejects codepoint outside range" {
 test "panic vertical legacy line composite rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1ce16_1ce19(
     0x1CE1AU,
@@ -145,10 +133,8 @@ test "panic vertical legacy line composite rejects codepoint outside range" {
 test "panic sixteenth block draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1ce90_1ceaf(
     0x1CE8FU,
@@ -163,10 +149,8 @@ test "panic sixteenth block draw rejects codepoint outside range" {
 test "panic octant draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1cd00_1cde5(
     0x1CCFFU,
@@ -181,10 +165,8 @@ test "panic octant draw rejects codepoint outside range" {
 test "panic block draw rejects codepoint outside block range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw2580_259f(
     0x257FU,
@@ -199,10 +181,8 @@ test "panic block draw rejects codepoint outside block range" {
 test "panic legacy sextant draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1fb00_1fb3b(
     0x1FB3CU,
@@ -217,10 +197,8 @@ test "panic legacy sextant draw rejects codepoint outside range" {
 test "panic vertical one-eighth draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1fb70_1fb75(
     0x1FB6FU,
@@ -235,10 +213,8 @@ test "panic vertical one-eighth draw rejects codepoint outside range" {
 test "panic horizontal one-eighth draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1fb76_1fb7b(
     0x1FB74U,
@@ -253,10 +229,8 @@ test "panic horizontal one-eighth draw rejects codepoint outside range" {
 test "panic legacy block draw rejects codepoint outside range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1fb7c_1fb97(
     0x1FB98U,
@@ -271,10 +245,8 @@ test "panic legacy block draw rejects codepoint outside range" {
 test "panic legacy circle block draw rejects deferred arm" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw1fbe0_1fbef(
     0x1FBE0U,
@@ -289,10 +261,8 @@ test "panic legacy circle block draw rejects deferred arm" {
 test "panic braille draw rejects codepoint below range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw2800_28ff(
     0x27FFU,
@@ -307,10 +277,8 @@ test "panic braille draw rejects codepoint below range" {
 test "panic braille draw rejects codepoint above range" {
   let metrics = sprite_face_wb_metrics()
   let canvas = SpriteCanvas::new(
-    metrics.cell_width,
-    metrics.cell_height,
-    0U,
-    0U,
+    width=metrics.cell_width,
+    height=metrics.cell_height,
   )
   draw2800_28ff(
     0x2900U,

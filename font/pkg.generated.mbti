@@ -11,29 +11,32 @@ import {
 #derive(Eq, @debug.Debug)
 pub suberror AtlasError {
   AtlasFull
+  CannotShrink(current~ : UInt32, requested~ : UInt32)
+  RegionOutOfBounds
+  IncompatibleFormat(expected~ : AtlasFormat, actual~ : AtlasFormat)
 }
+pub impl Show for AtlasError
 
 #derive(Eq, @debug.Debug)
 pub suberror ModifierParseError {
   InvalidFormat
 }
+pub impl Show for ModifierParseError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-pub(all) struct Atlas {
-  mut data : Array[Byte]
-  mut size : UInt32
-  mut nodes : Array[AtlasNode]
-  mut format : AtlasFormat
-  mut modified : UInt32
-  mut resized : UInt32
-}
+type Atlas
 pub fn Atlas::clear(Self) -> Unit
-pub fn Atlas::grow(Self, UInt32) -> Unit
+pub fn Atlas::data(Self) -> ArrayView[Byte]
+pub fn Atlas::format(Self) -> AtlasFormat
+pub fn Atlas::grow(Self, UInt32) -> Unit raise AtlasError
+pub fn Atlas::modified(Self) -> UInt32
 pub fn Atlas::new(UInt32, AtlasFormat) -> Self
-pub fn Atlas::reserve(Self, UInt32, UInt32) -> AtlasRegion raise AtlasError
-pub fn Atlas::set(Self, AtlasRegion, ArrayView[Byte]) -> Unit
-pub fn Atlas::set_from_larger(Self, AtlasRegion, ArrayView[Byte], UInt32, UInt32, UInt32) -> Unit
+pub fn Atlas::reserve(Self, width~ : UInt32, height~ : UInt32) -> AtlasRegion raise AtlasError
+pub fn Atlas::resized(Self) -> UInt32
+pub fn Atlas::set(Self, AtlasRegion, ArrayView[Byte]) -> Unit raise AtlasError
+pub fn Atlas::set_from_larger(Self, AtlasRegion, ArrayView[Byte], src_width~ : UInt32, src_x~ : UInt32, src_y~ : UInt32) -> Unit raise AtlasError
+pub fn Atlas::size(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum AtlasFormat {
@@ -44,100 +47,78 @@ pub(all) enum AtlasFormat {
 pub fn AtlasFormat::depth(Self) -> Byte
 
 #derive(Eq, @debug.Debug)
-pub(all) struct AtlasNode {
-  mut x : UInt32
-  mut y : UInt32
-  mut width : UInt32
-}
+type AtlasRegion
+pub fn AtlasRegion::height(Self) -> UInt32
+pub fn AtlasRegion::new(x~ : UInt32, y~ : UInt32, width~ : UInt32, height~ : UInt32) -> Self
+pub fn AtlasRegion::width(Self) -> UInt32
+pub fn AtlasRegion::x(Self) -> UInt32
+pub fn AtlasRegion::y(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
-pub(all) struct AtlasRegion {
-  mut x : UInt32
-  mut y : UInt32
-  width : UInt32
-  height : UInt32
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct CodepointMap {
-  mut list : Array[CodepointMapEntry]
-}
+type CodepointMap
 pub fn CodepointMap::add(Self, CodepointMapEntry) -> Unit
 pub fn CodepointMap::get(Self, UInt32) -> Descriptor?
-pub fn CodepointMap::hashcode(Self) -> UInt32
 pub fn CodepointMap::new() -> Self
+pub impl Hash for CodepointMap
 
 #derive(Eq, @debug.Debug)
-pub(all) struct CodepointMapEntry {
-  range : (UInt32, UInt32)
-  descriptor : Descriptor
-}
+type CodepointMapEntry
+pub fn CodepointMapEntry::descriptor(Self) -> Descriptor
+pub fn CodepointMapEntry::end(Self) -> UInt32
+pub fn CodepointMapEntry::new(start~ : UInt32, end~ : UInt32, descriptor~ : Descriptor) -> Self?
+pub fn CodepointMapEntry::start(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
-pub(all) struct Descriptor {
-  family : String?
-  style : String?
-  codepoint : UInt32
-  size : Float
-  bold : Bool
-  italic : Bool
-  monospace : Bool
-  variations : ReadOnlyArray[FontVariation]
-}
-pub fn Descriptor::hashcode(Self) -> UInt32
-pub fn Descriptor::new(family? : String?, style? : String?, codepoint? : UInt32, size? : Float, bold? : Bool, italic? : Bool, monospace? : Bool, variations? : ArrayView[FontVariation]) -> Self
+type Descriptor
+pub fn Descriptor::bold(Self) -> Bool
+pub fn Descriptor::codepoint(Self) -> UInt32
+pub fn Descriptor::family(Self) -> String?
+pub fn Descriptor::italic(Self) -> Bool
+pub fn Descriptor::monospace(Self) -> Bool
+pub fn Descriptor::new(family? : String, style? : String, codepoint? : UInt32, size? : Float, bold? : Bool, italic? : Bool, monospace? : Bool, variations? : ArrayView[FontVariation]) -> Self
+pub fn Descriptor::size(Self) -> Float
+pub fn Descriptor::style(Self) -> String?
+pub fn Descriptor::variations(Self) -> ReadOnlyArray[FontVariation]
+pub impl Hash for Descriptor
 
 #derive(Eq, @debug.Debug)
-pub(all) struct FaceMetrics {
-  px_per_em : Double
-  cell_width : Double
-  ascent : Double
-  descent : Double
-  line_gap : Double
-  underline_position : Double?
-  underline_thickness : Double?
-  strikethrough_position : Double?
-  strikethrough_thickness : Double?
-  cap_height : Double?
-  ex_height : Double?
-  ascii_height : Double?
-  ic_width : Double?
-}
+type FaceMetrics
+pub fn FaceMetrics::ascent(Self) -> Double
 pub fn FaceMetrics::ascii_height(Self) -> Double
 pub fn FaceMetrics::cap_height(Self) -> Double
+pub fn FaceMetrics::cell_width(Self) -> Double
+pub fn FaceMetrics::descent(Self) -> Double
 pub fn FaceMetrics::ex_height(Self) -> Double
 pub fn FaceMetrics::ic_width(Self) -> Double
+pub fn FaceMetrics::line_gap(Self) -> Double
 pub fn FaceMetrics::line_height(Self) -> Double
+pub fn FaceMetrics::new(px_per_em~ : Double, cell_width~ : Double, ascent~ : Double, descent~ : Double, line_gap~ : Double, underline_position? : Double, underline_thickness? : Double, strikethrough_position? : Double, strikethrough_thickness? : Double, cap_height? : Double, ex_height? : Double, ascii_height? : Double, ic_width? : Double) -> Self
+pub fn FaceMetrics::px_per_em(Self) -> Double
 pub fn FaceMetrics::strikethrough_position(Self) -> Double
 pub fn FaceMetrics::strikethrough_thickness(Self) -> Double
 pub fn FaceMetrics::underline_position(Self) -> Double
 pub fn FaceMetrics::underline_thickness(Self) -> Double
 
 #derive(Eq, @debug.Debug)
-pub(all) struct FontVariation {
-  id : FontVariationId
-  value : Double
-}
+type FontVariation
+pub fn FontVariation::id(Self) -> FontVariationId
+pub fn FontVariation::new(id~ : FontVariationId, value~ : Double) -> Self
+pub fn FontVariation::value(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+type FontVariationId
+pub fn FontVariationId::bytes(Self) -> Bytes
+pub fn FontVariationId::from_bytes(BytesView) -> Self?
 
 #derive(Eq, @debug.Debug)
-pub(all) struct FontVariationId {
-  a : Byte
-  b : Byte
-  c : Byte
-  d : Byte
-}
-pub fn FontVariationId::init(BytesView) -> Self
-pub fn FontVariationId::str(Self) -> Bytes
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Glyph {
-  width : UInt32
-  height : UInt32
-  offset_x : Int32
-  offset_y : Int32
-  atlas_x : UInt32
-  atlas_y : UInt32
-}
+type Glyph
+pub fn Glyph::atlas_x(Self) -> UInt32
+pub fn Glyph::atlas_y(Self) -> UInt32
+pub fn Glyph::height(Self) -> UInt32
+pub fn Glyph::new(width~ : UInt32, height~ : UInt32, offset_x~ : Int32, offset_y~ : Int32, atlas_x~ : UInt32, atlas_y~ : UInt32) -> Self
+pub fn Glyph::offset_x(Self) -> Int32
+pub fn Glyph::offset_y(Self) -> Int32
+pub fn Glyph::width(Self) -> UInt32
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum MetricKey {
@@ -161,27 +142,27 @@ pub(all) enum MetricKey {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct Metrics {
-  mut cell_width : UInt32
-  mut cell_height : UInt32
-  mut cell_baseline : UInt32
-  mut underline_position : UInt32
-  mut underline_thickness : UInt32
-  mut strikethrough_position : UInt32
-  mut strikethrough_thickness : UInt32
-  mut overline_position : Int32
-  mut overline_thickness : UInt32
-  mut box_thickness : UInt32
-  mut cursor_thickness : UInt32
-  mut cursor_height : UInt32
-  mut icon_height : Double
-  mut icon_height_single : Double
-  mut face_width : Double
-  mut face_height : Double
-  mut face_y : Double
-}
+type Metrics
 pub fn Metrics::apply(Self, ModifierSet) -> Unit
+pub fn Metrics::box_thickness(Self) -> UInt32
 pub fn Metrics::calc(FaceMetrics) -> Self
+pub fn Metrics::cell_baseline(Self) -> UInt32
+pub fn Metrics::cell_height(Self) -> UInt32
+pub fn Metrics::cell_width(Self) -> UInt32
+pub fn Metrics::cursor_height(Self) -> UInt32
+pub fn Metrics::cursor_thickness(Self) -> UInt32
+pub fn Metrics::face_height(Self) -> Double
+pub fn Metrics::face_width(Self) -> Double
+pub fn Metrics::face_y(Self) -> Double
+pub fn Metrics::icon_height(Self) -> Double
+pub fn Metrics::icon_height_single(Self) -> Double
+pub fn Metrics::new(cell_width? : UInt32, cell_height? : UInt32, cell_baseline? : UInt32, underline_position? : UInt32, underline_thickness? : UInt32, strikethrough_position? : UInt32, strikethrough_thickness? : UInt32, overline_position? : Int32, overline_thickness? : UInt32, box_thickness? : UInt32, cursor_thickness? : UInt32, cursor_height? : UInt32, icon_height? : Double, icon_height_single? : Double, face_width? : Double, face_height? : Double, face_y? : Double) -> Self
+pub fn Metrics::overline_position(Self) -> Int32
+pub fn Metrics::overline_thickness(Self) -> UInt32
+pub fn Metrics::strikethrough_position(Self) -> UInt32
+pub fn Metrics::strikethrough_thickness(Self) -> UInt32
+pub fn Metrics::underline_position(Self) -> UInt32
+pub fn Metrics::underline_thickness(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Modifier {
@@ -214,32 +195,24 @@ pub fn Sprite::underline_dotted() -> Self
 pub fn Sprite::underline_double() -> Self
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SpriteBox[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-}
-pub fn SpriteBox::rect(Self[Int32]) -> SpriteRect[Int32]
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SpriteCanvas {
-  mut data : Array[Byte]
-  width : UInt32
-  height : UInt32
-  padding_x : UInt32
-  padding_y : UInt32
-  mut clip_top : UInt32
-  mut clip_left : UInt32
-  mut clip_right : UInt32
-  mut clip_bottom : UInt32
-}
+type SpriteCanvas
 pub fn SpriteCanvas::box(Self, Int32, Int32, Int32, Int32, SpriteColor) -> Unit
 pub fn SpriteCanvas::clear_clipping_regions(Self) -> Unit
+pub fn SpriteCanvas::clip_bottom(Self) -> UInt32
+pub fn SpriteCanvas::clip_left(Self) -> UInt32
+pub fn SpriteCanvas::clip_right(Self) -> UInt32
+pub fn SpriteCanvas::clip_top(Self) -> UInt32
+pub fn SpriteCanvas::data(Self) -> ArrayView[Byte]
 pub fn SpriteCanvas::flip_horizontal(Self) -> Unit
 pub fn SpriteCanvas::flip_vertical(Self) -> Unit
+pub fn SpriteCanvas::height(Self) -> UInt32
 pub fn SpriteCanvas::invert(Self) -> Unit
-pub fn SpriteCanvas::new(UInt32, UInt32, UInt32, UInt32) -> Self
+pub fn SpriteCanvas::new(width~ : UInt32, height~ : UInt32, padding_x? : UInt32, padding_y? : UInt32) -> Self
+pub fn SpriteCanvas::padding_x(Self) -> UInt32
+pub fn SpriteCanvas::padding_y(Self) -> UInt32
 pub fn SpriteCanvas::pixel(Self, Int32, Int32, SpriteColor) -> Unit
 pub fn SpriteCanvas::rect(Self, SpriteRect[Int32], SpriteColor) -> Unit
+pub fn SpriteCanvas::width(Self) -> UInt32
 pub fn SpriteCanvas::write_atlas(Self, Atlas) -> AtlasRegion raise AtlasError
 
 #derive(Eq, @debug.Debug)
@@ -252,42 +225,15 @@ pub fn SpriteColor::value(Self) -> Byte
 type SpriteFace
 pub fn SpriteFace::has_codepoint(Self, UInt32) -> Bool
 pub fn SpriteFace::new(Metrics) -> Self
-pub fn SpriteFace::render_glyph(Self, Atlas, UInt32, UInt32?) -> Glyph raise AtlasError
+pub fn SpriteFace::render_glyph(Self, Atlas, UInt32, cell_width? : UInt32) -> Glyph raise AtlasError
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SpriteLine[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SpritePoint[T] {
-  x : T
-  y : T
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SpriteQuad[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-  p2 : SpritePoint[T]
-  p3 : SpritePoint[T]
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SpriteRect[T] {
-  x : T
-  y : T
-  width : T
-  height : T
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SpriteTriangle[T] {
-  p0 : SpritePoint[T]
-  p1 : SpritePoint[T]
-  p2 : SpritePoint[T]
-}
+type SpriteRect[T]
+pub fn[T] SpriteRect::height(Self[T]) -> T
+pub fn[T] SpriteRect::new(x~ : T, y~ : T, width~ : T, height~ : T) -> Self[T]
+pub fn[T] SpriteRect::width(Self[T]) -> T
+pub fn[T] SpriteRect::x(Self[T]) -> T
+pub fn[T] SpriteRect::y(Self[T]) -> T
 
 // Type aliases
 

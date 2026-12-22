@@ -1,6 +1,6 @@
 ///|
 #derive(Eq, Debug)
-pub(all) struct FaceMetrics {
+struct FaceMetrics {
   px_per_em : Double
   cell_width : Double
   ascent : Double
@@ -14,6 +14,64 @@ pub(all) struct FaceMetrics {
   ex_height : Double?
   ascii_height : Double?
   ic_width : Double?
+}
+
+///|
+pub fn FaceMetrics::new(
+  px_per_em~ : Double,
+  cell_width~ : Double,
+  ascent~ : Double,
+  descent~ : Double,
+  line_gap~ : Double,
+  underline_position? : Double,
+  underline_thickness? : Double,
+  strikethrough_position? : Double,
+  strikethrough_thickness? : Double,
+  cap_height? : Double,
+  ex_height? : Double,
+  ascii_height? : Double,
+  ic_width? : Double,
+) -> FaceMetrics {
+  {
+    px_per_em,
+    cell_width,
+    ascent,
+    descent,
+    line_gap,
+    underline_position,
+    underline_thickness,
+    strikethrough_position,
+    strikethrough_thickness,
+    cap_height,
+    ex_height,
+    ascii_height,
+    ic_width,
+  }
+}
+
+///|
+pub fn FaceMetrics::px_per_em(self : FaceMetrics) -> Double {
+  self.px_per_em
+}
+
+///|
+pub fn FaceMetrics::cell_width(self : FaceMetrics) -> Double {
+  self.cell_width
+}
+
+///|
+pub fn FaceMetrics::ascent(self : FaceMetrics) -> Double {
+  self.ascent
+}
+
+///|
+pub fn FaceMetrics::descent(self : FaceMetrics) -> Double {
+  self.descent
+}
+
+///|
+pub fn FaceMetrics::line_gap(self : FaceMetrics) -> Double {
+  self.line_gap
 }
 
 ///|
@@ -83,7 +141,7 @@ pub fn FaceMetrics::strikethrough_position(self : FaceMetrics) -> Double {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct Metrics {
+struct Metrics {
   mut cell_width : UInt32
   mut cell_height : UInt32
   mut cell_baseline : UInt32
@@ -101,6 +159,132 @@ pub(all) struct Metrics {
   mut face_width : Double
   mut face_height : Double
   mut face_y : Double
+}
+
+///|
+pub fn Metrics::new(
+  cell_width~ : UInt32 = 0U,
+  cell_height~ : UInt32 = 0U,
+  cell_baseline~ : UInt32 = 0U,
+  underline_position~ : UInt32 = 0U,
+  underline_thickness~ : UInt32 = 0U,
+  strikethrough_position~ : UInt32 = 0U,
+  strikethrough_thickness~ : UInt32 = 0U,
+  overline_position~ : Int32 = 0,
+  overline_thickness~ : UInt32 = 0U,
+  box_thickness~ : UInt32 = 0U,
+  cursor_thickness~ : UInt32 = 1U,
+  cursor_height~ : UInt32 = 0U,
+  icon_height~ : Double = 0.0,
+  icon_height_single~ : Double = 0.0,
+  face_width~ : Double = 0.0,
+  face_height~ : Double = 0.0,
+  face_y~ : Double = 0.0,
+) -> Metrics {
+  {
+    cell_width,
+    cell_height,
+    cell_baseline,
+    underline_position,
+    underline_thickness,
+    strikethrough_position,
+    strikethrough_thickness,
+    overline_position,
+    overline_thickness,
+    box_thickness,
+    cursor_thickness,
+    cursor_height,
+    icon_height,
+    icon_height_single,
+    face_width,
+    face_height,
+    face_y,
+  }
+}
+
+///|
+pub fn Metrics::cell_width(self : Metrics) -> UInt32 {
+  self.cell_width
+}
+
+///|
+pub fn Metrics::cell_height(self : Metrics) -> UInt32 {
+  self.cell_height
+}
+
+///|
+pub fn Metrics::cell_baseline(self : Metrics) -> UInt32 {
+  self.cell_baseline
+}
+
+///|
+pub fn Metrics::underline_position(self : Metrics) -> UInt32 {
+  self.underline_position
+}
+
+///|
+pub fn Metrics::underline_thickness(self : Metrics) -> UInt32 {
+  self.underline_thickness
+}
+
+///|
+pub fn Metrics::strikethrough_position(self : Metrics) -> UInt32 {
+  self.strikethrough_position
+}
+
+///|
+pub fn Metrics::strikethrough_thickness(self : Metrics) -> UInt32 {
+  self.strikethrough_thickness
+}
+
+///|
+pub fn Metrics::overline_position(self : Metrics) -> Int32 {
+  self.overline_position
+}
+
+///|
+pub fn Metrics::overline_thickness(self : Metrics) -> UInt32 {
+  self.overline_thickness
+}
+
+///|
+pub fn Metrics::box_thickness(self : Metrics) -> UInt32 {
+  self.box_thickness
+}
+
+///|
+pub fn Metrics::cursor_thickness(self : Metrics) -> UInt32 {
+  self.cursor_thickness
+}
+
+///|
+pub fn Metrics::cursor_height(self : Metrics) -> UInt32 {
+  self.cursor_height
+}
+
+///|
+pub fn Metrics::icon_height(self : Metrics) -> Double {
+  self.icon_height
+}
+
+///|
+pub fn Metrics::icon_height_single(self : Metrics) -> Double {
+  self.icon_height_single
+}
+
+///|
+pub fn Metrics::face_width(self : Metrics) -> Double {
+  self.face_width
+}
+
+///|
+pub fn Metrics::face_height(self : Metrics) -> Double {
+  self.face_height
+}
+
+///|
+pub fn Metrics::face_y(self : Metrics) -> Double {
+  self.face_y
 }
 
 ///|
@@ -129,6 +313,13 @@ pub(all) enum MetricKey {
 #derive(Eq, Debug)
 pub suberror ModifierParseError {
   InvalidFormat
+}
+
+///|
+pub impl Show for ModifierParseError with fn output(self, logger) {
+  match self {
+    InvalidFormat => logger.write_string("invalid metric modifier format")
+  }
 }
 
 ///|

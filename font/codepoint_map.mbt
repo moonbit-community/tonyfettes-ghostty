@@ -1,15 +1,41 @@
 ///|
 #derive(Eq, Debug)
-pub(all) struct CodepointMapEntry {
-  range : (UInt32, UInt32)
+struct CodepointMapEntry {
+  start : UInt32
+  end : UInt32
   descriptor : Descriptor
+}
+
+///|
+pub fn CodepointMapEntry::new(
+  start~ : UInt32,
+  end~ : UInt32,
+  descriptor~ : Descriptor,
+) -> CodepointMapEntry? {
+  guard start <= end else { return None }
+  Some({ start, end, descriptor, })
+}
+
+///|
+pub fn CodepointMapEntry::start(self : CodepointMapEntry) -> UInt32 {
+  self.start
+}
+
+///|
+pub fn CodepointMapEntry::end(self : CodepointMapEntry) -> UInt32 {
+  self.end
+}
+
+///|
+pub fn CodepointMapEntry::descriptor(self : CodepointMapEntry) -> Descriptor {
+  self.descriptor
 }
 
 ///|
 /// A small ordered map from codepoint ranges to font descriptors.
 #derive(Eq, Debug)
-pub(all) struct CodepointMap {
-  mut list : Array[CodepointMapEntry]
+struct CodepointMap {
+  list : Array[CodepointMapEntry]
 }
 
 ///|
@@ -22,7 +48,6 @@ pub fn CodepointMap::add(
   self : CodepointMap,
   entry : CodepointMapEntry,
 ) -> Unit {
-  guard! entry.range.0 <= entry.range.1
   self.list.push(entry)
 }
 
@@ -35,7 +60,7 @@ pub fn CodepointMap::get(
   for forward_i in 0..<len {
     let index = len - forward_i - 1
     let entry = self.list[index]
-    if entry.range.0 <= codepoint && codepoint <= entry.range.1 {
+    if entry.start <= codepoint && codepoint <= entry.end {
       return Some(entry.descriptor)
     }
   }
@@ -43,13 +68,11 @@ pub fn CodepointMap::get(
 }
 
 ///|
-pub fn CodepointMap::hashcode(self : CodepointMap) -> UInt32 {
-  let hasher = Hasher(seed=0)
+pub impl Hash for CodepointMap with fn hash_combine(self, hasher) {
   hasher.combine_int(self.list.length())
   for entry in self.list {
-    hasher.combine_uint(entry.range.0)
-    hasher.combine_uint(entry.range.1)
-    entry.descriptor.hash_combine(hasher)
+    hasher.combine_uint(entry.start)
+    hasher.combine_uint(entry.end)
+    Hash::hash_combine(entry.descriptor, hasher)
   }
-  hasher.finalize().reinterpret_as_uint()
 }

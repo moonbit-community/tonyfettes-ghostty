@@ -17,9 +17,9 @@ pub fn AtlasFormat::depth(self : AtlasFormat) -> Byte {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct AtlasNode {
+priv struct AtlasNode {
   mut x : UInt32
-  mut y : UInt32
+  y : UInt32
   mut width : UInt32
 }
 
@@ -27,26 +27,98 @@ pub(all) struct AtlasNode {
 #derive(Eq, Debug)
 pub suberror AtlasError {
   AtlasFull
+  CannotShrink(current~ : UInt32, requested~ : UInt32)
+  RegionOutOfBounds
+  IncompatibleFormat(expected~ : AtlasFormat, actual~ : AtlasFormat)
+}
+
+///|
+pub impl Show for AtlasError with fn output(self, logger) {
+  match self {
+    AtlasFull => logger.write_string("atlas is full")
+    CannotShrink(current~, requested~) =>
+      logger.write_string("atlas cannot shrink from \{current} to \{requested}")
+    RegionOutOfBounds => logger.write_string("atlas region is out of bounds")
+    IncompatibleFormat(expected~, actual~) =>
+      logger.write_string(
+        "incompatible atlas format: expected \{Repr(expected)}, got \{Repr(actual)}",
+      )
+  }
 }
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct AtlasRegion {
-  mut x : UInt32
-  mut y : UInt32
+struct AtlasRegion {
+  x : UInt32
+  y : UInt32
   width : UInt32
   height : UInt32
 }
 
 ///|
+pub fn AtlasRegion::new(
+  x~ : UInt32,
+  y~ : UInt32,
+  width~ : UInt32,
+  height~ : UInt32,
+) -> AtlasRegion {
+  { x, y, width, height, }
+}
+
+///|
+pub fn AtlasRegion::x(self : AtlasRegion) -> UInt32 {
+  self.x
+}
+
+///|
+pub fn AtlasRegion::y(self : AtlasRegion) -> UInt32 {
+  self.y
+}
+
+///|
+pub fn AtlasRegion::width(self : AtlasRegion) -> UInt32 {
+  self.width
+}
+
+///|
+pub fn AtlasRegion::height(self : AtlasRegion) -> UInt32 {
+  self.height
+}
+
+///|
 #derive(Eq, Debug)
-pub(all) struct Atlas {
+struct Atlas {
   mut data : Array[Byte]
   mut size : UInt32
-  mut nodes : Array[AtlasNode]
-  mut format : AtlasFormat
+  nodes : Array[AtlasNode]
+  format : AtlasFormat
   mut modified : UInt32
   mut resized : UInt32
+}
+
+///|
+pub fn Atlas::data(self : Atlas) -> ArrayView[Byte] {
+  self.data
+}
+
+///|
+pub fn Atlas::size(self : Atlas) -> UInt32 {
+  self.size
+}
+
+///|
+pub fn Atlas::format(self : Atlas) -> AtlasFormat {
+  self.format
+}
+
+///|
+pub fn Atlas::modified(self : Atlas) -> UInt32 {
+  self.modified
+}
+
+///|
+pub fn Atlas::resized(self : Atlas) -> UInt32 {
+  self.resized
 }
 
 ///|
@@ -67,16 +139,17 @@ pub fn Atlas::new(size : UInt32, format : AtlasFormat) -> Atlas {
 ///|
 pub fn Atlas::reserve(
   self : Atlas,
-  width : UInt32,
-  height : UInt32,
+  width~ : UInt32,
+  height~ : UInt32,
 ) -> AtlasRegion raise AtlasError {
-  let region : AtlasRegion = { x: 0U, y: 0U, width, height, }
   if width == 0U && height == 0U {
-    return region
+    return { x: 0U, y: 0U, width, height, }
   }
   let mut best_height = 0xFFFFFFFFU
   let mut best_width = best_height
   let mut chosen = -1
+  let mut region_x = 0U
+  let mut region_y = 0U
   for i in 0..<self.nodes.length() {
     match self.fit(i, width, height) {
       None => ()
@@ -91,8 +164,8 @@ pub fn Atlas::reserve(
           chosen = i
           best_width = node.width
           best_height = y + height
-          region.x = node.x
-          region.y = y
+          region_x = node.x
+          region_y = y
         }
       }
     }
@@ -101,7 +174,7 @@ pub fn Atlas::reserve(
     raise AtlasFull
   }
   let best_idx = chosen
-  self.nodes.insert(best_idx, { x: region.x, y: region.y + height, width, })
+  self.nodes.insert(best_idx, { x: region_x, y: region_y + height, width, })
   let i = best_idx + 1
   while i < self.nodes.length() {
     let node = self.nodes[i]
@@ -118,7 +191,7 @@ pub fn Atlas::reserve(
     break
   }
   self.merge()
-  region
+  { x: region_x, y: region_y, width, height, }
 }
 
 ///|
@@ -169,8 +242,8 @@ pub fn Atlas::set(
   self : Atlas,
   reg : AtlasRegion,
   data : ArrayView[Byte],
-) -> Unit {
-  self.assert_region(reg)
+) -> Unit raise AtlasError {
+  self.validate_region(reg)
   let depth = self.format.depth().to_uint()
   let row_len = (reg.width * depth).reinterpret_as_int()
   for i in 0..<reg.height.reinterpret_as_int() {
@@ -189,11 +262,11 @@ pub fn Atlas::set_from_larger(
   self : Atlas,
   reg : AtlasRegion,
   src : ArrayView[Byte],
-  src_width : UInt32,
-  src_x : UInt32,
-  src_y : UInt32,
-) -> Unit {
-  self.assert_region(reg)
+  src_width~ : UInt32,
+  src_x~ : UInt32,
+  src_y~ : UInt32,
+) -> Unit raise AtlasError {
+  self.validate_region(reg)
   let depth = self.format.depth().to_uint()
   let row_len = (reg.width * depth).reinterpret_as_int()
   for i in 0..<reg.height.reinterpret_as_int() {
@@ -208,8 +281,10 @@ pub fn Atlas::set_from_larger(
 }
 
 ///|
-pub fn Atlas::grow(self : Atlas, size_new : UInt32) -> Unit {
-  guard size_new >= self.size else { abort("Atlas cannot shrink") }
+pub fn Atlas::grow(self : Atlas, size_new : UInt32) -> Unit raise AtlasError {
+  guard size_new >= self.size else {
+    raise CannotShrink(current=self.size, requested=size_new)
+  }
   if size_new == self.size {
     return
   }
@@ -249,12 +324,15 @@ fn saturating_sub_uint(left : UInt32, right : UInt32) -> UInt32 {
 }
 
 ///|
-fn Atlas::assert_region(self : Atlas, reg : AtlasRegion) -> Unit {
+fn Atlas::validate_region(
+  self : Atlas,
+  reg : AtlasRegion,
+) -> Unit raise AtlasError {
   let max = self.size - 1U
   guard reg.x < max &&
     reg.x + reg.width <= max &&
     reg.y < max &&
     reg.y + reg.height <= max else {
-    abort("Atlas region out of bounds")
+    raise RegionOutOfBounds
   }
 }
