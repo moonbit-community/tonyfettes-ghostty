@@ -18,6 +18,12 @@ pub suberror AtlasError {
 pub impl Show for AtlasError
 
 #derive(Eq, @debug.Debug)
+pub suberror CodepointMapError {
+  InvalidRange(start~ : UInt32, end~ : UInt32)
+}
+pub impl Show for CodepointMapError
+
+#derive(Eq, @debug.Debug)
 pub suberror ModifierParseError {
   InvalidFormat
 }
@@ -65,7 +71,7 @@ pub impl Hash for CodepointMap
 type CodepointMapEntry
 pub fn CodepointMapEntry::descriptor(Self) -> Descriptor
 pub fn CodepointMapEntry::end(Self) -> UInt32
-pub fn CodepointMapEntry::new(start~ : UInt32, end~ : UInt32, descriptor~ : Descriptor) -> Self?
+pub fn CodepointMapEntry::new(start~ : UInt32, end~ : UInt32, descriptor~ : Descriptor) -> Self raise CodepointMapError
 pub fn CodepointMapEntry::start(Self) -> UInt32
 
 #derive(Eq, @debug.Debug)

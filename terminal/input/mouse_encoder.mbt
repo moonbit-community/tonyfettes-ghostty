@@ -1,5 +1,21 @@
 ///|
 #derive(Eq, Debug)
+pub suberror MouseEncoderSizeError {
+  InvalidCellSize(cell_width~ : UInt32, cell_height~ : UInt32)
+}
+
+///|
+pub impl Show for MouseEncoderSizeError with fn output(self, logger) {
+  match self {
+    InvalidCellSize(cell_width~, cell_height~) =>
+      logger.write_string(
+        "invalid mouse encoder cell size: \{cell_width}x\{cell_height}",
+      )
+  }
+}
+
+///|
+#derive(Eq, Debug)
 struct MouseEncoderSize {
   screen_width : UInt32
   screen_height : UInt32
@@ -21,12 +37,12 @@ pub fn MouseEncoderSize::new(
   padding_bottom~ : UInt32 = 0U,
   padding_right~ : UInt32 = 0U,
   padding_left~ : UInt32 = 0U,
-) -> MouseEncoderSize? {
+) -> MouseEncoderSize raise MouseEncoderSizeError {
   if cell_width == 0U || cell_height == 0U {
-    return None
+    raise InvalidCellSize(cell_width~, cell_height~)
   }
 
-  Some({
+  {
     screen_width,
     screen_height,
     cell_width,
@@ -35,7 +51,7 @@ pub fn MouseEncoderSize::new(
     padding_bottom,
     padding_right,
     padding_left,
-  })
+  }
 }
 
 ///|
