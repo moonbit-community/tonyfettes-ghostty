@@ -114,12 +114,12 @@ fn StreamTerminalBridgeState::write_pty(
   self : StreamTerminalBridgeState,
   data : Bytes,
 ) -> Unit {
-  self.effects.write_pty(data)
+  self.emit_effect(Write(data))
 }
 
 ///|
 fn StreamTerminalBridgeState::bell(self : StreamTerminalBridgeState) -> Unit {
-  self.effects.bell()
+  self.emit_effect(RingBell)
 }
 
 ///|
@@ -146,7 +146,7 @@ fn StreamTerminalBridgeState::report_device_attributes(
   self : StreamTerminalBridgeState,
   request : @vt.DeviceAttributeRequest,
 ) -> Unit {
-  match self.effects.device_attributes() {
+  match self.host.device_attributes {
     Some(attributes) => self.write_pty(attributes.encode(request))
     None =>
       self.write_pty(
@@ -188,7 +188,7 @@ fn StreamTerminalBridgeState::device_status(
       self.write_pty(buffer.contents())
     }
     ColorScheme =>
-      match self.effects.color_scheme() {
+      match self.host.color_scheme {
         Some(Dark) => self.write_pty(b"\x1B[?997;1n")
         Some(Light) => self.write_pty(b"\x1B[?997;2n")
         None => ()
@@ -200,7 +200,7 @@ fn StreamTerminalBridgeState::device_status(
 fn StreamTerminalBridgeState::report_enquiry(
   self : StreamTerminalBridgeState,
 ) -> Unit {
-  let response = self.effects.enquiry()
+  let response = self.host.enquiry
   if response.length() == 0 || response.length() >= MaxEnquiryBytes {
     return
   }
@@ -233,7 +233,7 @@ let default_xtversion_response : Bytes = encode_xtversion_response(
 fn StreamTerminalBridgeState::report_xtversion(
   self : StreamTerminalBridgeState,
 ) -> Unit {
-  let version_bytes = @utf8.encode(self.effects.xtversion())
+  let version_bytes = @utf8.encode(self.host.xtversion)
   if version_bytes.length() == 0 {
     self.write_pty(default_xtversion_response)
     return
@@ -250,21 +250,9 @@ fn StreamTerminalBridgeState::report_size(
   style : @vt.SizeReportStyle,
 ) -> Unit {
   match style {
-    Csi14t =>
-      match self.effects.size() {
-        Some(size) => self.write_pty(@vt.encode(Csi14t, size))
-        None => ()
-      }
-    Csi16t =>
-      match self.effects.size() {
-        Some(size) => self.write_pty(@vt.encode(Csi16t, size))
-        None => ()
-      }
-    Csi18t =>
-      match self.effects.size() {
-        Some(size) => self.write_pty(@vt.encode(Csi18t, size))
-        None => ()
-      }
+    Csi14t => self.write_pty(@vt.encode(Csi14t, self.size()))
+    Csi16t => self.write_pty(@vt.encode(Csi16t, self.size()))
+    Csi18t => self.write_pty(@vt.encode(Csi18t, self.size()))
     Csi21t => {
       let buffer = Buffer()
       buffer.write_bytesview(b"\x1B]l")
@@ -283,8 +271,9 @@ fn StreamTerminalBridgeState::window_title(
   self : StreamTerminalBridgeState,
   raw_title : String,
 ) -> Unit {
-  self.metadata.set_title(truncate_utf8(raw_title, MaxTitleBytes))
-  self.effects.title_changed()
+  let title = truncate_utf8(raw_title, MaxTitleBytes)
+  self.metadata.set_title(title)
+  self.emit_effect(SetTitle(title))
 }
 
 ///|

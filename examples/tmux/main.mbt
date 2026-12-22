@@ -95,19 +95,11 @@ priv struct DiscoveryPaths {
 }
 
 ///|
-priv struct PaneSize {
-  mut rows : Int32
-  mut cols : Int32
-}
-
-///|
 priv struct Pane {
   id : Int32
   pty : @pty.Pty
   task : @async.Task[Unit]
   terminal : @terminal.StreamTerminal
-  replies : @buffer.Buffer
-  size : PaneSize
   mut closed : Bool
   mut exit_code : Int32?
 }
@@ -560,37 +552,16 @@ fn pane_shell_script() -> String {
 }
 
 ///|
-fn new_terminal(
-  size : PaneSize,
-  replies : @buffer.Buffer,
-) -> @terminal.StreamTerminal {
+fn new_terminal(rows : Int32, cols : Int32) -> @terminal.StreamTerminal {
   let terminal = @terminal.StreamTerminal::new(
-    write_pty=fn(data) { replies.write_bytesview(data) },
-    enquiry=fn() { @utf8.encode("moonbit-ghostty-mini-tmux") },
-    size=fn() {
-      let rows = size.rows.clamp(min=1, max=240)
-      let cols = size.cols.clamp(min=1, max=240)
-      Some(
-        @vt.Size::new(
-          rows.to_uint16(),
-          cols.to_uint16(),
-          CellWidthPx,
-          CellHeightPx,
-        ),
-      )
-    },
-    xtversion=fn() { "moonbit-ghostty-mini-tmux" },
+    enquiry=@utf8.encode("moonbit-ghostty-mini-tmux"),
+    xtversion="moonbit-ghostty-mini-tmux",
   )
-  let rows = size.rows.clamp(min=1, max=240)
-  let cols = size.cols.clamp(min=1, max=240)
-  ignore(
-    terminal.resize(
-      cols.to_uint16(),
-      rows.to_uint16(),
-      CellWidthPx,
-      CellHeightPx,
-    ),
-  )
+  let rows = rows.clamp(min=1, max=240)
+  let cols = cols.clamp(min=1, max=240)
+  terminal.resize(cols.to_uint16(), rows.to_uint16(), CellWidthPx, CellHeightPx) catch {
+    _ => ()
+  }
   terminal
 }
 
@@ -605,9 +576,7 @@ async fn Pane::new(
 ) -> Pane {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
-  let replies = Buffer()
-  let size = { rows, cols, }
-  let terminal = new_terminal(size, replies)
+  let terminal = new_terminal(rows, cols)
   let ready : @aqueue.Queue[Result[@pty.Pty, Error]] = Queue(kind=Unbounded)
   let task = group.spawn(no_wait=true, () => {
     let mut sent = false
@@ -625,35 +594,33 @@ async fn Pane::new(
     Ok(pty) => pty
     Err(err) => raise err
   }
-  { id, pty, task, terminal, replies, size, closed: false, exit_code: None, }
+  { id, pty, task, terminal, closed: false, exit_code: None, }
 }
 
 ///|
 async fn Pane::resize(self : Pane, rows : Int32, cols : Int32) -> Unit {
   let rows = rows.clamp(min=1, max=240)
   let cols = cols.clamp(min=1, max=240)
-  self.size.rows = rows
-  self.size.cols = cols
-  ignore(
-    self.terminal.resize(
-      cols.to_uint16(),
-      rows.to_uint16(),
-      CellWidthPx,
-      CellHeightPx,
-    ),
-  )
+  self.terminal.resize(
+    cols.to_uint16(),
+    rows.to_uint16(),
+    CellWidthPx,
+    CellHeightPx,
+  ) catch {
+    _ => ()
+  }
   self.pty.resize(cols~, rows~) catch {
     _ => ()
   }
+  self.flush_effects()
 }
 
 ///|
-async fn Pane::flush_replies(self : Pane) -> Unit {
-  let data = self.replies.contents()
-  self.replies.reset()
-  if data.length() > 0 {
-    self.pty.write(data) catch {
-      _ => ()
+async fn Pane::flush_effects(self : Pane) -> Unit {
+  for effect in self.terminal.take_effects() {
+    match effect {
+      Write(data) => self.pty.write(data) catch { _ => () }
+      RingBell | SetTitle(_) => ()
     }
   }
 }
@@ -1453,7 +1420,7 @@ async fn handle_pane_output(
     let pane = state.panes[index]
     if !pane.closed {
       pane.terminal.next_slice(bytes)
-      pane.flush_replies()
+      pane.flush_effects()
     }
   }
 }

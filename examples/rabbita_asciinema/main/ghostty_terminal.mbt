@@ -42,18 +42,17 @@ fn TerminalLog::clear(self : TerminalLog) -> Unit {
 }
 
 ///|
-fn TerminalLog::write_pty(self : TerminalLog, data : Bytes) -> Unit {
-  self.pty.write_bytesview(data)
-}
-
-///|
-fn TerminalLog::ring(self : TerminalLog) -> Unit {
-  self.bell_count += 1
-}
-
-///|
-fn TerminalLog::title_changed(self : TerminalLog) -> Unit {
-  self.title_change_count += 1
+fn TerminalLog::apply(
+  self : TerminalLog,
+  effects : Array[@terminal.Effect],
+) -> Unit {
+  for effect in effects {
+    match effect {
+      Write(data) => self.pty.write_bytesview(data)
+      RingBell => self.bell_count += 1
+      SetTitle(_) => self.title_change_count += 1
+    }
+  }
 }
 
 ///|
@@ -79,30 +78,18 @@ fn GhosttyTerminal::new(
 ) -> GhosttyTerminal {
   let log = TerminalLog::new()
   let terminal = @terminal.StreamTerminal::new(
-    write_pty=fn(data) { log.write_pty(data) },
-    bell=fn() { log.ring() },
-    title_changed=fn() { log.title_changed() },
-    xtversion=fn() { "ghostty-rabbita-asciinema" },
+    enquiry=@utf8.encode("ghostty-rabbita"),
+    xtversion="ghostty-rabbita-asciinema",
   )
-  terminal.set_size(fn() {
-    Some(
-      @vt.Size::new(
-        terminal.rows(),
-        terminal.columns(),
-        DefaultCellWidthPx,
-        DefaultCellHeightPx,
-      ),
-    )
-  })
-  terminal.set_enquiry(fn() { @utf8.encode("ghostty-rabbita") })
-  ignore(
-    terminal.resize(
-      clamp_columns(cols),
-      clamp_rows(rows),
-      DefaultCellWidthPx,
-      DefaultCellHeightPx,
-    ),
-  )
+  terminal.resize(
+    clamp_columns(cols),
+    clamp_rows(rows),
+    DefaultCellWidthPx,
+    DefaultCellHeightPx,
+  ) catch {
+    _ => ()
+  }
+  log.apply(terminal.take_effects())
   let render = @terminal.RenderState::new()
   render.update(terminal)
   { terminal, render, log, background, foreground, }
@@ -127,14 +114,15 @@ fn GhosttyTerminal::reset(
 ) -> Unit {
   self.terminal.reset()
   self.log.clear()
-  ignore(
-    self.terminal.resize(
-      clamp_columns(cols),
-      clamp_rows(rows),
-      DefaultCellWidthPx,
-      DefaultCellHeightPx,
-    ),
-  )
+  self.terminal.resize(
+    clamp_columns(cols),
+    clamp_rows(rows),
+    DefaultCellWidthPx,
+    DefaultCellHeightPx,
+  ) catch {
+    _ => ()
+  }
+  self.log.apply(self.terminal.take_effects())
   self.refresh()
 }
 
@@ -144,20 +132,22 @@ fn GhosttyTerminal::resize(
   cols~ : Int32,
   rows~ : Int32,
 ) -> Unit {
-  ignore(
-    self.terminal.resize(
-      clamp_columns(cols),
-      clamp_rows(rows),
-      DefaultCellWidthPx,
-      DefaultCellHeightPx,
-    ),
-  )
+  self.terminal.resize(
+    clamp_columns(cols),
+    clamp_rows(rows),
+    DefaultCellWidthPx,
+    DefaultCellHeightPx,
+  ) catch {
+    _ => ()
+  }
+  self.log.apply(self.terminal.take_effects())
   self.refresh()
 }
 
 ///|
 fn GhosttyTerminal::write_text(self : GhosttyTerminal, text : String) -> Unit {
   self.terminal.next_slice(@utf8.encode(text))
+  self.log.apply(self.terminal.take_effects())
   self.refresh()
 }
 

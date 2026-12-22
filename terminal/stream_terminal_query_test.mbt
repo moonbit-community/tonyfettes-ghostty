@@ -21,17 +21,13 @@ test "stream terminal query/exposes cursor and scrollbar state" {
     fail("expected default scrollbar snapshot")
   }
 
-  guard terminal.resize(4, 2, 0U, 0U) else {
-    fail("expected resize before cursor wrap query")
-  }
+  terminal.resize(4, 2, 0U, 0U)
   terminal.next_slice(b"abcd")
   guard terminal.cursor_pending_wrap() else {
     fail("expected pending wrap query after right-edge write")
   }
 
-  guard terminal.resize(5, 2, 0U, 0U) else {
-    fail("expected resize before scrollbar query")
-  }
+  terminal.resize(5, 2, 0U, 0U)
   terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   let bottom = terminal.scrollbar()

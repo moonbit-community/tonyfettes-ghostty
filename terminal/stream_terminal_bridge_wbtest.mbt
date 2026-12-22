@@ -1,6 +1,6 @@
 ///|
 fn StreamTerminalBridgeState::new() -> StreamTerminalBridgeState {
-  StreamTerminalBridgeState::with_effects(StreamTerminalBridgeEffects::new())
+  StreamTerminalBridgeState::with_host(TerminalHostConfig::new())
 }
 
 ///|
@@ -221,47 +221,6 @@ impl @vt.StreamHandler for BridgeStreamRecorder with fn print(self, codepoint) {
 ///|
 impl @vt.StreamHandler for BridgeStreamRecorder with fn deinit(_self) {
   ()
-}
-
-///|
-struct BridgeEffectsRecorder {
-  writes : Array[Bytes]
-  mut bell_count : Int32
-  mut title_changed_count : Int32
-}
-
-///|
-fn BridgeEffectsRecorder::new() -> BridgeEffectsRecorder {
-  { writes: [], bell_count: 0, title_changed_count: 0, }
-}
-
-///|
-fn BridgeEffectsRecorder::write_pty(
-  self : BridgeEffectsRecorder,
-  data : Bytes,
-) -> Unit {
-  self.writes.push(data)
-}
-
-///|
-fn BridgeEffectsRecorder::bell(self : BridgeEffectsRecorder) -> Unit {
-  self.bell_count += 1
-}
-
-///|
-fn BridgeEffectsRecorder::title_changed(self : BridgeEffectsRecorder) -> Unit {
-  self.title_changed_count += 1
-}
-
-///|
-fn expect_effect_write(
-  recorder : BridgeEffectsRecorder,
-  index : Int32,
-  expected : Bytes,
-) -> Unit raise {
-  guard recorder.writes[index] == expected else {
-    fail("expected captured PTY write")
-  }
 }
 
 ///|
@@ -1758,37 +1717,33 @@ test "stream terminal bridge/empty and query color operations are handled withou
 }
 
 ///|
-test "stream terminal bridge/applies query responses and callbacks" {
-  let recorder = BridgeEffectsRecorder::new()
+test "stream terminal bridge/applies query responses and host effects" {
   let attributes = @vt.DeviceAttributes::new(
     @vt.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
     @vt.SecondaryDeviceAttributes::new(Vt420, 100, 7),
     @vt.TertiaryDeviceAttributes::new(9U),
   )
-  let effects = StreamTerminalBridgeEffects::new(
-    write_pty=fn(data) { recorder.write_pty(data) },
-    bell=fn() { recorder.bell() },
-    color_scheme=fn() { Some(Light) },
-    device_attributes=fn() { Some(attributes) },
-    enquiry=fn() { b"ghostty" },
-    size=fn() { Some(@vt.Size::new(24, 80, 9, 18)) },
-    title_changed=fn() { recorder.title_changed() },
-    xtversion=fn() { "ghostty 1.2.3" },
+  let host = TerminalHostConfig::new(
+    color_scheme=Light,
+    device_attributes=attributes,
+    enquiry=b"ghostty",
+    xtversion="ghostty 1.2.3",
   )
-  let state = StreamTerminalBridgeState::with_effects(effects)
+  let state = StreamTerminalBridgeState::with_host(host)
+  state.resize(80, 24, 9U, 18U)
 
   guard state.apply(StreamBell) else {
-    fail("expected bell callback path to be handled")
+    fail("expected bell effect path to be handled")
   }
-  guard recorder.bell_count == 1 else { fail("expected bell callback count") }
+  assert_eq(state.take_effects(), [RingBell])
 
   guard state.apply(StreamWindowTitle("Hello World")) else {
     fail("expected window-title action to be handled")
   }
-  guard state.title() == Some("Hello World") &&
-    recorder.title_changed_count == 1 else {
-    fail("expected title state and callback")
+  guard state.title() == Some("Hello World") else {
+    fail("expected title state")
   }
+  assert_eq(state.take_effects(), [SetTitle("Hello World")])
 
   guard state.apply(StreamDeviceStatus(OperatingStatus)) &&
     state.apply(StreamCursorPos({ row: 5, col: 10, })) &&
@@ -1816,46 +1771,40 @@ test "stream terminal bridge/applies query responses and callbacks" {
     fail("expected query/effect actions to be handled")
   }
 
-  guard recorder.writes.length() == 17 else {
-    fail("expected all query/effect writes to be captured")
-  }
-  expect_effect_write(recorder, 0, b"\x1B[0n")
-  expect_effect_write(recorder, 1, b"\x1B[5;10R")
-  expect_effect_write(recorder, 2, b"\x1B[3;5R")
-  expect_effect_write(recorder, 3, b"\x1B[?7;1$y")
-  expect_effect_write(recorder, 4, b"\x1B[?7;2$y")
-  expect_effect_write(recorder, 5, b"\x1B[?9999;0$y")
-  expect_effect_write(recorder, 6, b"\x1B[?64;22;52c")
-  expect_effect_write(recorder, 7, b"\x1B[>41;100;7c")
-  expect_effect_write(recorder, 8, b"\x1BP!|00000009\x1B\\")
-  expect_effect_write(recorder, 9, b"\x1B[4;432;720t")
-  expect_effect_write(recorder, 10, b"\x1B[6;18;9t")
-  expect_effect_write(recorder, 11, b"\x1B[8;24;80t")
-  expect_effect_write(recorder, 12, b"\x1B]lHello World\x1B\\")
-  expect_effect_write(recorder, 13, b"\x1BP>|ghostty 1.2.3\x1B\\")
-  expect_effect_write(recorder, 14, b"\x1B[?1u")
-  expect_effect_write(recorder, 15, b"ghostty")
-  expect_effect_write(recorder, 16, b"\x1B[?997;2n")
+  assert_eq(state.take_effects(), [
+    Write(b"\x1B[0n"),
+    Write(b"\x1B[5;10R"),
+    Write(b"\x1B[3;5R"),
+    Write(b"\x1B[?7;1$y"),
+    Write(b"\x1B[?7;2$y"),
+    Write(b"\x1B[?9999;0$y"),
+    Write(b"\x1B[?64;22;52c"),
+    Write(b"\x1B[>41;100;7c"),
+    Write(b"\x1BP!|00000009\x1B\\"),
+    Write(b"\x1B[4;432;720t"),
+    Write(b"\x1B[6;18;9t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1B]lHello World\x1B\\"),
+    Write(b"\x1BP>|ghostty 1.2.3\x1B\\"),
+    Write(b"\x1B[?1u"),
+    Write(b"ghostty"),
+    Write(b"\x1B[?997;2n"),
+  ])
 }
 
 ///|
-test "stream terminal bridge/covers readonly query branches and truncation" {
-  let recorder = BridgeEffectsRecorder::new()
-  let state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(
-      write_pty=fn(data) { recorder.write_pty(data) },
-      title_changed=fn() { recorder.title_changed() },
-    ),
-  )
+test "stream terminal bridge/covers default query branches and truncation" {
+  let state = StreamTerminalBridgeState::new()
 
   let long_title = ascii_string(b'x', 1100)
   guard state.apply(StreamWindowTitle(long_title)) else {
     fail("expected long window title to be handled")
   }
-  guard state.title() == Some(ascii_string(b'x', 1024)) &&
-    recorder.title_changed_count == 1 else {
+  let truncated = ascii_string(b'x', 1024)
+  guard state.title() == Some(truncated) else {
     fail("expected long title to be truncated to upstream limit")
   }
+  assert_eq(state.take_effects(), [SetTitle(truncated)])
   assert_eq(truncate_utf8("ab🎉cd", 5), "ab")
   assert_eq(truncate_utf8("ab🎉cd", 6), "ab🎉")
 
@@ -1864,57 +1813,45 @@ test "stream terminal bridge/covers readonly query branches and truncation" {
     state.apply(StreamSizeReport(Csi14t)) &&
     state.apply(StreamEnquiry) &&
     state.apply(StreamXtversion) else {
-    fail("expected readonly query branches to be handled")
+    fail("expected default query branches to be handled")
   }
-  guard recorder.writes.length() == 2 else {
-    fail("expected default DA and default xtversion to write")
-  }
-  expect_effect_write(recorder, 0, b"\x1B[?62;22c")
-  expect_effect_write(recorder, 1, b"\x1BP>|libghostty\x1B\\")
+  assert_eq(state.take_effects(), [
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[4;0;0t"),
+    Write(b"\x1BP>|libghostty\x1B\\"),
+  ])
 
-  let untitled_recorder = BridgeEffectsRecorder::new()
-  let untitled_state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
-      untitled_recorder.write_pty(data)
-    }),
-  )
+  let untitled_state = StreamTerminalBridgeState::new()
   guard untitled_state.apply(StreamSizeReport(Csi16t)) &&
     untitled_state.apply(StreamSizeReport(Csi18t)) &&
     untitled_state.apply(StreamSizeReport(Csi21t)) else {
     fail("expected untitled size-report branches to be handled")
   }
-  guard untitled_recorder.writes.length() == 1 else {
-    fail("expected only untitled csi-21-t to write")
-  }
-  expect_effect_write(untitled_recorder, 0, b"\x1B]l\x1B\\")
+  assert_eq(untitled_state.take_effects(), [
+    Write(b"\x1B[6;0;0t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1B]l\x1B\\"),
+  ])
 
-  let dark_recorder = BridgeEffectsRecorder::new()
-  let dark_state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(
-      write_pty=fn(data) { dark_recorder.write_pty(data) },
-      color_scheme=fn() { Some(Dark) },
-    ),
+  let dark_state = StreamTerminalBridgeState::with_host(
+    TerminalHostConfig::new(color_scheme=Dark),
   )
   guard dark_state.apply(StreamDeviceStatus(ColorScheme)) else {
     fail("expected dark color-scheme branch to be handled")
   }
-  expect_effect_write(dark_recorder, 0, b"\x1B[?997;1n")
+  assert_eq(dark_state.take_effects(), [Write(b"\x1B[?997;1n")])
 
-  let overflow_recorder = BridgeEffectsRecorder::new()
-  let overflow_state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(
-      write_pty=fn(data) { overflow_recorder.write_pty(data) },
-      enquiry=fn() { @utf8.encode(ascii_string(b'e', 256)) },
-      xtversion=fn() { ascii_string(b'v', 257) },
+  let overflow_state = StreamTerminalBridgeState::with_host(
+    TerminalHostConfig::new(
+      enquiry=@utf8.encode(ascii_string(b'e', 256)),
+      xtversion=ascii_string(b'v', 257),
     ),
   )
   guard overflow_state.apply(StreamEnquiry) &&
     overflow_state.apply(StreamXtversion) else {
     fail("expected overflow query branches to be handled")
   }
-  guard overflow_recorder.writes.length() == 0 else {
-    fail("expected oversized enquiry and xtversion to be ignored")
-  }
+  assert_eq(overflow_state.take_effects(), [])
 }
 
 ///|
@@ -1938,12 +1875,7 @@ test "stream terminal bridge/handles passive effect and passthrough actions" {
 
 ///|
 test "stream terminal bridge/applies kitty graphics transmit display and delete" {
-  let recorder = BridgeEffectsRecorder::new()
-  let state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
-      recorder.write_pty(data)
-    }),
-  )
+  let state = StreamTerminalBridgeState::new()
 
   guard apply_stream_bytes(
     state, b"\x1B_Ga=T,t=d,f=24,i=1,p=2,s=1,v=2,c=3,r=1;////////\x1B\\",
@@ -1955,10 +1887,7 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
     state.screen.kitty_graphics.placements().length() == 1 else {
     fail("expected stored kitty image and placement")
   }
-  guard recorder.writes.length() == 1 else {
-    fail("expected kitty graphics success response")
-  }
-  expect_effect_write(recorder, 0, b"\x1B_Gi=1,p=2;OK\x1B\\")
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=1,p=2;OK\x1B\\")])
 
   let image = state.screen.kitty_graphics.images[0]
   guard image.width == 1U && image.height == 2U && image.data.length() == 6 else {
@@ -2001,22 +1930,14 @@ test "stream terminal bridge/applies kitty graphics transmit display and delete"
 
 ///|
 test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
-  let recorder = BridgeEffectsRecorder::new()
-  let state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
-      recorder.write_pty(data)
-    }),
-  )
+  let state = StreamTerminalBridgeState::new()
 
   guard apply_stream_bytes(
     state, b"\x1B_Ga=q,t=d,f=24,i=7,s=1,v=2;////////\x1B\\",
   ) else {
     fail("expected kitty query sequence")
   }
-  guard recorder.writes.length() == 1 else {
-    fail("expected kitty query response")
-  }
-  expect_effect_write(recorder, 0, b"\x1B_Gi=7;OK\x1B\\")
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=7;OK\x1B\\")])
   guard state.screen.kitty_graphics.images.length() == 0 else {
     fail("expected query to avoid storage mutation")
   }
@@ -2031,26 +1952,17 @@ test "stream terminal bridge/handles kitty graphics query chunking and quiet" {
     state.screen.kitty_graphics.loading is None else {
     fail("expected chunked transmit finalization")
   }
-  guard recorder.writes.length() == 1 else {
-    fail("expected q=1 success suppression for chunked transmit")
-  }
+  assert_eq(state.take_effects(), [])
 
   guard apply_stream_bytes(state, b"\x1B_Ga=f;\x1B\\") else {
     fail("expected unsupported kitty action to be handled")
   }
-  guard recorder.writes.length() == 1 else {
-    fail("expected unsupported action without ids to stay silent")
-  }
+  assert_eq(state.take_effects(), [])
 }
 
 ///|
 test "stream terminal bridge/kitty graphics internal error and helper branches" {
-  let recorder = BridgeEffectsRecorder::new()
-  let state = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(write_pty=fn(data) {
-      recorder.write_pty(data)
-    }),
-  )
+  let state = StreamTerminalBridgeState::new()
 
   state.write_kitty_graphics_response(
     Failures,
@@ -2065,10 +1977,7 @@ test "stream terminal bridge/kitty graphics internal error and helper branches" 
     Ok,
     Some(KittyGraphicsResponse::new(id=2U, message=b"ERR")),
   )
-  guard recorder.writes.length() == 1 else {
-    fail("expected only failing kitty responses to emit under quiet mode")
-  }
-  expect_effect_write(recorder, 0, b"\x1B_Gi=2;ERR\x1B\\")
+  assert_eq(state.take_effects(), [Write(b"\x1B_Gi=2;ERR\x1B\\")])
 
   let query_missing = KittyImageTransmission::new()
   query_missing.format = Rgb
@@ -2275,7 +2184,7 @@ test "stream terminal bridge/kitty graphics display and delete edge branches" {
 test "stream terminal bridge/semantic_prompt_row_range row layout" {
   let state = StreamTerminalBridgeState::new()
 
-  guard state.resize(80, 5, 0U, 0U) else { fail("resize") }
+  state.resize(80, 5, 0U, 0U)
 
   guard apply_stream_bytes(state, b"\x1B]133;A\x07prompt>") else { fail("A") }
   guard apply_stream_bytes(state, b"\x1B]133;C\x07\r\n") else { fail("C") }

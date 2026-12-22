@@ -31,9 +31,7 @@ fn package_smoke_mouse_event(
 ///|
 test "terminal package smoke/terminal render formatter and graphics surface" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 2, 8U, 16U) else {
-    fail("expected resize before package smoke terminal snapshot")
-  }
+  terminal.resize(4, 2, 8U, 16U)
 
   terminal.next_slice(b"AB\r\nCD")
 

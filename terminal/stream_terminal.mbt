@@ -36,25 +36,17 @@ struct StreamTerminal {
 
 ///|
 pub fn StreamTerminal::new(
-  write_pty~ : (Bytes) -> Unit = fn(_data) { () },
-  bell~ : () -> Unit = fn() { () },
-  color_scheme~ : () -> @vt.ColorScheme? = fn() { None },
-  device_attributes~ : () -> @vt.DeviceAttributes? = fn() { None },
-  enquiry~ : () -> Bytes = fn() { b"" },
-  size~ : () -> @vt.Size? = fn() { None },
-  title_changed~ : () -> Unit = fn() { () },
-  xtversion~ : () -> String = fn() { "" },
+  color_scheme? : @vt.ColorScheme,
+  device_attributes? : @vt.DeviceAttributes,
+  enquiry~ : Bytes = b"",
+  xtversion~ : String = "",
   decode_png? : (Bytes) -> DecodedImage?,
 ) -> StreamTerminal {
-  let bridge = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(
-      write_pty~,
-      bell~,
-      color_scheme~,
-      device_attributes~,
+  let bridge = StreamTerminalBridgeState::with_host(
+    TerminalHostConfig::new(
+      color_scheme?,
+      device_attributes?,
       enquiry~,
-      size~,
-      title_changed~,
       xtversion~,
       decode_png?,
     ),
@@ -75,6 +67,13 @@ pub fn StreamTerminal::next(self : StreamTerminal, byte : Byte) -> Unit {
 ///|
 pub fn StreamTerminal::next_slice(self : StreamTerminal, input : Bytes) -> Unit {
   self.stream.next_slice(input)
+}
+
+///|
+/// Drain and return all host effects queued since the last `take_effects` call
+/// (by `next`, `next_slice`, or `resize`).
+pub fn StreamTerminal::take_effects(self : StreamTerminal) -> Array[Effect] {
+  self.bridge().take_effects()
 }
 
 ///|
@@ -237,8 +236,13 @@ pub fn StreamTerminal::resize(
   rows : @screen.CellCountInt,
   cell_width_px : UInt32,
   cell_height_px : UInt32,
-) -> Bool {
+) -> Unit raise ResizeError {
   self.bridge().resize(columns, rows, cell_width_px, cell_height_px)
+}
+
+///|
+pub fn StreamTerminal::size(self : StreamTerminal) -> @vt.Size {
+  self.bridge().size()
 }
 
 ///|
@@ -454,120 +458,35 @@ pub fn StreamTerminal::untrack_selection(
 }
 
 ///|
-pub fn StreamTerminal::set_write_pty(
-  self : StreamTerminal,
-  callback : (Bytes) -> Unit,
-) -> Unit {
-  self.bridge().set_write_pty(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_write_pty(self : StreamTerminal) -> Unit {
-  self.bridge().clear_write_pty()
-}
-
-///|
-pub fn StreamTerminal::set_bell(
-  self : StreamTerminal,
-  callback : () -> Unit,
-) -> Unit {
-  self.bridge().set_bell(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_bell(self : StreamTerminal) -> Unit {
-  self.bridge().clear_bell()
-}
-
-///|
 pub fn StreamTerminal::set_color_scheme(
   self : StreamTerminal,
-  callback : () -> @vt.ColorScheme?,
+  color_scheme : @vt.ColorScheme?,
 ) -> Unit {
-  self.bridge().set_color_scheme(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_color_scheme(self : StreamTerminal) -> Unit {
-  self.bridge().clear_color_scheme()
+  self.bridge().set_color_scheme(color_scheme)
 }
 
 ///|
 pub fn StreamTerminal::set_device_attributes(
   self : StreamTerminal,
-  callback : () -> @vt.DeviceAttributes?,
+  device_attributes : @vt.DeviceAttributes?,
 ) -> Unit {
-  self.bridge().set_device_attributes(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_device_attributes(self : StreamTerminal) -> Unit {
-  self.bridge().clear_device_attributes()
+  self.bridge().set_device_attributes(device_attributes)
 }
 
 ///|
 pub fn StreamTerminal::set_enquiry(
   self : StreamTerminal,
-  callback : () -> Bytes,
+  enquiry : Bytes,
 ) -> Unit {
-  self.bridge().set_enquiry(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_enquiry(self : StreamTerminal) -> Unit {
-  self.bridge().clear_enquiry()
-}
-
-///|
-pub fn StreamTerminal::set_size(
-  self : StreamTerminal,
-  callback : () -> @vt.Size?,
-) -> Unit {
-  self.bridge().set_size(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_size(self : StreamTerminal) -> Unit {
-  self.bridge().clear_size()
-}
-
-///|
-pub fn StreamTerminal::set_title_changed(
-  self : StreamTerminal,
-  callback : () -> Unit,
-) -> Unit {
-  self.bridge().set_title_changed(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_title_changed(self : StreamTerminal) -> Unit {
-  self.bridge().clear_title_changed()
+  self.bridge().set_enquiry(enquiry)
 }
 
 ///|
 pub fn StreamTerminal::set_xtversion(
   self : StreamTerminal,
-  callback : () -> String,
+  xtversion : String,
 ) -> Unit {
-  self.bridge().set_xtversion(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_xtversion(self : StreamTerminal) -> Unit {
-  self.bridge().clear_xtversion()
-}
-
-///|
-pub fn StreamTerminal::set_decode_png(
-  self : StreamTerminal,
-  callback : (Bytes) -> DecodedImage?,
-) -> Unit {
-  self.bridge().set_decode_png(callback)
-}
-
-///|
-pub fn StreamTerminal::clear_decode_png(self : StreamTerminal) -> Unit {
-  self.bridge().clear_decode_png()
+  self.bridge().set_xtversion(xtversion)
 }
 
 ///|

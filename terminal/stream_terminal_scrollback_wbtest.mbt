@@ -1,7 +1,7 @@
 ///|
-fn new_5x5_terminal() -> StreamTerminal {
-  let term = StreamTerminal::new(size=fn() { Some(@vt.Size::new(5, 5, 0U, 0U)) })
-  ignore(term.resize(5, 5, 0U, 0U))
+fn new_5x5_terminal() -> StreamTerminal raise {
+  let term = StreamTerminal::new()
+  term.resize(5, 5, 0U, 0U)
   term
 }
 

@@ -1,9 +1,7 @@
 ///|
 test "selection/preserves endpoints and rectangle flag" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(8, 4, 0U, 0U) else {
-    fail("expected resize before selection endpoint test")
-  }
+  terminal.resize(8, 4, 0U, 0U)
   terminal.next_slice(b"abcd\r\nefgh")
 
   let start = terminal.pin(Active(@screen.Coordinate::new(1, 0U))).unwrap()
@@ -42,9 +40,7 @@ test "selection/untrack invalidates public pin handle" {
 ///|
 test "selection/pin handles keep their screen owner across alt screen" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(4, 2, 0U, 0U) else {
-    fail("expected resize before screen-owned pin test")
-  }
+  terminal.resize(4, 2, 0U, 0U)
   terminal.next_slice(b"abc")
   let primary = terminal
     .selection(

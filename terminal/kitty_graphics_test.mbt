@@ -48,6 +48,7 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
     Some(@terminal.DecodedImage::new(1U, 1U, b"\x10\x20\x30\x40"))
   })
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=100,i=1;QUJD\x1B\\")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B_Gi=1;OK\x1B\\")])
 
   let image = terminal.kitty_graphics().image(1U).unwrap()
   guard decoded_payloads == [b"ABC"] &&
@@ -60,31 +61,22 @@ test "kitty graphics/png transmit uses the installed terminal decoder" {
     fail("expected png image transmit to use the installed decoder")
   }
 
-  terminal.clear_decode_png()
-  terminal.next_slice(b"\x1B_Ga=t,t=d,f=100,i=2;QUJD\x1B\\")
-  guard terminal.kitty_graphics().image(2U) == None else {
-    fail("expected cleared png decoder to reject png transmit")
+  let without_decoder = @terminal.StreamTerminal::new()
+  without_decoder.next_slice(b"\x1B_Ga=t,t=d,f=100,i=2;QUJD\x1B\\")
+  let rejected = without_decoder.take_effects()
+  guard without_decoder.kitty_graphics().image(2U) == None &&
+    rejected.length() == 1 else {
+    fail("expected terminal without png decoder to reject png transmit")
   }
 
-  terminal.set_decode_png(fn(data) {
-    decoded_payloads.push(data)
-    Some(@terminal.DecodedImage::new(1U, 1U, b"\xAA\xBB\xCC\xDD"))
-  })
-  terminal.next_slice(b"\x1B_Ga=t,t=d,f=100,i=2;QUJD\x1B\\")
-  guard terminal.kitty_graphics().image(2U).unwrap().data() ==
-    b"\xAA\xBB\xCC\xDD" else {
-    fail("expected set_decode_png to reinstall decoder")
-  }
-
+  without_decoder.deinit()
   terminal.deinit()
 }
 
 ///|
 test "kitty graphics/image lookup and placement geometry match transmitted state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 24, 10U, 20U) else {
-    fail("expected resize before kitty graphics geometry test")
-  }
+  terminal.resize(80, 24, 10U, 20U)
 
   terminal.next_slice(
     b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2,c=10,r=1;////////\x1B\\",
@@ -155,18 +147,14 @@ test "kitty graphics/image lookup and placement geometry match transmitted state
 ///|
 test "kitty graphics/placement pin survives column resize reflow" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(8, 3, 10U, 20U) else {
-    fail("expected resize before kitty graphics reflow-pin test")
-  }
+  terminal.resize(8, 3, 10U, 20U)
 
   terminal.next_slice(
     b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2,c=2,r=1;////////\x1B\\",
   )
 
   let placement = next_placement(terminal.kitty_graphics())
-  guard terminal.resize(4, 3, 10U, 20U) else {
-    fail("expected resize after kitty graphics placement")
-  }
+  terminal.resize(4, 3, 10U, 20U)
   let rect = placement.rect().unwrap()
   let viewport = placement.viewport_position().unwrap()
   guard terminal.point_from_pin(rect.start(), Screen) ==
@@ -183,9 +171,7 @@ test "kitty graphics/placement pin survives column resize reflow" {
 ///|
 test "kitty graphics/source rect and virtual placement stay typed" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 24, 10U, 20U) else {
-    fail("expected resize before kitty graphics source-rect test")
-  }
+  terminal.resize(80, 24, 10U, 20U)
 
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   terminal.next_slice(b"\x1B_Ga=p,i=1,p=7,x=0,y=1,w=1,h=1;\x1B\\")
@@ -219,9 +205,7 @@ test "kitty graphics/source rect and virtual placement stay typed" {
 ///|
 test "kitty graphics/zero cell metrics keep geometry absent" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 24, 0U, 0U) else {
-    fail("expected resize before kitty graphics zero-metric test")
-  }
+  terminal.resize(80, 24, 0U, 0U)
 
   terminal.next_slice(b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2;////////\x1B\\")
 
@@ -248,9 +232,7 @@ test "kitty graphics/zero cell metrics keep geometry absent" {
 ///|
 test "kitty graphics/stale placements drop coordinate queries after reset" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 10U, 20U) else {
-    fail("expected resize before kitty graphics stale-placement test")
-  }
+  terminal.resize(80, 5, 10U, 20U)
 
   terminal.next_slice(b"\n\n\n\n\n\n\n\n\n\n")
   terminal.next_slice(
@@ -273,9 +255,7 @@ test "kitty graphics/stale placements drop coordinate queries after reset" {
 ///|
 test "kitty graphics/layer filters and inactive screen handles stay queryable" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 24, 10U, 20U) else {
-    fail("expected resize before kitty graphics layer-filter test")
-  }
+  terminal.resize(80, 24, 10U, 20U)
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   terminal.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=1,z=5;\x1B\\")
   terminal.next_slice(b"\x1B_Ga=p,i=1,p=2,c=1,r=1,z=-1;\x1B\\")
@@ -308,9 +288,7 @@ test "kitty graphics/layer filters and inactive screen handles stay queryable" {
 ///|
 test "kitty graphics/alternate owner survives screen switches" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 24, 10U, 20U) else {
-    fail("expected resize before kitty graphics alternate-owner test")
-  }
+  terminal.resize(80, 24, 10U, 20U)
 
   terminal.mode_set(AltScreenLegacy, true)
   terminal.next_slice(
@@ -338,9 +316,7 @@ test "kitty graphics/alternate owner survives screen switches" {
 ///|
 test "kitty graphics/viewport position tracks visible and off-screen placements" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 10U, 20U) else {
-    fail("expected resize before kitty graphics viewport test")
-  }
+  terminal.resize(80, 5, 10U, 20U)
 
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   terminal.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=2;\x1B\\")
@@ -365,9 +341,7 @@ test "kitty graphics/viewport position tracks visible and off-screen placements"
 ///|
 test "kitty graphics/rgba placement clamps to screen bounds" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 10U, 20U) else {
-    fail("expected resize before kitty graphics rgba-clamp test")
-  }
+  terminal.resize(80, 5, 10U, 20U)
 
   terminal.next_slice(
     b"\x1B_Ga=T,t=d,f=32,i=3,p=4,s=1,v=1,c=200,r=10;AAAAAA==\x1B\\",
@@ -401,9 +375,7 @@ test "kitty graphics/rgba placement clamps to screen bounds" {
 ///|
 test "kitty graphics/no-op delete selectors preserve visible state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 10U, 20U) else {
-    fail("expected resize before kitty graphics delete-selector test")
-  }
+  terminal.resize(80, 5, 10U, 20U)
 
   terminal.next_slice(b"\x1B_Ga=t,t=d,f=24,i=1,s=1,v=2;////////\x1B\\")
   terminal.next_slice(b"\x1B_Ga=p,i=1,p=1,c=1,r=1;\x1B\\")

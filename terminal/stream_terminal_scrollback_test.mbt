@@ -16,9 +16,9 @@ fn view_cp0(term : @terminal.StreamTerminal, row : Int32) -> UInt32 {
 
 ///|
 /// A fresh terminal sized to cols x rows.
-fn sized_terminal(cols : Int32, rows : Int32) -> @terminal.StreamTerminal {
+fn sized_terminal(cols : Int32, rows : Int32) -> @terminal.StreamTerminal raise {
   let term = @terminal.StreamTerminal::new()
-  ignore(term.resize(cols.to_uint16(), rows.to_uint16(), 8U, 16U))
+  term.resize(cols.to_uint16(), rows.to_uint16(), 8U, 16U)
   term
 }
 
@@ -139,7 +139,7 @@ test "scrollback/reflow on resize preserves history content" {
   assert_eq(term.scrollback_rows(), 2U)
   // Narrowing the columns rebuilds the buffer through reflow
   // (`screen_grid_from_rows`); short single-char rows must survive intact.
-  ignore(term.resize(8, 3, 8U, 16U))
+  term.resize(8, 3, 8U, 16U)
   term.scroll_viewport_top()
   assert_eq(view_cp0(term, 0), b'A'.to_uint())
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
@@ -155,7 +155,7 @@ test "scrollback/wrapped origin survives row resize then column reflow" {
   term.next_slice(b"A\r\nB\r\nC\r\nD")
   // The line feed before D rotates the three-row active grid once. Growing only
   // rows pulls A back from history without column reflow.
-  ignore(term.resize(6, 4, 8U, 16U))
+  term.resize(6, 4, 8U, 16U)
   term.scroll_viewport_bottom()
   assert_eq(view_cp0(term, 0), b'A'.to_uint())
   assert_eq(view_cp0(term, 1), b'B'.to_uint())
@@ -164,7 +164,7 @@ test "scrollback/wrapped origin survives row resize then column reflow" {
 
   // A column change rebuilds the grid through reflow; it must consume the same
   // logical order even though the source grid had a non-zero origin.
-  ignore(term.resize(4, 4, 8U, 16U))
+  term.resize(4, 4, 8U, 16U)
   term.scroll_viewport_bottom()
   assert_eq(view_cp0(term, 0), b'A'.to_uint())
   assert_eq(view_cp0(term, 1), b'B'.to_uint())

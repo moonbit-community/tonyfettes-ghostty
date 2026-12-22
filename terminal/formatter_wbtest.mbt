@@ -131,9 +131,7 @@ test "formatter helpers/cover row bounds and sparse content paths" {
   }
 
   let sparse = StreamTerminal::new()
-  guard sparse.resize(1, 1, 0U, 0U) else {
-    fail("expected resize before sparse helper test")
-  }
+  sparse.resize(1, 1, 0U, 0U)
   let sparse_state = sparse.bridge()
   let missing_row_bounds : FormatterSelectionBounds = {
     start: @screen.Coordinate::new(0, 9U),
@@ -306,9 +304,7 @@ test "formatter helpers/cover style and palette encoders" {
 ///|
 test "formatter helpers/cover terminal extra fallbacks and no-op branches" {
   let terminal = StreamTerminal::new()
-  guard terminal.resize(10, 3, 0U, 0U) else {
-    fail("expected resize before extra helper test")
-  }
+  terminal.resize(10, 3, 0U, 0U)
   let state = terminal.bridge()
   state.screen.cursor.top_margin = 0
   state.screen.cursor.bottom_margin = 1

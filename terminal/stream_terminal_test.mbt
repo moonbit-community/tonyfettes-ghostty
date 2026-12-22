@@ -1,49 +1,4 @@
 ///|
-struct StreamTerminalEffectsRecorder {
-  writes : Array[Bytes]
-  mut bell_count : Int32
-  mut title_changed_count : Int32
-}
-
-///|
-fn StreamTerminalEffectsRecorder::new() -> StreamTerminalEffectsRecorder {
-  { writes: [], bell_count: 0, title_changed_count: 0, }
-}
-
-///|
-fn StreamTerminalEffectsRecorder::write_pty(
-  self : StreamTerminalEffectsRecorder,
-  data : Bytes,
-) -> Unit {
-  self.writes.push(data)
-}
-
-///|
-fn StreamTerminalEffectsRecorder::bell(
-  self : StreamTerminalEffectsRecorder,
-) -> Unit {
-  self.bell_count += 1
-}
-
-///|
-fn StreamTerminalEffectsRecorder::title_changed(
-  self : StreamTerminalEffectsRecorder,
-) -> Unit {
-  self.title_changed_count += 1
-}
-
-///|
-fn expect_stream_write(
-  recorder : StreamTerminalEffectsRecorder,
-  index : Int32,
-  expected : Bytes,
-) -> Unit raise {
-  guard recorder.writes[index] == expected else {
-    fail("expected captured PTY write")
-  }
-}
-
-///|
 fn expect_terminal_cell(
   terminal : @terminal.StreamTerminal,
   row : @screen.CellCountInt,
@@ -82,6 +37,7 @@ test "stream terminal/applies bytes across split escape writes" {
 
   terminal.next_slice(b"Hello \x1B")
   terminal.next_slice(b"[1mBold\x1B[0m")
+  assert_eq(terminal.take_effects(), [])
 
   let row = terminal.screen_row_snapshot(0).unwrap()
   guard row.styled() && row.dirty() else {
@@ -98,65 +54,60 @@ test "stream terminal/applies bytes across split escape writes" {
 }
 
 ///|
-test "stream terminal/routes query replies and callbacks" {
-  let recorder = StreamTerminalEffectsRecorder::new()
+test "stream terminal/returns query replies and host effects" {
   let attributes = @vt.DeviceAttributes::new(
     @vt.PrimaryDeviceAttributes::new(Vt420, [AnsiColor, Clipboard]),
     @vt.SecondaryDeviceAttributes::new(Vt420, 100, 7),
     @vt.TertiaryDeviceAttributes::new(9U),
   )
   let terminal = @terminal.StreamTerminal::new(
-    write_pty=fn(data) { recorder.write_pty(data) },
-    bell=fn() { recorder.bell() },
-    color_scheme=fn() { Some(Light) },
-    device_attributes=fn() { Some(attributes) },
-    enquiry=fn() { b"ghostty" },
-    size=fn() { Some(@vt.Size::new(24, 80, 9, 18)) },
-    title_changed=fn() { recorder.title_changed() },
-    xtversion=fn() { "ghostty 1.2.3" },
+    color_scheme=Light,
+    device_attributes=attributes,
+    enquiry=b"ghostty",
+    xtversion="ghostty 1.2.3",
   )
+  terminal.resize(80, 24, 9U, 18U)
 
   terminal.next(0x07)
+  assert_eq(terminal.take_effects(), [RingBell])
   terminal.next_slice(
-    b"\x1B]2;Hello World\x1B\\\x1B[?7$p\x1B[c\x1B[>c\x1B[=c\x1B[18t\x1B[>q\x1B[?996n\x05",
+    b"\x1B]2;Hello World\x1B\\\x1B[?7$p\x1B[c\x1B[>c\x1B[=c\x1B[14t\x1B[16t\x1B[18t\x1B[>q\x1B[?996n\x05",
   )
 
-  guard recorder.bell_count == 1 &&
-    recorder.title_changed_count == 1 &&
-    terminal.title() == Some("Hello World") else {
-    fail("expected bell and title callbacks")
+  guard terminal.title() == Some("Hello World") else {
+    fail("expected title state")
   }
-  guard recorder.writes.length() == 8 else {
-    fail("expected query replies to be captured")
-  }
-  expect_stream_write(recorder, 0, b"\x1B[?7;1$y")
-  expect_stream_write(recorder, 1, b"\x1B[?64;22;52c")
-  expect_stream_write(recorder, 2, b"\x1B[>41;100;7c")
-  expect_stream_write(recorder, 3, b"\x1BP!|00000009\x1B\\")
-  expect_stream_write(recorder, 4, b"\x1B[8;24;80t")
-  expect_stream_write(recorder, 5, b"\x1BP>|ghostty 1.2.3\x1B\\")
-  expect_stream_write(recorder, 6, b"\x1B[?997;2n")
-  expect_stream_write(recorder, 7, b"ghostty")
+  assert_eq(terminal.take_effects(), [
+    SetTitle("Hello World"),
+    Write(b"\x1B[?7;1$y"),
+    Write(b"\x1B[?64;22;52c"),
+    Write(b"\x1B[>41;100;7c"),
+    Write(b"\x1BP!|00000009\x1B\\"),
+    Write(b"\x1B[4;432;720t"),
+    Write(b"\x1B[6;18;9t"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1BP>|ghostty 1.2.3\x1B\\"),
+    Write(b"\x1B[?997;2n"),
+    Write(b"ghostty"),
+  ])
+  assert_eq(terminal.take_effects(), [])
 
   terminal.deinit()
 }
 
 ///|
-test "stream terminal/uses readonly fallbacks and palette dirtiness" {
-  let recorder = StreamTerminalEffectsRecorder::new()
-  let terminal = @terminal.StreamTerminal::new(write_pty=fn(data) {
-    recorder.write_pty(data)
-  })
+test "stream terminal/uses default fallbacks and palette dirtiness" {
+  let terminal = @terminal.StreamTerminal::new()
 
   terminal.next_slice(
     b"\x1B[c\x1B[18t\x1B[?996n\x1B[>q\x05\x1B]21;5=rgb:01/02/03\x07A",
   )
 
-  guard recorder.writes.length() == 2 else {
-    fail("expected only default DA and XTVERSION replies")
-  }
-  expect_stream_write(recorder, 0, b"\x1B[?62;22c")
-  expect_stream_write(recorder, 1, b"\x1BP>|libghostty\x1B\\")
+  assert_eq(terminal.take_effects(), [
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[8;24;80t"),
+    Write(b"\x1BP>|libghostty\x1B\\"),
+  ])
 
   guard terminal.palette_dirty() &&
     expect_terminal_cell(terminal, 0, 0).codepoint() == b'A'.to_uint() else {
@@ -172,51 +123,40 @@ test "stream terminal/uses readonly fallbacks and palette dirtiness" {
 
 ///|
 test "stream terminal/default secondary and tertiary device attributes" {
-  let recorder = StreamTerminalEffectsRecorder::new()
-  let terminal = @terminal.StreamTerminal::new(write_pty=fn(data) {
-    recorder.write_pty(data)
-  })
+  let terminal = @terminal.StreamTerminal::new()
 
-  // No device_attributes effect is set, so each query takes the cached default
+  // No device_attributes config is set, so each query takes the cached default
   // reply branch: Primary (`c`), Secondary (`>c`), and Tertiary (`=c`).
   terminal.next_slice(b"\x1B[c\x1B[>c\x1B[=c")
 
-  guard recorder.writes.length() == 3 else {
-    fail("expected default primary, secondary, and tertiary DA replies")
-  }
-  expect_stream_write(recorder, 0, b"\x1B[?62;22c")
-  expect_stream_write(recorder, 1, b"\x1B[>1;0;0c")
-  expect_stream_write(recorder, 2, b"\x1BP!|00000000\x1B\\")
+  assert_eq(terminal.take_effects(), [
+    Write(b"\x1B[?62;22c"),
+    Write(b"\x1B[>1;0;0c"),
+    Write(b"\x1BP!|00000000\x1B\\"),
+  ])
 
   terminal.deinit()
 }
 
 ///|
 test "stream terminal/resize updates dimensions and reports size" {
-  let recorder = StreamTerminalEffectsRecorder::new()
-  let terminal = @terminal.StreamTerminal::new(write_pty=fn(data) {
-    recorder.write_pty(data)
-  })
+  let terminal = @terminal.StreamTerminal::new()
 
   terminal.mode_set(SynchronizedOutput, true)
   terminal.mode_set(InBandSizeReports, true)
 
-  guard terminal.resize(100, 40, 9U, 18U) else {
-    fail("expected resize success")
-  }
+  terminal.resize(100, 40, 9U, 18U)
   guard terminal.columns() == 100 &&
     terminal.rows() == 40 &&
     terminal.width_px() == 900U &&
-    terminal.height_px() == 720U else {
+    terminal.height_px() == 720U &&
+    terminal.size() == @vt.Size::new(40, 100, 9U, 18U) else {
     fail("expected resize dimensions")
   }
   guard !terminal.mode_get(SynchronizedOutput) else {
     fail("expected resize to disable synchronized output")
   }
-  guard recorder.writes.length() == 1 else {
-    fail("expected in-band resize report")
-  }
-  expect_stream_write(recorder, 0, b"\x1B[48;40;100;720;900t")
+  assert_eq(terminal.take_effects(), [Write(b"\x1B[48;40;100;720;900t")])
 
   terminal.deinit()
 }
@@ -225,12 +165,25 @@ test "stream terminal/resize updates dimensions and reports size" {
 test "stream terminal/resize rejects zero dimensions and saturates pixels" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard !terminal.resize(0, 24, 9U, 18U) && !terminal.resize(80, 0, 9U, 18U) else {
-    fail("expected resize invalid-value guards")
+  let zero_cols_rejected = try {
+    terminal.resize(0, 24, 9U, 18U)
+    false
+  } catch {
+    InvalidDimensions(columns=0, rows=24) => true
+    _ => false
   }
-  guard terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF) else {
-    fail("expected resize saturation success")
+  let zero_rows_rejected = try {
+    terminal.resize(80, 0, 9U, 18U)
+    false
+  } catch {
+    InvalidDimensions(columns=80, rows=0) => true
+    _ => false
   }
+  guard zero_cols_rejected && zero_rows_rejected else {
+    fail("expected resize invalid-dimensions error")
+  }
+  terminal.resize(100, 40, 0xFFFFFFFF, 0xFFFFFFFF)
+  assert_eq(terminal.take_effects(), [])
   guard terminal.width_px() == 0xFFFFFFFF && terminal.height_px() == 0xFFFFFFFF else {
     fail("expected saturated pixel dimensions")
   }
@@ -242,9 +195,7 @@ test "stream terminal/resize rejects zero dimensions and saturates pixels" {
 test "stream terminal/scrollback viewport tracks active screen rows" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard terminal.resize(5, 2, 0U, 0U) else {
-    fail("expected resize before scrollback viewport test")
-  }
+  terminal.resize(5, 2, 0U, 0U)
   terminal.next_slice(b"hello\x1BD\x1BD\x1BD")
 
   guard terminal.active_screen() == Primary else {
@@ -324,7 +275,7 @@ test "stream terminal/combining codepoints accumulate as grapheme extras" {
 test "stream terminal/semantic_prompt_row_range covers prompt and output zones" {
   let terminal = @terminal.StreamTerminal::new()
 
-  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
+  terminal.resize(80, 5, 0U, 0U)
 
   // Row 0: prompt start.
   terminal.next_slice(b"\x1B]133;A\x07prompt>")
@@ -386,7 +337,7 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
   let terminal = @terminal.StreamTerminal::new()
 
   // 3 rows: row 0 = Prompt, row 1 = PromptContinuation, row 2 = output (None).
-  guard terminal.resize(80, 3, 0U, 0U) else { fail("expected resize success") }
+  terminal.resize(80, 3, 0U, 0U)
 
   // Row 0: prompt start; \r\n with cursor_content=Prompt triggers
   // apply_semantic_after_newline → row 1 = PromptContinuation.
@@ -412,7 +363,7 @@ test "stream terminal/semantic_prompt_row_range spans prompt continuation rows" 
 ///|
 test "stream terminal/semantic_prompt_row_range is screen-local" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
+  terminal.resize(80, 5, 0U, 0U)
 
   // Primary screen sees an OSC 133 prompt → it has a semantic zone.
   terminal.next_slice(b"\x1B]133;A\x07prompt>")
@@ -447,7 +398,7 @@ test "stream terminal/semantic_prompt_row_range is screen-local" {
 ///|
 test "stream terminal/clearing alternate screen resets its semantic state" {
   let terminal = @terminal.StreamTerminal::new()
-  guard terminal.resize(80, 5, 0U, 0U) else { fail("expected resize success") }
+  terminal.resize(80, 5, 0U, 0U)
 
   // Enter the alternate screen and let it emit its own OSC 133 prompt: the
   // alternate screen legitimately has a semantic zone of its own.

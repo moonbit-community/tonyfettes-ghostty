@@ -108,7 +108,7 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_query(
         finalize_kitty_graphics_loading(
           loading,
           0UL,
-          decode_png?=self.effects.decode_png(),
+          decode_png?=self.host.decode_png,
         ) {
         Ok(_) => result
         Err(error) => {
@@ -165,7 +165,7 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_transmit(
         finalize_kitty_graphics_loading(
           loading,
           seq,
-          decode_png?=self.effects.decode_png(),
+          decode_png?=self.host.decode_png,
         ) {
         Ok(image) => {
           let finished = self.finish_kitty_graphics_transmit(
@@ -205,7 +205,7 @@ fn StreamTerminalBridgeState::execute_kitty_graphics_transmit(
               finalize_kitty_graphics_loading(
                 loading,
                 seq,
-                decode_png?=self.effects.decode_png(),
+                decode_png?=self.host.decode_png,
               ) {
               Ok(image) => {
                 let finished = self.finish_kitty_graphics_transmit(

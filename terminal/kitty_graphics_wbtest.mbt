@@ -1,8 +1,6 @@
 ///|
 test "kitty graphics wb/skips placements whose backing image is missing" {
-  let bridge = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(),
-  )
+  let bridge = StreamTerminalBridgeState::with_host(TerminalHostConfig::new())
   bridge.screen.kitty_graphics.placements = [
     {
       image_id: 9U,
@@ -64,9 +62,7 @@ test "kitty graphics wb/format and compression helpers stay total" {
 
 ///|
 test "kitty graphics wb/rect guards impossible zero-row state" {
-  let bridge = StreamTerminalBridgeState::with_effects(
-    StreamTerminalBridgeEffects::new(),
-  )
+  let bridge = StreamTerminalBridgeState::with_host(TerminalHostConfig::new())
   bridge.screen.grid = @screen.ScreenGridState::from_shared_storage(
     0,
     1,
