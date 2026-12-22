@@ -1,13 +1,25 @@
 ///|
 fn PageList::track_pin(
   self : PageList,
-  node : PageListNode,
+  row_id : UInt64,
   y : CellCountInt,
   x : Int32,
 ) -> PageListPin {
-  let pin = { node, y, x, garbage: false, }
+  let pin = { row_id, y, x, garbage: false, }
   self.tracked_pins.push(pin)
   pin
+}
+
+///|
+fn PageList::clear_viewport_pin(self : PageList) -> Unit {
+  match self.viewport_pin {
+    Some(pin) => {
+      self.untrack_pin(pin)
+      self.viewport_pin = None
+    }
+    None => ()
+  }
+  self.viewport_pin_row_offset = None
 }
 
 ///|
@@ -31,9 +43,9 @@ pub fn PageList::track_pin_at_point(
   }
   match self.row_source_for_point(grid, point) {
     Some(History(index)) =>
-      Some(self.track_pin(self.history[index].node, self.history[index].y, x))
+      Some(self.track_pin(self.history[index].id, self.history[index].y, x))
     Some(Screen(index)) =>
-      Some(self.track_pin(self.active_node, index.to_uint16(), x))
+      Some(self.track_pin(self.active_row_id, index.to_uint16(), x))
     None => None
   }
 }
@@ -89,7 +101,7 @@ pub fn PageList::pin_from_tracked_pin(
       if pin.garbage {
         None
       } else {
-        Some(self.track_pin(pin.node, pin.y, pin.x))
+        Some(self.track_pin(pin.row_id, pin.y, pin.x))
       }
     }
     None => None
@@ -181,7 +193,7 @@ fn PageList::row_source_for_pin(
   self : PageList,
   pin : PageListPin,
 ) -> PageListRowSource? {
-  if physical_equal(pin.node, self.active_node) {
+  if pin.row_id == self.active_row_id {
     let index = pin.y.to_int()
     if index >= 0 && index < self.rows.to_int() {
       return Some(Screen(index))
@@ -190,8 +202,7 @@ fn PageList::row_source_for_pin(
   }
 
   for index in 0..<self.history.length() {
-    if physical_equal(pin.node, self.history[index].node) &&
-      pin.y == self.history[index].y {
+    if pin.row_id == self.history[index].id && pin.y == self.history[index].y {
       return Some(History(index))
     }
   }
@@ -220,21 +231,25 @@ fn PageList::viewport_index_for_source(
 ///|
 fn PageList::move_pins_for_cell(
   self : PageList,
-  source_node : PageListNode,
+  source_id : UInt64,
   source_y : CellCountInt,
   source_x : Int32,
-  target_node : PageListNode,
+  target_id : UInt64,
   target_y : CellCountInt,
   target_x : Int32,
 ) -> Unit {
+  if self.tracked_pins.is_empty() {
+    return
+  }
   for index in 0..<self.tracked_pins.length() {
-    if physical_equal(self.tracked_pins[index].node, source_node) &&
-      self.tracked_pins[index].y == source_y &&
-      self.tracked_pins[index].x == source_x &&
-      !self.tracked_pins[index].garbage {
-      self.tracked_pins[index].node = target_node
-      self.tracked_pins[index].y = target_y
-      self.tracked_pins[index].x = target_x
+    let pin = self.tracked_pins[index]
+    if pin.row_id == source_id &&
+      pin.y == source_y &&
+      pin.x == source_x &&
+      !pin.garbage {
+      pin.row_id = target_id
+      pin.y = target_y
+      pin.x = target_x
     }
   }
 }
@@ -242,17 +257,19 @@ fn PageList::move_pins_for_cell(
 ///|
 fn PageList::move_pins_for_row(
   self : PageList,
-  source_node : PageListNode,
+  source_id : UInt64,
   source_y : CellCountInt,
-  target_node : PageListNode,
+  target_id : UInt64,
   target_y : CellCountInt,
 ) -> Unit {
+  if self.tracked_pins.is_empty() {
+    return
+  }
   for index in 0..<self.tracked_pins.length() {
-    if physical_equal(self.tracked_pins[index].node, source_node) &&
-      self.tracked_pins[index].y == source_y &&
-      !self.tracked_pins[index].garbage {
-      self.tracked_pins[index].node = target_node
-      self.tracked_pins[index].y = target_y
+    let pin = self.tracked_pins[index]
+    if pin.row_id == source_id && pin.y == source_y && !pin.garbage {
+      pin.row_id = target_id
+      pin.y = target_y
     }
   }
 }
@@ -268,22 +285,15 @@ fn PageList::clamp_pins_to_cols(self : PageList, cols : CellCountInt) -> Unit {
 }
 
 ///|
-fn PageList::mark_pins_for_rows_garbage(
-  self : PageList,
-  rows : Array[PageListRow],
-) -> Unit {
-  for row in rows {
-    self.mark_pins_for_row_garbage(row)
-  }
-}
-
-///|
 fn PageList::mark_pins_for_row_garbage(
   self : PageList,
   row : PageListRow,
 ) -> Unit {
+  if self.tracked_pins.is_empty() {
+    return
+  }
   for index in 0..<self.tracked_pins.length() {
-    if physical_equal(self.tracked_pins[index].node, row.node) &&
+    if self.tracked_pins[index].row_id == row.id &&
       self.tracked_pins[index].y == row.y {
       self.mark_pin_garbage(index)
     }
@@ -295,7 +305,7 @@ fn PageList::mark_pin_garbage(self : PageList, index : Int32) -> Unit {
   match self.viewport_pin {
     Some(viewport_pin) =>
       if physical_equal(self.tracked_pins[index], viewport_pin) {
-        self.tracked_pins[index].node = self.active_node
+        self.tracked_pins[index].row_id = self.active_row_id
         self.tracked_pins[index].y = 0
         self.tracked_pins[index].x = 0
         self.tracked_pins[index].garbage = false
@@ -303,7 +313,7 @@ fn PageList::mark_pin_garbage(self : PageList, index : Int32) -> Unit {
       }
     None => ()
   }
-  self.tracked_pins[index].node = self.active_node
+  self.tracked_pins[index].row_id = self.active_row_id
   self.tracked_pins[index].y = 0
   self.tracked_pins[index].x = 0
   self.tracked_pins[index].garbage = true
@@ -324,7 +334,7 @@ fn PageList::reset_tracked_viewport_pin(
 ) -> Bool {
   match self.tracked_viewport_pin_index() {
     Some(index) => {
-      self.tracked_pins[index].node = row.node
+      self.tracked_pins[index].row_id = row.id
       self.tracked_pins[index].y = row.y
       self.tracked_pins[index].x = 0
       self.tracked_pins[index].garbage = false
@@ -340,7 +350,7 @@ fn PageList::reset_or_create_viewport_pin(
   row : PageListRow,
 ) -> Unit {
   if !self.reset_tracked_viewport_pin(row) {
-    self.viewport_pin = Some(self.track_pin(row.node, row.y, 0))
+    self.viewport_pin = Some(self.track_pin(row.id, row.y, 0))
   }
 }
 
@@ -348,16 +358,16 @@ fn PageList::reset_or_create_viewport_pin(
 fn PageList::set_viewport_row_offset(self : PageList, row : Int32) -> Unit {
   if self.max_rows <= 0 {
     self.viewport = Active
-    self.viewport_pin_row_offset = None
+    self.clear_viewport_pin()
     return
   }
   let top = scrollback_clamp_int(row, 0, self.history.length())
   if top >= self.history.length() {
     self.viewport = Active
-    self.viewport_pin_row_offset = None
+    self.clear_viewport_pin()
   } else if top == 0 {
     self.viewport = Top
-    self.viewport_pin_row_offset = None
+    self.clear_viewport_pin()
   } else {
     let row = self.history[top]
     self.set_viewport_pin(row)
@@ -383,13 +393,13 @@ fn PageList::fixup_viewport(self : PageList, removed : Int32) -> Unit {
         Some(index) =>
           if self.pin_is_active(self.tracked_pins[index]) {
             self.viewport = Active
-            self.viewport_pin_row_offset = None
+            self.clear_viewport_pin()
           } else {
             match self.viewport_pin_row_offset {
               Some(offset) =>
                 if offset < removed {
                   self.viewport = Top
-                  self.viewport_pin_row_offset = None
+                  self.clear_viewport_pin()
                 } else {
                   self.viewport_pin_row_offset = Some(offset - removed)
                 }
@@ -398,15 +408,15 @@ fn PageList::fixup_viewport(self : PageList, removed : Int32) -> Unit {
           }
         None => {
           self.viewport = Active
-          self.viewport_pin_row_offset = None
+          self.clear_viewport_pin()
         }
       }
     Top =>
       // The viewport sits at the top of history; if history is now empty it
-      // collapses back to the active screen. (Was: first node == active_node.)
+      // collapses back to the active screen.
       if self.history.is_empty() {
         self.viewport = Active
-        self.viewport_pin_row_offset = None
+        self.clear_viewport_pin()
       }
   }
 }
@@ -592,14 +602,17 @@ fn PageList::shift_active_pins_top_region_up(
   bottom : Int32,
   count : Int32,
 ) -> Unit {
+  if self.tracked_pins.is_empty() {
+    return
+  }
   let removed_count = min_int(count, bottom + 1)
   for index in 0..<self.tracked_pins.length() {
-    if physical_equal(self.tracked_pins[index].node, self.active_node) &&
-      !self.tracked_pins[index].garbage {
-      let y = self.tracked_pins[index].y.to_int()
+    let pin = self.tracked_pins[index]
+    if pin.row_id == self.active_row_id && !pin.garbage {
+      let y = pin.y.to_int()
       if y <= bottom {
         if y >= count {
-          self.tracked_pins[index].y = (y - count).to_uint16()
+          pin.y = (y - count).to_uint16()
         } else if self.max_rows <= 0 && y < removed_count {
           self.mark_pin_garbage(index)
         }
@@ -610,16 +623,19 @@ fn PageList::shift_active_pins_top_region_up(
 
 ///|
 fn PageList::shift_active_pins_down(self : PageList, count : Int32) -> Unit {
+  if self.tracked_pins.is_empty() {
+    return
+  }
   let row_count = self.rows.to_int()
   let keep = row_count - count
   for index in 0..<self.tracked_pins.length() {
-    if physical_equal(self.tracked_pins[index].node, self.active_node) &&
-      !self.tracked_pins[index].garbage {
-      let y = self.tracked_pins[index].y.to_int()
+    let pin = self.tracked_pins[index]
+    if pin.row_id == self.active_row_id && !pin.garbage {
+      let y = pin.y.to_int()
       if y >= keep {
         self.mark_pin_garbage(index)
       } else {
-        self.tracked_pins[index].y = (y + count).to_uint16()
+        pin.y = (y + count).to_uint16()
       }
     }
   }

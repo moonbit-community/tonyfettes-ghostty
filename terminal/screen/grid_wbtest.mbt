@@ -1594,3 +1594,55 @@ test "panic screen grid/full row erase rejects empty backing for positive width"
   )
   grid.clear_full_row(0, CellStyle::new(), false)
 }
+
+///|
+test "screen grid/has_spacer_head tracks writes and clears on whole-screen scroll" {
+  let style = CellStyle::new()
+  let grid = ScreenGridState::new(3, 4)
+  guard !grid.has_spacer_head else {
+    fail("expected fresh grid to have no spacer head")
+  }
+
+  fill_ascii(grid, 0, [b'A', b'B', b'C', b'D'])
+  fill_ascii(grid, 1, [b'E', b'F', b'G', b'H'])
+  fill_ascii(grid, 2, [b'I', b'J', b'K', b'L'])
+  grid.shift_region_up(0, 2, 0, 3, 1, style)
+  guard !grid.has_spacer_head else {
+    fail("expected narrow-only scroll to keep has_spacer_head false")
+  }
+
+  // Partial-height scroll keeps has_spacer_head conservative because rows
+  // outside the scroll region may still hold a SpacerHead.
+  grid.write_cell(0, 3, 0U, SpacerHead, style, false, Output, None)
+  guard grid.has_spacer_head else {
+    fail("expected write_cell SpacerHead to set has_spacer_head")
+  }
+  grid.shift_region_up(1, 2, 0, 3, 1, style)
+  guard grid.has_spacer_head && expect_cell(grid, 0, 3).wide() == SpacerHead else {
+    fail("expected partial-height scroll to preserve outside SpacerHead")
+  }
+
+  // Whole-screen scroll up clears trailing SpacerHeads and resets the flag.
+  grid.write_cell(1, 3, 0U, SpacerHead, style, false, Output, None)
+  grid.shift_region_up(0, 2, 0, 3, 1, style)
+  guard !grid.has_spacer_head && expect_cell(grid, 0, 3).is_empty() else {
+    fail("expected whole-screen scroll up to clear SpacerHead and flag")
+  }
+
+  // Whole-screen scroll down clears trailing SpacerHeads and resets the flag.
+  grid.write_cell(1, 3, 0U, SpacerHead, style, false, Output, None)
+  guard grid.has_spacer_head else {
+    fail("expected SpacerHead write before scroll down to set flag")
+  }
+  grid.shift_region_down(0, 2, 0, 3, 1, style)
+  guard !grid.has_spacer_head && expect_cell(grid, 2, 3).is_empty() else {
+    fail("expected whole-screen scroll down to clear SpacerHead and flag")
+  }
+
+  // Full reset also clears has_spacer_head.
+  grid.write_cell(0, 3, 0U, SpacerHead, style, false, Output, None)
+  grid.full_reset()
+  guard !grid.has_spacer_head else {
+    fail("expected full_reset to clear has_spacer_head")
+  }
+}

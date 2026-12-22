@@ -1,31 +1,14 @@
 ///|
-priv struct PageListPage {
-  rows : CellCountInt
-  cols : CellCountInt
-  // Parallel per-row arrays, mirroring `ScreenGridState`: `descs[i]`/`cells[i]`
-  // are row `i`'s descriptor and cell buffer. The active page shares these
-  // arrays with the grid by reference (see `active_grid`).
-  descs : FixedArray[PageRowState]
-  cells : FixedArray[FixedArray[PageCellState]]
-  // Per-row hyperlink ids, parallel to `cells` (see `ScreenGridState.link_ids`).
-  // Shared with the active grid by reference, exactly like `cells`.
-  link_ids : FixedArray[FixedArray[HyperlinkId]?]
-}
-
-///|
-priv struct PageListNode {
-  page : PageListPage
-}
-
-///|
 priv struct PageListRow {
   mut row : PageRowState
-  cells : FixedArray[PageCellState]
+  mut cells : FixedArray[PageCellState]
   // The row's hyperlink ids keyed by column, or `None` when the row has no links
   // (the common case). Mirrors `ScreenGridState.link_ids`'s per-row entry; travels
   // with `cells` when the row moves between the active grid and history.
-  link_ids : FixedArray[HyperlinkId]?
-  node : PageListNode
+  mut link_ids : FixedArray[HyperlinkId]?
+  // Generational row identity for tracked pins (never equal to `active_row_id`
+  // on history rows; matches `active_row_id` on temporary active snapshots).
+  mut id : UInt64
   y : CellCountInt
 }
 
@@ -50,7 +33,7 @@ pub(all) struct PageListResizeResult {
 
 ///|
 struct PageListPin {
-  mut node : PageListNode
+  mut row_id : UInt64
   mut y : CellCountInt
   mut x : Int32
   mut garbage : Bool
@@ -68,11 +51,14 @@ struct PageList {
   max_rows : Int32
   mut rows : CellCountInt
   mut cols : CellCountInt
-  mut active_node : PageListNode
-  // The active page's persistent logical view. It shares `active_node`'s
-  // parallel arrays and owns the private circular row origin; returning this
-  // same object from `active_grid` preserves that origin and the recycled-cell
-  // pool across callers.
+  // Identity tag for the current active screen's rows in `tracked_pins`.
+  // Replaced with a fresh id on resize so moving pins to the new active grid
+  // never collides with pins still referring to the old active grid.
+  mut active_row_id : UInt64
+  mut next_row_id : UInt64
+  // The active page's persistent logical view. It owns the parallel row arrays,
+  // the private circular row origin, and the recycled-cell pool; returning this
+  // same object from `active_grid` preserves them across callers.
   mut grid : ScreenGridState
   mut history : @deque.Deque[PageListRow]
   mut viewport : PageListViewport
@@ -95,29 +81,11 @@ struct PageList {
 }
 
 ///|
-fn PageListPage::new(rows : CellCountInt, cols : CellCountInt) -> PageListPage {
-  let actual_rows = screen_dimension(rows)
-  let actual_cols = screen_dimension(cols)
-  let descs : FixedArray[PageRowState] = FixedArray::makei(
-    actual_rows.to_int(),
-    _ => PageRowState::new(),
-  )
-  let cells : FixedArray[FixedArray[PageCellState]] = FixedArray::makei(
-    actual_rows.to_int(),
-    _ => make_row_cells(actual_cols.to_int()),
-  )
-  {
-    rows: actual_rows,
-    cols: actual_cols,
-    descs,
-    cells,
-    link_ids: FixedArray::make(actual_rows.to_int(), None),
-  }
-}
-
-///|
-fn PageListNode::new(page : PageListPage) -> PageListNode {
-  { page, }
+#inline
+fn PageList::alloc_row_id(self : PageList) -> UInt64 {
+  let id = self.next_row_id
+  self.next_row_id = id + 1UL
+  id
 }
 
 ///|
@@ -126,25 +94,18 @@ pub fn PageList::new(
   cols : CellCountInt,
   max_rows : Int32,
 ) -> PageList {
-  let active_node = PageListNode::new(PageListPage::new(rows, cols))
   let style_table = StyleTable::new()
   let hyperlink_table = HyperlinkTable::new()
   let grapheme_table = GraphemeTable::new()
-  let grid = ScreenGridState::from_shared_storage(
-    active_node.page.rows,
-    active_node.page.cols,
-    active_node.page.descs,
-    active_node.page.cells,
-    active_node.page.link_ids,
-    style_table,
-    hyperlink_table,
-    grapheme_table,
+  let grid = ScreenGridState::new_with_table(
+    rows, cols, style_table, hyperlink_table, grapheme_table,
   )
-  let state = {
+  {
     max_rows,
-    rows: active_node.page.rows,
-    cols: active_node.page.cols,
-    active_node,
+    rows: grid.rows,
+    cols: grid.cols,
+    active_row_id: 1UL,
+    next_row_id: 2UL,
     grid,
     history: @deque.Deque::from_array(([] : Array[PageListRow])),
     viewport: Active,
@@ -155,8 +116,6 @@ pub fn PageList::new(
     hyperlink_table,
     grapheme_table,
   }
-  state.viewport_pin = Some(state.track_pin(active_node, 0, 0))
-  state
 }
 
 ///|
@@ -362,20 +321,20 @@ pub fn PageList::scroll_top(self : PageList) -> Unit {
   } else {
     self.viewport = Top
   }
-  self.viewport_pin_row_offset = None
+  self.clear_viewport_pin()
 }
 
 ///|
 pub fn PageList::scroll_bottom(self : PageList) -> Unit {
   self.viewport = Active
-  self.viewport_pin_row_offset = None
+  self.clear_viewport_pin()
 }
 
 ///|
 pub fn PageList::scroll_delta(self : PageList, delta : Int32) -> Unit {
   if self.max_rows <= 0 {
     self.viewport = Active
-    self.viewport_pin_row_offset = None
+    self.clear_viewport_pin()
     return
   }
   self.set_viewport_row_offset(self.viewport_row_offset() + delta)
@@ -395,32 +354,62 @@ pub fn PageList::capture_top_scroll_region_up(
     return
   }
 
+  // Steady-state single-line scroll with no tracked pins (the overwhelming
+  // common case for program output): avoid pin scans and, once scrollback is
+  // full, recycle the evicted row wrapper and its cell buffer in place so the
+  // capture performs zero heap allocations.
+  if count == 1 && self.max_rows > 0 && self.tracked_pins.is_empty() {
+    let physical = grid.physical_row(0)
+    let desc = grid.descs[physical]
+    let cells = grid.cells[physical]
+    let link_ids = grid.link_ids[physical]
+    let id = self.alloc_row_id()
+    if self.history.length() >= self.max_rows {
+      if self.history.pop_front() is Some(evicted) {
+        grid.recycle_row_cells(evicted.cells)
+        evicted.row = desc
+        evicted.cells = cells
+        evicted.link_ids = link_ids
+        evicted.id = id
+        self.history.push_back(evicted)
+        if !(self.viewport is Active) {
+          self.fixup_viewport(1)
+        }
+        return
+      }
+    }
+    self.history.push_back({ row: desc, cells, link_ids, id, y: 0, })
+    return
+  }
+
   if self.max_rows > 0 {
+    let has_pins = !self.tracked_pins.is_empty()
     let mut row_idx = 0
     while row_idx < count {
-      let row = harvest_scrollback_row(grid, row_idx)
-      self.move_pins_for_row(
-        self.active_node,
-        row_idx.to_uint16(),
-        row.node,
-        row.y,
-      )
+      let row = self.harvest_scrollback_row(grid, row_idx)
+      if has_pins {
+        self.move_pins_for_row(
+          self.active_row_id,
+          row_idx.to_uint16(),
+          row.id,
+          row.y,
+        )
+      }
       self.history.push_back(row)
       row_idx += 1
     }
 
     // Recycle the cells of rows evicted here as the blank rows the grid shift
-    // (which runs immediately after this capture) scrolls in at the bottom — at
-    // a full buffer this makes the line feed allocation-free.
-    for evicted in self.trim_history() {
-      grid.recycle_row_cells(evicted.cells)
-    }
+    // (which runs immediately after this capture) scrolls in at the bottom.
+    self.trim_history_into(Some(grid))
   } else {
     self.viewport = Active
-    self.viewport_pin_row_offset = None
+    self.clear_viewport_pin()
   }
 
-  self.shift_active_pins_top_region_up(bottom, count)
+  if !self.tracked_pins.is_empty() {
+    self.shift_active_pins_top_region_up(bottom, count)
+  }
 }
 
 ///|
@@ -434,14 +423,16 @@ pub fn PageList::capture_full_screen_scroll_down(
     return
   }
 
-  self.shift_active_pins_down(count)
+  if !self.tracked_pins.is_empty() {
+    self.shift_active_pins_down(count)
+  }
 }
 
 ///|
 pub fn PageList::full_reset(self : PageList, _rows : CellCountInt) -> Unit {
   self.history.clear()
   self.viewport = Active
-  self.viewport_pin_row_offset = None
+  self.clear_viewport_pin()
   for index in 0..<self.tracked_pins.length() {
     self.mark_pin_garbage(index)
   }
@@ -463,11 +454,11 @@ pub fn PageList::full_reset(self : PageList, _rows : CellCountInt) -> Unit {
   // Install one persistent replacement over those same active-page arrays so
   // future `active_grid()` calls observe the fresh table identities.
   self.grid = ScreenGridState::from_shared_storage(
-    self.active_node.page.rows,
+    self.grid.rows,
     self.cols,
-    self.active_node.page.descs,
-    self.active_node.page.cells,
-    self.active_node.page.link_ids,
+    self.grid.descs,
+    self.grid.cells,
+    self.grid.link_ids,
     self.style_table,
     self.hyperlink_table,
     self.grapheme_table,
@@ -476,54 +467,68 @@ pub fn PageList::full_reset(self : PageList, _rows : CellCountInt) -> Unit {
 
 ///|
 pub fn PageList::clear_history(self : PageList) -> Unit {
-  for row in self.history {
-    self.mark_pins_for_row_garbage(row)
-  }
-  self.history.clear()
-  self.viewport = Active
-  self.viewport_pin_row_offset = None
-}
-
-///|
-/// Returns the rows evicted from the front of history (empty if none), so the
-/// caller can recycle their cell arrays. The rows are already dropped from
-/// history and their pins marked garbage on return.
-fn PageList::trim_history(self : PageList) -> Array[PageListRow] {
-  if self.max_rows <= 0 {
+  if !self.tracked_pins.is_empty() {
     for row in self.history {
       self.mark_pins_for_row_garbage(row)
     }
+  }
+  self.history.clear()
+  self.viewport = Active
+  self.clear_viewport_pin()
+}
+
+///|
+fn PageList::trim_history(self : PageList) -> Unit {
+  self.trim_history_into(None)
+}
+
+///|
+/// Evict excess rows from the front of history, recycling their cell arrays
+/// directly into `recycle_grid` when provided (avoiding an intermediate array
+/// allocation on every full-scrollback linefeed).
+fn PageList::trim_history_into(
+  self : PageList,
+  recycle_grid : ScreenGridState?,
+) -> Unit {
+  if self.max_rows <= 0 {
+    if !self.tracked_pins.is_empty() {
+      for row in self.history {
+        self.mark_pins_for_row_garbage(row)
+      }
+    }
     self.history.clear()
     self.viewport = Active
-    self.viewport_pin_row_offset = None
-    return []
+    self.clear_viewport_pin()
+    return
   }
 
   let excess = self.history.length() - self.max_rows
   if excess <= 0 {
-    return []
+    return
   }
 
   // Materialize a Pin viewport's offset before the front rows are dropped, so
   // fixup_viewport can shift it by `excess` (indices move down by that much).
-  match self.viewport {
-    Pin => {
-      let _ = self.viewport_row_offset()
-    }
-    _ => ()
+  if self.viewport is Pin {
+    let _ = self.viewport_row_offset()
   }
+  let has_pins = !self.tracked_pins.is_empty()
   // Evict the oldest rows from the front of the ring buffer: O(excess) (== 1
   // per line feed once full), not an O(history) array rebuild.
-  let removed : Array[PageListRow] = []
   for _ in 0..<excess {
     match self.history.pop_front() {
-      Some(row) => removed.push(row)
+      Some(row) => {
+        if has_pins {
+          self.mark_pins_for_row_garbage(row)
+        }
+        if recycle_grid is Some(grid) {
+          grid.recycle_row_cells(row.cells)
+        }
+      }
       None => break
     }
   }
   self.fixup_viewport(excess)
-  self.mark_pins_for_rows_garbage(removed)
-  removed
 }
 
 ///|
