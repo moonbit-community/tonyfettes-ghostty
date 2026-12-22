@@ -1,7 +1,5 @@
 ///|
-
-///|
-fn transition_action_ordinal(action : TransitionAction) -> Int32 {
+fn transition_action_ordinal(action : @parse_table.TransitionAction) -> Int32 {
   match action {
     None => 0
     Ignore => 1
@@ -19,9 +17,9 @@ fn transition_action_ordinal(action : TransitionAction) -> Int32 {
 
 ///|
 fn expect_transition(
-  transition : Transition,
-  state : ParserState,
-  action : TransitionAction,
+  transition : @parse_table.Transition,
+  state : @parse_table.ParserState,
+  action : @parse_table.TransitionAction,
   message : String,
 ) -> Unit raise {
   guard transition.state == state &&
@@ -32,29 +30,84 @@ fn expect_transition(
 }
 
 ///|
+test "parser core types/parser state roundtrip and count" {
+  let states : Array[(@parse_table.ParserState, Int32)] = [
+    (Ground, 0),
+    (Escape, 1),
+    (EscapeIntermediate, 2),
+    (CsiEntry, 3),
+    (CsiIntermediate, 4),
+    (CsiParam, 5),
+    (CsiIgnore, 6),
+    (DcsEntry, 7),
+    (DcsParam, 8),
+    (DcsIntermediate, 9),
+    (DcsPassthrough, 10),
+    (DcsIgnore, 11),
+    (OscString, 12),
+    (SosPmApcString, 13),
+  ]
+
+  assert_eq(@parse_table.ParserStateCount, states.length())
+  for entry in states {
+    assert_eq(entry.0.ordinal(), entry.1)
+    guard @parse_table.parser_state_from_int(entry.1) == entry.0 else {
+      fail("expected parser state roundtrip for \{entry.1}")
+    }
+  }
+}
+
+///|
+test "parser core types/transition action roundtrip" {
+  let actions : Array[(@parse_table.TransitionAction, Int32)] = [
+    (None, 0),
+    (Ignore, 1),
+    (Print, 2),
+    (Execute, 3),
+    (Collect, 4),
+    (Param, 5),
+    (EscDispatch, 6),
+    (CsiDispatch, 7),
+    (Put, 8),
+    (OscPut, 9),
+    (ApcPut, 10),
+  ]
+
+  for entry in actions {
+    assert_eq(transition_action_ordinal(entry.0), entry.1)
+    guard transition_action_ordinal(
+        @parse_table.transition_action_from_int(entry.1),
+      ) ==
+      entry.1 else {
+      fail("expected transition action roundtrip for \{entry.1}")
+    }
+  }
+}
+
+///|
 test "parse table/anywhere transitions" {
-  let escape = transition_for(0x1B, Ground)
+  let escape = @parse_table.transition_for(0x1B, Ground)
   expect_transition(escape, Escape, None, "expected ESC anywhere transition")
 
-  let csi = transition_for(0x9B, DcsIgnore)
+  let csi = @parse_table.transition_for(0x9B, DcsIgnore)
   expect_transition(csi, CsiEntry, None, "expected C1 CSI anywhere transition")
 
-  let dcs = transition_for(0x90, Ground)
+  let dcs = @parse_table.transition_for(0x90, Ground)
   expect_transition(dcs, DcsEntry, None, "expected C1 DCS anywhere transition")
 
-  let osc = transition_for(0x9D, Ground)
+  let osc = @parse_table.transition_for(0x9D, Ground)
   expect_transition(osc, OscString, None, "expected C1 OSC anywhere transition")
 
-  let st = transition_for(0x9C, DcsPassthrough)
+  let st = @parse_table.transition_for(0x9C, DcsPassthrough)
   expect_transition(st, Ground, None, "expected ST anywhere transition")
 
-  let cancel = transition_for(0x18, Escape)
+  let cancel = @parse_table.transition_for(0x18, Escape)
   expect_transition(cancel, Ground, Execute, "expected CAN anywhere transition")
 }
 
 ///|
 test "parse table/ground transitions" {
-  let printable = transition_for(0x41, Ground)
+  let printable = @parse_table.transition_for(0x41, Ground)
   expect_transition(
     printable,
     Ground,
@@ -62,7 +115,7 @@ test "parse table/ground transitions" {
     "expected printable ground transition",
   )
 
-  let execute = transition_for(0x1F, Ground)
+  let execute = @parse_table.transition_for(0x1F, Ground)
   expect_transition(
     execute,
     Ground,
@@ -73,7 +126,7 @@ test "parse table/ground transitions" {
 
 ///|
 test "parse table/escape transitions" {
-  let intermediate = transition_for(0x28, Escape)
+  let intermediate = @parse_table.transition_for(0x28, Escape)
   expect_transition(
     intermediate,
     EscapeIntermediate,
@@ -81,7 +134,7 @@ test "parse table/escape transitions" {
     "expected ESC intermediate collect",
   )
 
-  let dispatch = transition_for(0x42, EscapeIntermediate)
+  let dispatch = @parse_table.transition_for(0x42, EscapeIntermediate)
   expect_transition(
     dispatch,
     Ground,
@@ -92,7 +145,7 @@ test "parse table/escape transitions" {
 
 ///|
 test "parse table/csi transitions preserve colon rules" {
-  let entry_digit = transition_for(0x30, CsiEntry)
+  let entry_digit = @parse_table.transition_for(0x30, CsiEntry)
   expect_transition(
     entry_digit,
     CsiParam,
@@ -100,7 +153,7 @@ test "parse table/csi transitions preserve colon rules" {
     "expected CSI digit to enter param state",
   )
 
-  let entry_semicolon = transition_for(0x3B, CsiEntry)
+  let entry_semicolon = @parse_table.transition_for(0x3B, CsiEntry)
   expect_transition(
     entry_semicolon,
     CsiParam,
@@ -108,7 +161,7 @@ test "parse table/csi transitions preserve colon rules" {
     "expected CSI semicolon to stay in param state",
   )
 
-  let entry_colon = transition_for(0x3A, CsiEntry)
+  let entry_colon = @parse_table.transition_for(0x3A, CsiEntry)
   expect_transition(
     entry_colon,
     CsiIgnore,
@@ -116,7 +169,7 @@ test "parse table/csi transitions preserve colon rules" {
     "expected CSI entry colon to go to ignore state",
   )
 
-  let param_colon = transition_for(0x3A, CsiParam)
+  let param_colon = @parse_table.transition_for(0x3A, CsiParam)
   expect_transition(
     param_colon,
     CsiParam,
@@ -124,7 +177,7 @@ test "parse table/csi transitions preserve colon rules" {
     "expected CSI param colon to be preserved",
   )
 
-  let dispatch = transition_for(0x41, CsiParam)
+  let dispatch = @parse_table.transition_for(0x41, CsiParam)
   expect_transition(
     dispatch,
     Ground,
@@ -132,7 +185,7 @@ test "parse table/csi transitions preserve colon rules" {
     "expected CSI final byte dispatch",
   )
 
-  let delete = transition_for(0x7F, CsiParam)
+  let delete = @parse_table.transition_for(0x7F, CsiParam)
   expect_transition(
     delete,
     CsiParam,
@@ -143,10 +196,10 @@ test "parse table/csi transitions preserve colon rules" {
 
 ///|
 test "parse table/dcs transitions" {
-  let entry = transition_for(0x50, Escape)
+  let entry = @parse_table.transition_for(0x50, Escape)
   expect_transition(entry, DcsEntry, None, "expected ESC P to enter DCS")
 
-  let entry_colon = transition_for(0x3A, DcsEntry)
+  let entry_colon = @parse_table.transition_for(0x3A, DcsEntry)
   expect_transition(
     entry_colon,
     DcsIgnore,
@@ -154,7 +207,7 @@ test "parse table/dcs transitions" {
     "expected DCS entry colon to ignore",
   )
 
-  let passthrough = transition_for(0x41, DcsPassthrough)
+  let passthrough = @parse_table.transition_for(0x41, DcsPassthrough)
   expect_transition(
     passthrough,
     DcsPassthrough,
@@ -162,19 +215,19 @@ test "parse table/dcs transitions" {
     "expected DCS passthrough put",
   )
 
-  let fallback = transition_for(0x30, DcsIgnore)
+  let fallback = @parse_table.transition_for(0x30, DcsIgnore)
   expect_transition(fallback, DcsIgnore, None, "expected DCS ignore fallback")
 }
 
 ///|
 test "parse table/osc and apc transitions" {
-  let osc_put = transition_for(0x41, OscString)
+  let osc_put = @parse_table.transition_for(0x41, OscString)
   expect_transition(osc_put, OscString, OscPut, "expected OSC payload byte")
 
-  let osc_bel = transition_for(0x07, OscString)
+  let osc_bel = @parse_table.transition_for(0x07, OscString)
   expect_transition(osc_bel, Ground, None, "expected BEL to terminate OSC")
 
-  let apc_put = transition_for(0x41, SosPmApcString)
+  let apc_put = @parse_table.transition_for(0x41, SosPmApcString)
   expect_transition(
     apc_put,
     SosPmApcString,
@@ -185,7 +238,7 @@ test "parse table/osc and apc transitions" {
 
 ///|
 test "parse table/decode transition unpacks state and action nibbles" {
-  let decoded = decode_transition(0x58)
+  let decoded = @parse_table.decode_transition(0x58)
   expect_transition(decoded, CsiParam, Put, "expected packed transition decode")
 }
 
@@ -199,10 +252,10 @@ test "parse table/decode transition unpacks state and action nibbles" {
 
 ///|
 test "panic parse table/decode transition rejects invalid state nibble" {
-  ignore(decode_transition(0xE0).state)
+  ignore(@parse_table.decode_transition(0xE0).state)
 }
 
 ///|
 test "panic parse table/decode transition rejects invalid action nibble" {
-  ignore(decode_transition(0x0B).state)
+  ignore(@parse_table.decode_transition(0x0B).state)
 }

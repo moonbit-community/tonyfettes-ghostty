@@ -1,6 +1,6 @@
 ///|
 #derive(Eq)
-priv enum ParserState {
+pub(all) enum ParserState {
   Ground
   Escape
   EscapeIntermediate
@@ -18,10 +18,10 @@ priv enum ParserState {
 }
 
 ///|
-const ParserStateCount : Int32 = 14
+pub const ParserStateCount : Int32 = 14
 
 ///|
-fn ParserState::ordinal(self : ParserState) -> Int32 {
+pub fn ParserState::ordinal(self : ParserState) -> Int32 {
   match self {
     Ground => 0
     Escape => 1
@@ -41,7 +41,7 @@ fn ParserState::ordinal(self : ParserState) -> Int32 {
 }
 
 ///|
-fn parser_state_from_int(value : Int32) -> ParserState {
+pub fn parser_state_from_int(value : Int32) -> ParserState {
   match value {
     0 => Ground
     1 => Escape
@@ -62,7 +62,7 @@ fn parser_state_from_int(value : Int32) -> ParserState {
 }
 
 ///|
-priv enum TransitionAction {
+pub(all) enum TransitionAction {
   None
   Ignore
   Print
@@ -77,7 +77,7 @@ priv enum TransitionAction {
 }
 
 ///|
-fn transition_action_from_int(value : Int32) -> TransitionAction {
+pub fn transition_action_from_int(value : Int32) -> TransitionAction {
   match value {
     0 => None
     1 => Ignore
@@ -96,7 +96,7 @@ fn transition_action_from_int(value : Int32) -> TransitionAction {
 
 ///|
 #valtype
-priv struct Transition {
+pub struct Transition {
   state : ParserState
   action : TransitionAction
 }

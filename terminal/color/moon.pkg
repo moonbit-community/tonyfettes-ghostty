@@ -1,7 +1,7 @@
 import {
-  "moonbitlang/core/debug",
-} for "test"
+  "tonyfettes/ghostty/terminal/internal/cimap",
+}
 
 import {
-  "moonbitlang/core/bench",
-} for "wbtest"
+  "moonbitlang/core/debug",
+} for "test"

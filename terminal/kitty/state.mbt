@@ -298,7 +298,6 @@ fn KittyGraphicsPlacement::grid_size(
 
 ///|
 struct State {
-  mut _dirty : Bool
   mut next_image_id : UInt32
   mut next_internal_placement_id : UInt32
   mut next_transmit_seq : UInt64
@@ -310,7 +309,6 @@ struct State {
 ///|
 pub fn State::new() -> State {
   {
-    _dirty: false,
     next_image_id: KittyGraphicsNextImageIdStart,
     next_internal_placement_id: 0U,
     next_transmit_seq: 0UL,
@@ -322,7 +320,6 @@ pub fn State::new() -> State {
 
 ///|
 pub fn State::full_reset(self : State, scrollback : @screen.PageList) -> Unit {
-  self._dirty = false
   self.next_image_id = KittyGraphicsNextImageIdStart
   self.next_internal_placement_id = 0U
   self.next_transmit_seq = 0UL
@@ -389,7 +386,6 @@ fn State::add_image(self : State, image : Image) -> Unit {
   }
   next.push(image)
   self.images = next
-  self._dirty = true
 }
 
 ///|
@@ -439,7 +435,6 @@ fn State::add_placement(
   }
   next.push(placement)
   self.placements = next
-  self._dirty = true
   placement
 }
 
@@ -457,7 +452,6 @@ fn State::delete_all(
   if delete_images {
     self.images = []
   }
-  self._dirty = true
 }
 
 ///|
@@ -468,7 +462,6 @@ fn State::delete_by_id(
   placement_id : UInt32,
   delete_unused : Bool,
 ) -> Unit {
-  let mut removed = false
   let next : Array[KittyGraphicsPlacement] = []
   for placement in self.placements {
     let matches = if placement_id == 0U {
@@ -479,7 +472,6 @@ fn State::delete_by_id(
       placement.placement_id == placement_id
     }
     if matches {
-      removed = true
       placement.untrack(scrollback)
     } else {
       next.push(placement)
@@ -488,9 +480,6 @@ fn State::delete_by_id(
   self.placements = next
   if delete_unused {
     self.delete_image_if_unused(image_id)
-  }
-  if removed || delete_unused {
-    self._dirty = true
   }
 }
 
@@ -526,18 +515,12 @@ fn State::delete_image_if_unused(self : State, image_id : UInt32) -> Unit {
   }
 
   let next : Array[Image] = []
-  let mut removed = false
   for image in self.images {
-    if image.id == image_id {
-      removed = true
-    } else {
+    if image.id != image_id {
       next.push(image)
     }
   }
   self.images = next
-  if removed {
-    self._dirty = true
-  }
 }
 
 ///|

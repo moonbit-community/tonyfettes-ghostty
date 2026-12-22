@@ -189,3 +189,24 @@ test "modes/report state codes and bit helpers cover edge modes" {
     fail("expected in-band size reports to become set")
   }
 }
+
+///|
+test "modes/save captures the current value for later restore" {
+  let mut state = @vt.ModeState::new()
+  state = state.set(CursorKeys, true)
+  state = state.save(CursorKeys)
+  state = state.set(CursorKeys, false)
+  guard !state.get(CursorKeys) else { fail("expected cleared cursor_keys") }
+  let restored = state.saved_value(CursorKeys)
+  guard restored else { fail("expected saved value to be true") }
+  state = state.set(CursorKeys, restored)
+  guard state.get(CursorKeys) else { fail("expected restored cursor_keys") }
+}
+
+///|
+test "modes/saved_value for a never-saved mode is false" {
+  let state = @vt.ModeState::new()
+  guard !state.saved_value(ReverseWrap) else {
+    fail("expected unsaved mode to remain false")
+  }
+}

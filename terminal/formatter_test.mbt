@@ -481,3 +481,104 @@ test "formatter/html escapes text styles and hyperlinks" {
     fail("expected html formatter to escape text and hyperlink attributes")
   }
 }
+
+///|
+test "formatter/vt and html encode all sgr flags and underline styles" {
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
+  stream.next_slice(b"\x1B[1;2;3;4;5;7;8;9;53;38;2;1;2;3;48;5;4;58;2;5;6;7mA")
+  stream.next_slice(b"\x1B[0;4:2mB\x1B[0;4:3mC\x1B[0;4:4mD\x1B[0;4:5mE")
+
+  let vt = @terminal.Formatter::new(
+    terminal,
+    @terminal.FormatterOptions::new(
+      Vt,
+      extra=@terminal.FormatterTerminalExtra::none(),
+    ),
+  ).format()
+  guard bytes_contains(vt, b"\x1B[1m") &&
+    bytes_contains(vt, b"\x1B[2m") &&
+    bytes_contains(vt, b"\x1B[3m") &&
+    bytes_contains(vt, b"\x1B[4m") &&
+    bytes_contains(vt, b"\x1B[5m") &&
+    bytes_contains(vt, b"\x1B[7m") &&
+    bytes_contains(vt, b"\x1B[8m") &&
+    bytes_contains(vt, b"\x1B[9m") &&
+    bytes_contains(vt, b"\x1B[53m") &&
+    bytes_contains(vt, b"\x1B[38;2;1;2;3m") &&
+    bytes_contains(vt, b"\x1B[48;5;4m") &&
+    bytes_contains(vt, b"\x1B[58;2;5;6;7m") &&
+    bytes_contains(vt, b"\x1B[4:2m") &&
+    bytes_contains(vt, b"\x1B[4:3m") &&
+    bytes_contains(vt, b"\x1B[4:4m") &&
+    bytes_contains(vt, b"\x1B[4:5m") else {
+    fail(
+      "expected VT formatter to encode all style flags and underline variants",
+    )
+  }
+
+  let html = @terminal.Formatter::new(
+    terminal,
+    @terminal.FormatterOptions::new(
+      Html,
+      extra=@terminal.FormatterTerminalExtra::none(),
+    ),
+  ).format()
+  guard bytes_contains(
+      html, b"text-decoration-line: underline line-through overline blink;",
+    ) &&
+    bytes_contains(html, b"text-decoration-style: solid;") &&
+    bytes_contains(html, b"text-decoration-style: double;") &&
+    bytes_contains(html, b"text-decoration-style: wavy;") &&
+    bytes_contains(html, b"text-decoration-style: dotted;") &&
+    bytes_contains(html, b"text-decoration-style: dashed;") &&
+    bytes_contains(html, b"font-weight: bold;") &&
+    bytes_contains(html, b"font-style: italic;") &&
+    bytes_contains(html, b"opacity: 0.5;") &&
+    bytes_contains(html, b"visibility: hidden;") &&
+    bytes_contains(html, b"filter: invert(100%);") else {
+    fail(
+      "expected HTML formatter to encode all style flags and underline variants",
+    )
+  }
+}
+
+///|
+test "formatter/vt terminal extra fallbacks and silent default branches" {
+  let terminal = @terminal.Terminal::new()
+  terminal.resize(10, 3, 0U, 0U)
+  let stream = terminal.vt_stream()
+  stream.next_slice(
+    b"\x1B[1;2r\x1B[?69h\x1B[1;9s\x1B[>4;2m\x1B[?5W\x1B(B\x1Bo\x1B~",
+  )
+
+  let bytes = @terminal.Formatter::new(
+    terminal,
+    @terminal.FormatterOptions::new(
+      Vt,
+      extra=@terminal.FormatterTerminalExtra::new(
+        modes=true,
+        scrolling_region=true,
+        tabstops=true,
+        pwd=true,
+        keyboard=true,
+        screen=@terminal.FormatterScreenExtra::new(
+          hyperlink=true,
+          charsets=true,
+        ),
+      ),
+    ),
+  ).format()
+  guard bytes_contains(bytes, b"\x1B[1;2r") &&
+    bytes_contains(bytes, b"\x1B[1;9s") &&
+    bytes_contains(bytes, b"\x1B[3g") &&
+    bytes_contains(bytes, b"\x1B[9G\x1BH") &&
+    bytes_contains(bytes, b"\x1B[>4;2m") &&
+    bytes_contains(bytes, b"\x1B(B") &&
+    bytes_contains(bytes, b"\x1Bo") &&
+    bytes_contains(bytes, b"\x1B~") &&
+    !bytes_contains(bytes, b"\x1B[?1l") &&
+    !bytes_contains(bytes, b"\x1B]8;") else {
+    fail("expected VT extras to emit only active non-default state")
+  }
+}

@@ -1,0 +1,58 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "tonyfettes/ghostty/terminal/vt/internal/parse_table"
+
+// Values
+pub const ParserStateCount : Int32 = 14
+
+pub fn decode_transition(Byte) -> Transition
+
+pub fn parser_state_from_int(Int32) -> ParserState
+
+pub fn transition_action_from_int(Int32) -> TransitionAction
+
+pub fn transition_for(Byte, ParserState) -> Transition
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum ParserState {
+  Ground
+  Escape
+  EscapeIntermediate
+  CsiEntry
+  CsiIntermediate
+  CsiParam
+  CsiIgnore
+  DcsEntry
+  DcsParam
+  DcsIntermediate
+  DcsPassthrough
+  DcsIgnore
+  OscString
+  SosPmApcString
+}
+pub fn ParserState::ordinal(Self) -> Int32
+
+pub struct Transition {
+  state : ParserState
+  action : TransitionAction
+}
+
+pub(all) enum TransitionAction {
+  None
+  Ignore
+  Print
+  Execute
+  Collect
+  Param
+  EscDispatch
+  CsiDispatch
+  Put
+  OscPut
+  ApcPut
+}
+
+// Type aliases
+
+// Traits
