@@ -444,8 +444,12 @@ fn Parser::clear(self : Parser) -> Unit {
   // The dispatched `Csi`/`Esc`/`Dcs` payloads borrow views into these buffers
   // (like upstream's slices) and are consumed synchronously before the next
   // `next()` rewinds them here, so reuse is safe.
-  self.intermediates.clear()
-  self.params.clear()
+  if !self.intermediates.is_empty() {
+    self.intermediates.clear()
+  }
+  if !self.params.is_empty() {
+    self.params.clear()
+  }
   self.params_sep = SepList::init_empty()
   self.param_acc = 0
   self.param_acc_idx = 0

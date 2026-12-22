@@ -365,22 +365,371 @@ fn[H : StreamHandler] Stream::consume_all_escapes(
   let len = input.length()
   let mut offset = start
   while offset < len && input[offset] == 0x1B {
-    if offset + 1 < len && input[offset + 1] == b']' {
-      // Fast-path `ESC ]` directly into `OscString` without clearing unused
-      // CSI/ESC accumulators or routing `']'` through `next_non_utf8`. If the
-      // OSC later terminates with `ESC`, `consume_osc_until_ground` clears the
-      // parser before entering `Escape`.
-      self.parser.state = OscString
-      self.parser.osc_parser.reset()
-      offset += 2
-      offset += self.consume_osc_until_ground(input, offset)
-    } else {
-      self.parser.enter_escape()
-      offset += 1
-      offset += self.consume_until_ground(input, offset)
+    if offset + 1 < len {
+      let second = input[offset + 1]
+      if second == b'[' {
+        offset += 2
+        offset += self.consume_csi_until_ground(input, offset)
+        continue
+      }
+      if second == b']' {
+        // Fast-path `ESC ]` directly into `OscString` without clearing unused
+        // CSI/ESC accumulators or routing `']'` through `next_non_utf8`. If the
+        // OSC later terminates with `ESC`, `consume_osc_until_ground` clears
+        // the parser before entering `Escape`.
+        self.parser.state = OscString
+        self.parser.osc_parser.reset()
+        offset += 2
+        offset += self.consume_osc_until_ground(input, offset)
+        continue
+      }
     }
+    self.parser.enter_escape()
+    offset += 1
+    offset += self.consume_until_ground(input, offset)
   }
   offset - start
+}
+
+///|
+/// Fast-scan a CSI sequence starting right after `ESC [` without per-byte
+/// `transition_for` lookups or `ActionList` / `Action::CsiDispatch` boxing.
+/// Common 0/1/2-param sequences dispatch directly from scalar registers without
+/// touching `parser.params` / `parser.intermediates`; all other well-formed CSI
+/// sequences accumulate into `parser` and call `csi_dispatch` directly; any
+/// control byte, ignore state, or chunk boundary falls back to
+/// `consume_until_ground` with identical parser state.
+fn[H : StreamHandler] Stream::consume_csi_until_ground(
+  self : Stream[H],
+  input : BytesView,
+  start : Int32,
+) -> Int32 {
+  let len = input.length()
+  if start >= len {
+    self.parser.clear()
+    self.parser.state = CsiEntry
+    return 0
+  }
+
+  let first = input[start]
+  // Fast lane 1: zero-param, zero-intermediate CSI (`ESC [ <final>`).
+  if first >= 0x40 && first <= 0x7E {
+    self.parser.state = Ground
+    match first {
+      b'm' => H::set_attribute(self.handler, Unset)
+      b'H' | b'f' => self.emit(StreamCursorPos({ row: 1, col: 1, }))
+      b'c' => self.emit(StreamDeviceAttributes(Primary))
+      b'J' => self.emit(StreamEraseDisplayBelow(false))
+      b'K' => self.emit(StreamEraseLineRight(false))
+      _ =>
+        self.csi_dispatch({
+          intermediates: [],
+          params: [],
+          params_sep: SepList::init_empty(),
+          final_byte: first,
+        })
+    }
+    return 1
+  }
+
+  // Fast lane 2: 1- or 2-param numeric CSI without intermediates or colons
+  // (covers SGR like `1m`/`0m`/`1;32m`, CUP `12;1H`, ED `2J`, XTWINOPS `18t`).
+  if first >= b'0' && first <= b'9' {
+    let mut i = start + 1
+    let mut p0 = first.to_int() - b'0'.to_int()
+    while i < len {
+      let b = input[i]
+      if b < b'0' || b > b'9' {
+        break
+      }
+      p0 = p0 * 10 + (b.to_int() - b'0'.to_int())
+      if p0 > 65535 {
+        p0 = 65535
+      }
+      i += 1
+    }
+    if i < len {
+      let sep = input[i]
+      if sep >= 0x40 && sep <= 0x7E {
+        let v0 = p0.to_uint16()
+        match sep {
+          b'm' =>
+            if simple_sgr_attribute(v0) is Some(attr) {
+              self.parser.state = Ground
+              H::set_attribute(self.handler, attr)
+              return i + 1 - start
+            }
+          b'J' => {
+            self.parser.state = Ground
+            match v0 {
+              0 => self.emit(StreamEraseDisplayBelow(false))
+              1 => self.emit(StreamEraseDisplayAbove(false))
+              2 => self.emit(StreamEraseDisplayComplete(false))
+              3 => self.emit(StreamEraseDisplayScrollback(false))
+              22 => self.emit(StreamEraseDisplayScrollComplete(false))
+              _ => ()
+            }
+            return i + 1 - start
+          }
+          b'K' => {
+            self.parser.state = Ground
+            match v0 {
+              0 => self.emit(StreamEraseLineRight(false))
+              1 => self.emit(StreamEraseLineLeft(false))
+              2 => self.emit(StreamEraseLineComplete(false))
+              4 => self.emit(StreamEraseLineRightUnlessPendingWrap(false))
+              _ => ()
+            }
+            return i + 1 - start
+          }
+          b't' => {
+            self.parser.state = Ground
+            match v0 {
+              14 => self.emit(StreamSizeReport(Csi14t))
+              16 => self.emit(StreamSizeReport(Csi16t))
+              18 => self.emit(StreamSizeReport(Csi18t))
+              21 => self.emit(StreamSizeReport(Csi21t))
+              _ => ()
+            }
+            return i + 1 - start
+          }
+          b'A' | b'k' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorUp(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          b'B' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorDown(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          b'C' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorRight(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          b'D' | b'j' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorLeft(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          b'G' | b'`' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorCol(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          b'd' => {
+            self.parser.state = Ground
+            self.emit(StreamCursorRow(CursorMovement(v0)))
+            return i + 1 - start
+          }
+          _ => ()
+        }
+      } else if sep == b';' && i + 1 < len {
+        let d1 = input[i + 1]
+        if d1 >= b'0' && d1 <= b'9' {
+          let mut j = i + 2
+          let mut p1 = d1.to_int() - b'0'.to_int()
+          while j < len {
+            let b = input[j]
+            if b < b'0' || b > b'9' {
+              break
+            }
+            p1 = p1 * 10 + (b.to_int() - b'0'.to_int())
+            if p1 > 65535 {
+              p1 = 65535
+            }
+            j += 1
+          }
+          if j < len {
+            let fin = input[j]
+            if fin == b'H' || fin == b'f' {
+              self.parser.state = Ground
+              self.emit(
+                StreamCursorPos({ row: p0.to_uint16(), col: p1.to_uint16(), }),
+              )
+              return j + 1 - start
+            }
+            if fin == b'm' {
+              if simple_sgr_attribute(p0.to_uint16()) is Some(a0) &&
+                simple_sgr_attribute(p1.to_uint16()) is Some(a1) {
+                self.parser.state = Ground
+                H::set_attribute(self.handler, a0)
+                H::set_attribute(self.handler, a1)
+                return j + 1 - start
+              }
+            }
+          }
+        }
+      }
+    }
+  } else if first == b'>' {
+    // Fast lane 3a: `ESC [ > q` (XTVERSION).
+    if start + 1 < len && input[start + 1] == b'q' {
+      self.parser.state = Ground
+      self.emit(StreamXtversion)
+      return 2
+    }
+  } else if first == b'?' {
+    // Fast lane 3b: `ESC [ ? <n> $ p` (DECRQM) and `ESC [ ? <n> h/l` (DECSET/DECRST).
+    if start + 1 < len {
+      let d0 = input[start + 1]
+      if d0 >= b'0' && d0 <= b'9' {
+        let mut i = start + 2
+        let mut p0 = d0.to_int() - b'0'.to_int()
+        while i < len {
+          let b = input[i]
+          if b < b'0' || b > b'9' {
+            break
+          }
+          p0 = p0 * 10 + (b.to_int() - b'0'.to_int())
+          if p0 > 65535 {
+            p0 = 65535
+          }
+          i += 1
+        }
+        if i < len {
+          let next_b = input[i]
+          if next_b == b'$' && i + 1 < len && input[i + 1] == b'p' {
+            self.parser.state = Ground
+            let tag = mode_tag(p0.to_uint16(), false)
+            match mode_from_int(tag.value(), false) {
+              Some(mode) => self.emit(StreamRequestMode(mode))
+              None => self.emit(StreamRequestModeUnknown(tag))
+            }
+            return i + 2 - start
+          }
+          if next_b == b'h' || next_b == b'l' {
+            self.parser.state = Ground
+            if mode_from_int(p0.to_uint16(), false) is Some(mode) {
+              if next_b == b'h' {
+                self.emit(StreamSetMode(mode))
+              } else {
+                self.emit(StreamResetMode(mode))
+              }
+            }
+            return i + 1 - start
+          }
+        }
+      }
+    }
+  }
+
+  // General CSI scanner: populate `self.parser` directly for all other CSI
+  // sequences without per-byte `transition_for` or `ActionList` boxing.
+  self.parser.clear()
+  let mut state : ParserState = CsiEntry
+  let mut offset = start
+  while offset < len {
+    let c = input[offset]
+    match state {
+      CsiEntry =>
+        if c >= b'0' && c <= b'9' {
+          self.parser.param_acc = (c.to_int() - b'0'.to_int()).to_uint16()
+          self.parser.param_acc_idx = 1
+          state = CsiParam
+          offset += 1
+        } else if c == b';' {
+          self.parser.params.push(0)
+          state = CsiParam
+          offset += 1
+        } else if c >= 0x3C && c <= 0x3F {
+          self.parser.collect(c)
+          state = CsiParam
+          offset += 1
+        } else if c >= 0x20 && c <= 0x2F {
+          self.parser.collect(c)
+          state = CsiIntermediate
+          offset += 1
+        } else if c >= 0x40 && c <= 0x7E {
+          self.parser.state = Ground
+          self.csi_dispatch({
+            intermediates: self.parser.intermediates,
+            params: self.parser.params,
+            params_sep: self.parser.params_sep,
+            final_byte: c,
+          })
+          return offset + 1 - start
+        } else {
+          break
+        }
+      CsiParam =>
+        if c >= b'0' && c <= b'9' {
+          if self.parser.params.length() < MaxParams {
+            self.parser.param_acc = saturating_param_append(
+              self.parser.param_acc,
+              c,
+            )
+            self.parser.param_acc_idx = self.parser.param_acc_idx | 1
+          }
+          offset += 1
+        } else if c == b';' || c == b':' {
+          if self.parser.params.length() < MaxParams {
+            if c == b':' {
+              self.parser.params_sep = self.parser.params_sep.set(
+                self.parser.params.length(),
+              )
+            }
+            self.parser.params.push(self.parser.param_acc)
+            self.parser.param_acc = 0
+            self.parser.param_acc_idx = 0
+          }
+          offset += 1
+        } else if c >= 0x20 && c <= 0x2F {
+          self.parser.collect(c)
+          state = CsiIntermediate
+          offset += 1
+        } else if c >= 0x40 && c <= 0x7E {
+          self.parser.state = Ground
+          if self.parser.params.length() < MaxParams {
+            if self.parser.param_acc_idx > 0 {
+              self.parser.params.push(self.parser.param_acc)
+            }
+            if c == b'm' || self.parser.params_sep.count() == 0 {
+              self.csi_dispatch({
+                intermediates: self.parser.intermediates,
+                params: self.parser.params,
+                params_sep: self.parser.params_sep,
+                final_byte: c,
+              })
+            }
+          }
+          return offset + 1 - start
+        } else {
+          break
+        }
+      CsiIntermediate =>
+        if c >= 0x20 && c <= 0x2F {
+          self.parser.collect(c)
+          offset += 1
+        } else if c >= 0x40 && c <= 0x7E {
+          self.parser.state = Ground
+          if self.parser.params.length() < MaxParams {
+            if self.parser.param_acc_idx > 0 {
+              self.parser.params.push(self.parser.param_acc)
+            }
+            if c == b'm' || self.parser.params_sep.count() == 0 {
+              self.csi_dispatch({
+                intermediates: self.parser.intermediates,
+                params: self.parser.params,
+                params_sep: self.parser.params_sep,
+                final_byte: c,
+              })
+            }
+          }
+          return offset + 1 - start
+        } else {
+          break
+        }
+      _ => break
+    }
+  }
+  self.parser.state = state
+  if offset < len {
+    offset - start + self.consume_until_ground(input, offset)
+  } else {
+    offset - start
+  }
 }
 
 ///|
