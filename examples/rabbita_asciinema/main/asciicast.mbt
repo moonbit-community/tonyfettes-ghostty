@@ -37,15 +37,28 @@ priv struct CastHeader {
 }
 
 ///|
-priv enum HeaderResult {
-  HeaderOk(CastHeader)
-  HeaderErr(String)
+#derive(Debug)
+priv suberror CastParseError {
+  EmptyCast
+  MissingHeaderFields
+  UnsupportedVersion(Int32)
+  InvalidLineJson(line~ : Int32, detail~ : String)
+  InvalidEvent(line~ : Int32, detail~ : String)
 }
 
 ///|
-priv enum ParseResult {
-  ParseOk(Cast)
-  ParseErr(String)
+impl Show for CastParseError with fn output(self, logger) {
+  match self {
+    EmptyCast => logger.write_string("empty asciicast")
+    MissingHeaderFields =>
+      logger.write_string("missing asciicast header fields")
+    UnsupportedVersion(version) =>
+      logger.write_string("unsupported asciicast version \{version}")
+    InvalidLineJson(line~, detail~) =>
+      logger.write_string("line \{line}: \{detail}")
+    InvalidEvent(line~, detail~) =>
+      logger.write_string("line \{line}: \{detail}")
+  }
 }
 
 ///|
@@ -86,7 +99,7 @@ fn title_from_json(value : Json?) -> String? {
 }
 
 ///|
-fn parse_header(header : Json) -> HeaderResult {
+fn parse_header(header : Json) -> CastHeader raise CastParseError {
   if header
     is {
       "version": Number(version, ..),
@@ -95,12 +108,12 @@ fn parse_header(header : Json) -> HeaderResult {
       "title"? : title,
       ..
     } {
-    HeaderOk({
+    {
       version: version.to_int(),
       title: title_from_json(title),
       cols: width.to_int(),
       rows: height.to_int(),
-    })
+    }
   } else if header
     is {
       "version": Number(version, ..),
@@ -108,14 +121,14 @@ fn parse_header(header : Json) -> HeaderResult {
       "title"? : title,
       ..
     } {
-    HeaderOk({
+    {
       version: version.to_int(),
       title: title_from_json(title),
       cols: cols.to_int(),
       rows: rows.to_int(),
-    })
+    }
   } else {
-    HeaderErr("missing asciicast header fields")
+    raise MissingHeaderFields
   }
 }
 
@@ -148,7 +161,7 @@ fn event_from_json(
 }
 
 ///|
-fn parse_cast(source : String) -> ParseResult {
+fn parse_cast(source : String) -> Cast raise CastParseError {
   let mut header : Json? = None
   let raw_events : Array[(Int32, Json)] = []
   let mut line_no = 0
@@ -162,20 +175,17 @@ fn parse_cast(source : String) -> ParseResult {
       continue
     }
     let json = @json.parse(line) catch {
-      err => return ParseErr("line \{line_no}: \{err}")
+      err => raise InvalidLineJson(line=line_no, detail="\{err}")
     }
     match header {
       None => header = Some(json)
       Some(_) => raw_events.push((line_no, json))
     }
   }
-  guard header is Some(header_json) else { return ParseErr("empty asciicast") }
-  let cast_header = match parse_header(header_json) {
-    HeaderOk(header) => header
-    HeaderErr(message) => return ParseErr(message)
-  }
+  guard header is Some(header_json) else { raise EmptyCast }
+  let cast_header = parse_header(header_json)
   if cast_header.version != 2 && cast_header.version != 3 {
-    return ParseErr("unsupported asciicast version \{cast_header.version}")
+    raise UnsupportedVersion(cast_header.version)
   }
   let events : Array[CastEvent] = []
   let mut previous_time = 0.0
@@ -187,18 +197,18 @@ fn parse_cast(source : String) -> ParseResult {
       previous_time,
       json,
     ) catch {
-      err => return ParseErr("line \{event_line}: \{err}")
+      err => raise InvalidEvent(line=event_line, detail="\{err}")
     }
     previous_time = next_time
     duration_ms += event.delay_ms
     events.push(event)
   }
-  ParseOk({
+  {
     version: cast_header.version,
     title: cast_header.title,
     cols: cast_header.cols,
     rows: cast_header.rows,
     duration_ms,
     events,
-  })
+  }
 }

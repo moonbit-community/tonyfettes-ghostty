@@ -5,7 +5,7 @@ const KittyGraphicsMaxDimension : UInt32 = 10_000U
 const KittyGraphicsNextImageIdStart : UInt32 = 2147483647U
 
 ///|
-priv enum KittyGraphicsValidationError {
+priv suberror KittyGraphicsValidationError {
   InvalidData
   DimensionsRequired
   DimensionsTooLarge
@@ -489,11 +489,10 @@ fn State::delete_image_if_unused(self : State, image_id : UInt32) -> Unit {
 ///|
 fn kitty_graphics_validate_transmission_header(
   transmission : KittyImageTransmission,
-) -> KittyGraphicsValidationError? {
+) -> Unit raise KittyGraphicsValidationError {
   if transmission.medium != Direct {
-    return Some(UnsupportedMedium)
+    raise UnsupportedMedium
   }
-  None
 }
 
 ///|
@@ -523,34 +522,32 @@ fn kitty_png_image_to_rgba(decoded : @images.Image) -> Bytes {
 ///|
 fn decode_kitty_png(
   png_bytes : Bytes,
-) -> Result[(UInt32, UInt32, Bytes), KittyGraphicsValidationError] {
-  let config = @png.decode_config(png_bytes) catch {
-    _ => return Err(InvalidData)
-  }
+) -> (UInt32, UInt32, Bytes) raise KittyGraphicsValidationError {
+  let config = @png.decode_config(png_bytes) catch { _ => raise InvalidData }
   if config.width <= 0 || config.height <= 0 {
-    return Err(DimensionsRequired)
+    raise DimensionsRequired
   }
   let width = config.width.reinterpret_as_uint()
   let height = config.height.reinterpret_as_uint()
   if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
-    return Err(DimensionsTooLarge)
+    raise DimensionsTooLarge
   }
   let rgba_bytes = width.to_uint64() * height.to_uint64() * 4UL
   if rgba_bytes > DefaultImageStorageLimit.to_uint64() {
-    return Err(DimensionsTooLarge)
+    raise DimensionsTooLarge
   }
   let max_pixels = (DefaultImageStorageLimit / 4U).reinterpret_as_int()
   let decoded = @png.decode(png_bytes, max_pixels~) catch {
-    _ => return Err(InvalidData)
+    _ => raise InvalidData
   }
-  Ok((width, height, kitty_png_image_to_rgba(decoded)))
+  (width, height, kitty_png_image_to_rgba(decoded))
 }
 
 ///|
 fn finalize_kitty_graphics_loading(
   loading : KittyGraphicsLoadingImage,
   transmit_seq : UInt64,
-) -> Result[Image, KittyGraphicsValidationError] {
+) -> Image raise KittyGraphicsValidationError {
   let image = loading.image
   let mut width = image.width
   let mut height = image.height
@@ -558,10 +555,10 @@ fn finalize_kitty_graphics_loading(
 
   if format != Png {
     if width == 0U || height == 0U {
-      return Err(DimensionsRequired)
+      raise DimensionsRequired
     }
     if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
-      return Err(DimensionsTooLarge)
+      raise DimensionsTooLarge
     }
   }
 
@@ -575,42 +572,38 @@ fn finalize_kitty_graphics_loading(
         height.to_uint64() *
         format.bytes_per_pixel().to_uint64()
       if expected > DefaultImageStorageLimit.to_uint64() {
-        return Err(DimensionsTooLarge)
+        raise DimensionsTooLarge
       }
       expected.to_int()
     }
     data = @zlib.decompress(data, max_output_bytes~) catch {
-      _ => return Err(InvalidData)
+      _ => raise InvalidData
     }
   }
 
   if format == Png {
-    match decode_kitty_png(data) {
-      Ok((decoded_width, decoded_height, decoded_rgba)) => {
-        width = decoded_width
-        height = decoded_height
-        format = Rgba
-        data = decoded_rgba
-      }
-      Err(error) => return Err(error)
-    }
+    let (decoded_width, decoded_height, decoded_rgba) = decode_kitty_png(data)
+    width = decoded_width
+    height = decoded_height
+    format = Rgba
+    data = decoded_rgba
   }
 
   if width == 0U || height == 0U {
-    return Err(DimensionsRequired)
+    raise DimensionsRequired
   }
   if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
-    return Err(DimensionsTooLarge)
+    raise DimensionsTooLarge
   }
 
   let expected_len = width.to_uint64() *
     height.to_uint64() *
     format.bytes_per_pixel().to_uint64()
   if data.length().to_uint64() != expected_len {
-    return Err(InvalidData)
+    raise InvalidData
   }
 
-  Ok({
+  {
     id: image.id,
     number: image.number,
     width,
@@ -620,7 +613,7 @@ fn finalize_kitty_graphics_loading(
     data,
     implicit_id: image.implicit_id,
     transmit_seq,
-  })
+  }
 }
 
 ///|

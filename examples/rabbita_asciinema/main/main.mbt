@@ -49,9 +49,8 @@ priv enum Msg {
 
 ///|
 fn initial_cast() -> Cast {
-  match parse_cast(sample_cast()) {
-    ParseOk(cast) => cast
-    ParseErr(_) =>
+  parse_cast(sample_cast()) catch {
+    _ =>
       {
         version: 3,
         title: Some("empty"),
@@ -234,8 +233,18 @@ fn load_cast(
   model : Model,
   file : LoadedFile,
 ) -> (@cmd.Cmd, Model) {
-  match parse_cast(file.source) {
-    ParseOk(cast) => {
+  try parse_cast(file.source) catch {
+    err => {
+      let player = {
+        ..model.player,
+        playing: false,
+        generation: model.player.generation + 1,
+        last_error: Some("\{err}"),
+      }
+      (@cmd.none, { ..model, player, })
+    }
+  } noraise {
+    cast => {
       model.terminal.reset(cols=cast.cols, rows=cast.rows)
       let player = {
         ..model.player,
@@ -250,15 +259,6 @@ fn load_cast(
         exit_status: None,
       }
       (schedule_next(dispatch, player), { ..model, player, })
-    }
-    ParseErr(message) => {
-      let player = {
-        ..model.player,
-        playing: false,
-        generation: model.player.generation + 1,
-        last_error: Some(message),
-      }
-      (@cmd.none, { ..model, player, })
     }
   }
 }

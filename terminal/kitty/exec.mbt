@@ -177,22 +177,14 @@ fn State::execute_query(
     return result
   }
 
-  match kitty_graphics_validate_transmission_header(transmission) {
-    Some(error) => {
-      result.message = kitty_graphics_error_message(error)
-      result
-    }
-    None => {
-      let loading = KittyGraphicsLoadingImage::new(transmission, data, No, None)
-      match finalize_kitty_graphics_loading(loading, 0UL) {
-        Ok(_) => result
-        Err(error) => {
-          result.message = kitty_graphics_error_message(error)
-          result
-        }
-      }
-    }
+  try {
+    kitty_graphics_validate_transmission_header(transmission)
+    let loading = KittyGraphicsLoadingImage::new(transmission, data, No, None)
+    ignore(finalize_kitty_graphics_loading(loading, 0UL))
+  } catch {
+    error => result.message = kitty_graphics_error_message(error)
   }
+  result
 }
 
 ///|
@@ -242,8 +234,13 @@ fn State::execute_transmit(
       let pending_display = loading.display
       let seq = self.reserve_transmit_seq()
       self.loading = None
-      match finalize_kitty_graphics_loading(loading, seq) {
-        Ok(image) => {
+      try finalize_kitty_graphics_loading(loading, seq) catch {
+        error => {
+          response.message = kitty_graphics_error_message(error)
+          (effective_quiet, Some(response), None)
+        }
+      } noraise {
+        image => {
           let (finished, advance) = self.finish_transmit(
             transmission,
             image,
@@ -257,55 +254,44 @@ fn State::execute_transmit(
           )
           (effective_quiet, Some(finished), advance)
         }
-        Err(error) => {
-          response.message = kitty_graphics_error_message(error)
-          (effective_quiet, Some(response), None)
-        }
       }
     }
     None =>
-      match kitty_graphics_validate_transmission_header(transmission) {
-        Some(error) => {
+      try {
+        kitty_graphics_validate_transmission_header(transmission)
+        let loading = KittyGraphicsLoadingImage::new(
+          transmission, data, quiet, display,
+        )
+        if loading.image.id == 0U {
+          loading.image.id = self.allocate_image_id()
+          if loading.image.number == 0U {
+            loading.image.implicit_id = true
+          }
+        }
+
+        if transmission.more_chunks {
+          self.loading = Some(loading)
+          (quiet, None, None)
+        } else {
+          let seq = self.reserve_transmit_seq()
+          let image = finalize_kitty_graphics_loading(loading, seq)
+          let (finished, advance) = self.finish_transmit(
+            transmission,
+            image,
+            display,
+            grid~,
+            scrollback~,
+            cursor_x~,
+            cursor_y~,
+            width_px~,
+            height_px~,
+          )
+          (quiet, Some(finished), advance)
+        }
+      } catch {
+        error => {
           response.message = kitty_graphics_error_message(error)
           (quiet, Some(response), None)
-        }
-        None => {
-          let loading = KittyGraphicsLoadingImage::new(
-            transmission, data, quiet, display,
-          )
-          if loading.image.id == 0U {
-            loading.image.id = self.allocate_image_id()
-            if loading.image.number == 0U {
-              loading.image.implicit_id = true
-            }
-          }
-
-          if transmission.more_chunks {
-            self.loading = Some(loading)
-            (quiet, None, None)
-          } else {
-            let seq = self.reserve_transmit_seq()
-            match finalize_kitty_graphics_loading(loading, seq) {
-              Ok(image) => {
-                let (finished, advance) = self.finish_transmit(
-                  transmission,
-                  image,
-                  display,
-                  grid~,
-                  scrollback~,
-                  cursor_x~,
-                  cursor_y~,
-                  width_px~,
-                  height_px~,
-                )
-                (quiet, Some(finished), advance)
-              }
-              Err(error) => {
-                response.message = kitty_graphics_error_message(error)
-                (quiet, Some(response), None)
-              }
-            }
-          }
         }
       }
   }

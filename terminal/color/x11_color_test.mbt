@@ -17,15 +17,10 @@ test "color/rgb parse resolves x11 names case-insensitively and trimmed" {
 
   // Blank (trims to empty) and unknown names are not colors.
   for bad in [b"   ", b"nosuchcolor"] {
-    let result : Result[@color.RGB, @color.ColorParseError] = try
-      @color.RGB::parse(bad)
-    catch {
-      err => Err(err)
+    try @color.RGB::parse(bad) catch {
+      InvalidFormat => ()
     } noraise {
-      color => Ok(color)
-    }
-    guard result is Err(InvalidFormat) else {
-      fail("expected invalid x11 name \{bad}")
+      _ => fail("expected invalid x11 name \{bad}")
     }
   }
 }

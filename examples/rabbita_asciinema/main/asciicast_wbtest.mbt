@@ -1,17 +1,10 @@
 ///|
-fn expect_cast(source : String) -> Cast raise {
-  guard parse_cast(source) is ParseOk(cast) else {
-    fail("expected successful cast parse")
+fn expect_parse_error(source : String) -> CastParseError raise {
+  try parse_cast(source) catch {
+    err => err
+  } noraise {
+    _ => fail("expected cast parse error")
   }
-  cast
-}
-
-///|
-fn expect_parse_error(source : String) -> String raise {
-  guard parse_cast(source) is ParseErr(message) else {
-    fail("expected cast parse error")
-  }
-  message
 }
 
 ///|
@@ -35,7 +28,7 @@ fn expect_event(
 
 ///|
 test "asciicast/parser parses v3 relative timing and event kinds" {
-  let cast = expect_cast(
+  let cast = parse_cast(
     "{\"version\":3,\"term\":{\"cols\":80,\"rows\":24},\"title\":\"demo\"}\n" +
     "[0.1,\"o\",\"hello\"]\n" +
     "[0.2,\"i\",\"ls\"]\n" +
@@ -60,7 +53,7 @@ test "asciicast/parser parses v3 relative timing and event kinds" {
 
 ///|
 test "asciicast/parser parses v2 absolute timing and comments" {
-  let cast = expect_cast(
+  let cast = parse_cast(
     "{\"version\":2,\"width\":90,\"height\":20,\"title\":\"v2\"}\n" +
     "# comment after header\n" +
     "[1.0,\"o\",\"first\"]\n" +
@@ -79,7 +72,7 @@ test "asciicast/parser parses v2 absolute timing and comments" {
 
 ///|
 test "asciicast/parser accepts empty title as none" {
-  let cast = expect_cast(
+  let cast = parse_cast(
     "{\"version\":3,\"term\":{\"cols\":10,\"rows\":5},\"title\":\"\"}\n",
   )
   guard cast.title == None else { fail("expected no title") }
@@ -93,50 +86,58 @@ test "asciicast/parser clamps negative seconds to zero" {
 
 ///|
 test "asciicast/parser rejects empty input" {
-  assert_eq(expect_parse_error(""), "empty asciicast")
+  let err = expect_parse_error("")
+  guard err is EmptyCast else { fail("expected EmptyCast") }
+  assert_eq("\{err}", "empty asciicast")
 }
 
 ///|
 test "asciicast/parser rejects missing header fields" {
-  assert_eq(
-    expect_parse_error("{\"version\":3,\"term\":{\"cols\":80}}\n"),
-    "missing asciicast header fields",
-  )
+  let err = expect_parse_error("{\"version\":3,\"term\":{\"cols\":80}}\n")
+  guard err is MissingHeaderFields else { fail("expected MissingHeaderFields") }
+  assert_eq("\{err}", "missing asciicast header fields")
 }
 
 ///|
 test "asciicast/parser rejects unsupported version" {
-  assert_eq(
-    expect_parse_error("{\"version\":1,\"width\":80,\"height\":24}\n"),
-    "unsupported asciicast version 1",
-  )
+  let err = expect_parse_error("{\"version\":1,\"width\":80,\"height\":24}\n")
+  guard err is UnsupportedVersion(1) else {
+    fail("expected UnsupportedVersion(1)")
+  }
+  assert_eq("\{err}", "unsupported asciicast version 1")
 }
 
 ///|
 test "asciicast/parser reports bad json line" {
-  let message = expect_parse_error(
+  let err = expect_parse_error(
     "{\"version\":3,\"term\":{\"cols\":80,\"rows\":24}}\n" +
     "[0.1,\"o\",\"ok\"]\n" +
     "not-json\n",
   )
-  guard message.has_prefix("line 3:") else {
+  guard err is InvalidLineJson(line=3, ..) else {
+    fail("expected InvalidLineJson on line 3")
+  }
+  guard "\{err}".has_prefix("line 3:") else {
     fail("expected line-numbered json diagnostic")
   }
 }
 
 ///|
 test "asciicast/parser reports bad event shape line" {
-  let message = expect_parse_error(
+  let err = expect_parse_error(
     "{\"version\":3,\"term\":{\"cols\":80,\"rows\":24}}\n" + "[0.1,\"o\"]\n",
   )
-  guard message.has_prefix("line 2:") else {
+  guard err is InvalidEvent(line=2, ..) else {
+    fail("expected InvalidEvent on line 2")
+  }
+  guard "\{err}".has_prefix("line 2:") else {
     fail("expected line-numbered event diagnostic")
   }
 }
 
 ///|
 test "asciicast/parser sample parses" {
-  let cast = expect_cast(sample_cast())
+  let cast = parse_cast(sample_cast())
   assert_eq(cast.version, 3)
   assert_eq(cast.cols, 92)
   assert_eq(cast.rows, 26)
