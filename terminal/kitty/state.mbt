@@ -80,7 +80,7 @@ struct Image {
 ///|
 priv struct KittyGraphicsLoadingImage {
   image : Image
-  data : Array[Byte]
+  data : Buffer
   display : KittyImageDisplay?
   mut quiet : KittyGraphicsQuiet
 }
@@ -92,6 +92,8 @@ fn KittyGraphicsLoadingImage::new(
   quiet : KittyGraphicsQuiet,
   display : KittyImageDisplay?,
 ) -> KittyGraphicsLoadingImage {
+  let buf = Buffer(capacity=data.length())
+  buf.write_bytesview(data)
   {
     image: {
       id: transmission.image_id,
@@ -104,7 +106,7 @@ fn KittyGraphicsLoadingImage::new(
       implicit_id: false,
       transmit_seq: 0UL,
     },
-    data: kitty_graphics_byte_array_from_bytes(data),
+    data: buf,
     display,
     quiet,
   }
@@ -115,9 +117,7 @@ fn KittyGraphicsLoadingImage::append(
   self : KittyGraphicsLoadingImage,
   data : Bytes,
 ) -> Unit {
-  for byte in data {
-    self.data.push(byte)
-  }
+  self.data.write_bytesview(data)
 }
 
 ///|
@@ -541,7 +541,6 @@ fn finalize_kitty_graphics_loading(
   let mut width = image.width
   let mut height = image.height
   let mut format = image.format
-  let mut data = clone_kitty_graphics_byte_array(loading.data)
 
   if format == Png && decode_png is None {
     return Err(UnsupportedFormat)
@@ -555,6 +554,8 @@ fn finalize_kitty_graphics_loading(
     }
   }
 
+  let mut data = loading.data.to_bytes()
+
   if image.compression == ZlibDeflate {
     let max_output_bytes = if format == Png {
       DefaultImageStorageLimit.reinterpret_as_int()
@@ -567,20 +568,19 @@ fn finalize_kitty_graphics_loading(
       }
       expected.to_int()
     }
-    let inflated = @zlib.decompress(Bytes::from_array(data), max_output_bytes~) catch {
+    data = @zlib.decompress(data, max_output_bytes~) catch {
       _ => return Err(InvalidData)
     }
-    data = kitty_graphics_byte_array_from_bytes(inflated)
   }
 
   if format == Png {
     guard decode_png is Some(decode) else { return Err(UnsupportedFormat) }
-    match decode(Bytes::from_array(data)) {
+    match decode(data) {
       Some(decoded) => {
         width = decoded.width()
         height = decoded.height()
         format = Rgba
-        data = kitty_graphics_byte_array_from_bytes(decoded.data())
+        data = decoded.data()
       }
       None => return Err(InvalidData)
     }
@@ -607,28 +607,10 @@ fn finalize_kitty_graphics_loading(
     height,
     format,
     compression: None,
-    data: Bytes::from_array(data),
+    data,
     implicit_id: image.implicit_id,
     transmit_seq,
   })
-}
-
-///|
-fn kitty_graphics_byte_array_from_bytes(bytes : Bytes) -> Array[Byte] {
-  let result : Array[Byte] = []
-  for byte in bytes {
-    result.push(byte)
-  }
-  result
-}
-
-///|
-fn clone_kitty_graphics_byte_array(source : Array[Byte]) -> Array[Byte] {
-  let result : Array[Byte] = []
-  for byte in source {
-    result.push(byte)
-  }
-  result
 }
 
 ///|
