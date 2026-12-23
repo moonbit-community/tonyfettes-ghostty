@@ -44,7 +44,6 @@ priv enum KittyGraphicsValidationError {
   DimensionsTooLarge
   UnsupportedFormat
   UnsupportedMedium
-  UnsupportedCompression
 }
 
 ///|
@@ -55,7 +54,6 @@ fn kitty_graphics_error_message(error : KittyGraphicsValidationError) -> Bytes {
     DimensionsTooLarge => b"EINVAL: dimensions too large"
     UnsupportedFormat => b"EINVAL: unsupported format"
     UnsupportedMedium => b"EINVAL: unsupported medium"
-    UnsupportedCompression => b"EINVAL: unsupported compression"
   }
 }
 
@@ -530,9 +528,6 @@ fn kitty_graphics_validate_transmission_header(
   if transmission.medium != Direct {
     return Some(UnsupportedMedium)
   }
-  if transmission.compression != None {
-    return Some(UnsupportedCompression)
-  }
   None
 }
 
@@ -547,6 +542,36 @@ fn finalize_kitty_graphics_loading(
   let mut height = image.height
   let mut format = image.format
   let mut data = clone_kitty_graphics_byte_array(loading.data)
+
+  if format == Png && decode_png is None {
+    return Err(UnsupportedFormat)
+  }
+  if format != Png {
+    if width == 0U || height == 0U {
+      return Err(DimensionsRequired)
+    }
+    if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
+      return Err(DimensionsTooLarge)
+    }
+  }
+
+  if image.compression == ZlibDeflate {
+    let max_output_bytes = if format == Png {
+      DefaultImageStorageLimit.reinterpret_as_int()
+    } else {
+      let expected = width.to_uint64() *
+        height.to_uint64() *
+        format.bytes_per_pixel().to_uint64()
+      if expected > DefaultImageStorageLimit.to_uint64() {
+        return Err(DimensionsTooLarge)
+      }
+      expected.to_int()
+    }
+    let inflated = @zlib.decompress(Bytes::from_array(data), max_output_bytes~) catch {
+      _ => return Err(InvalidData)
+    }
+    data = kitty_graphics_byte_array_from_bytes(inflated)
+  }
 
   if format == Png {
     guard decode_png is Some(decode) else { return Err(UnsupportedFormat) }
@@ -568,8 +593,10 @@ fn finalize_kitty_graphics_loading(
     return Err(DimensionsTooLarge)
   }
 
-  let expected_len = width * height * format.bytes_per_pixel()
-  if data.length().reinterpret_as_uint() != expected_len {
+  let expected_len = width.to_uint64() *
+    height.to_uint64() *
+    format.bytes_per_pixel().to_uint64()
+  if data.length().to_uint64() != expected_len {
     return Err(InvalidData)
   }
 
