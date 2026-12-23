@@ -1,11 +1,11 @@
 ///|
-fn test_mouse_encoder_size() -> @input.MouseEncoderSize {
+fn test_mouse_encoder_size() -> @input.MouseEncoderSize raise {
   @input.MouseEncoderSize::new(
     screen_width=1000U,
     screen_height=1000U,
     cell_width=1U,
     cell_height=1U,
-  ).unwrap()
+  )
 }
 
 ///|
@@ -26,23 +26,35 @@ fn make_mouse_event(
 
 ///|
 test "mouse encoder size/new validates and exposes fields" {
-  guard @input.MouseEncoderSize::new(
-      screen_width=10U,
-      screen_height=10U,
-      cell_width=0U,
-      cell_height=1U,
-    ) ==
-    None else {
-    fail("expected zero cell width to be rejected")
+  try
+    ignore(
+      @input.MouseEncoderSize::new(
+        screen_width=10U,
+        screen_height=10U,
+        cell_width=0U,
+        cell_height=1U,
+      ),
+    )
+  catch {
+    InvalidCellSize(cell_width=0U, cell_height=1U) => ()
+    err => fail("unexpected error: \{err}")
+  } noraise {
+    _ => fail("expected zero cell width to be rejected")
   }
-  guard @input.MouseEncoderSize::new(
-      screen_width=10U,
-      screen_height=10U,
-      cell_width=1U,
-      cell_height=0U,
-    ) ==
-    None else {
-    fail("expected zero cell height to be rejected")
+  try
+    ignore(
+      @input.MouseEncoderSize::new(
+        screen_width=10U,
+        screen_height=10U,
+        cell_width=1U,
+        cell_height=0U,
+      ),
+    )
+  catch {
+    InvalidCellSize(cell_width=1U, cell_height=0U) => ()
+    err => fail("unexpected error: \{err}")
+  } noraise {
+    _ => fail("expected zero cell height to be rejected")
   }
 
   let size = @input.MouseEncoderSize::new(
@@ -54,7 +66,7 @@ test "mouse encoder size/new validates and exposes fields" {
     padding_bottom=2U,
     padding_right=3U,
     padding_left=4U,
-  ).unwrap()
+  )
   guard size.screen_width() == 80U &&
     size.screen_height() == 24U &&
     size.cell_width() == 8U &&
@@ -78,7 +90,7 @@ test "mouse encoder/new and setters expose typed owner surface" {
       screen_height=1U,
       cell_width=1U,
       cell_height=1U,
-    ).unwrap() &&
+    ) &&
     !encoder.any_button_pressed() &&
     !encoder.track_last_cell() else {
     fail("expected default mouse encoder state")
@@ -89,7 +101,7 @@ test "mouse encoder/new and setters expose typed owner surface" {
     screen_height=24U,
     cell_width=8U,
     cell_height=16U,
-  ).unwrap()
+  )
   encoder.set_event(Any)
   encoder.set_format(Sgr)
   encoder.set_size(size)
@@ -118,7 +130,7 @@ test "mouse encoder/sync updates mode and format only" {
     screen_height=600U,
     cell_width=10U,
     cell_height=20U,
-  ).unwrap()
+  )
   encoder.set_size(size)
   encoder.set_event(Any)
   encoder.set_format(Sgr)
@@ -218,7 +230,7 @@ test "mouse encoder/utf8 urxvt and sgr pixels formats encode correctly" {
       screen_height=0x110100U,
       cell_width=1U,
       cell_height=1U,
-    ).unwrap(),
+    ),
   )
   let clamped_utf8 = utf8_encoder.encode(
     make_mouse_event(Press, Some(Left), 0.0F, 1114176.0F),
@@ -257,7 +269,7 @@ test "mouse encoder/utf8 urxvt and sgr pixels formats encode correctly" {
       cell_height=10U,
       padding_top=2U,
       padding_left=1U,
-    ).unwrap(),
+    ),
   )
   guard pixels.encode(make_mouse_event(Press, Some(Left), 10.0F, 20.0F)) ==
     b"\x1B[<0;9;18M" else {
@@ -293,7 +305,7 @@ test "mouse encoder/x10 limits wheel buttons and viewport boundary" {
       screen_height=10U,
       cell_width=2U,
       cell_height=2U,
-    ).unwrap(),
+    ),
   )
   guard sgr.encode(make_mouse_event(Press, Some(Left), 10.0F, 10.0F)) ==
     b"\x1B[<0;5;5M" else {
@@ -327,7 +339,7 @@ test "mouse encoder/x10 limits wheel buttons and viewport boundary" {
       cell_height=4U,
       padding_top=4U,
       padding_left=4U,
-    ).unwrap(),
+    ),
   )
   guard padded.encode(make_mouse_event(Press, Some(Left), 0.0F, 0.0F)) ==
     b"\x1B[<0;1;1M" else {

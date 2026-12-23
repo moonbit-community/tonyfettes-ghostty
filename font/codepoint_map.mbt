@@ -1,5 +1,19 @@
 ///|
 #derive(Eq, Debug)
+pub suberror CodepointMapError {
+  InvalidRange(start~ : UInt32, end~ : UInt32)
+}
+
+///|
+pub impl Show for CodepointMapError with fn output(self, logger) {
+  match self {
+    InvalidRange(start~, end~) =>
+      logger.write_string("invalid codepoint range: \{start} > \{end}")
+  }
+}
+
+///|
+#derive(Eq, Debug)
 struct CodepointMapEntry {
   start : UInt32
   end : UInt32
@@ -11,9 +25,9 @@ pub fn CodepointMapEntry::new(
   start~ : UInt32,
   end~ : UInt32,
   descriptor~ : Descriptor,
-) -> CodepointMapEntry? {
-  guard start <= end else { return None }
-  Some({ start, end, descriptor, })
+) -> CodepointMapEntry raise CodepointMapError {
+  guard start <= end else { raise InvalidRange(start~, end~) }
+  { start, end, descriptor, }
 }
 
 ///|

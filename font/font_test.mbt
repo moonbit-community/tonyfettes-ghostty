@@ -160,11 +160,8 @@ fn must_entry(
   start : UInt32,
   end : UInt32,
   descriptor : @font.Descriptor,
-) -> @font.CodepointMapEntry {
-  match @font.CodepointMapEntry::new(start~, end~, descriptor~) {
-    Some(entry) => entry
-    None => abort("invalid test entry")
-  }
+) -> @font.CodepointMapEntry raise {
+  @font.CodepointMapEntry::new(start~, end~, descriptor~)
 }
 
 ///|
@@ -218,14 +215,20 @@ test "descriptor hash and variation copy" {
 
 ///|
 test "codepoint map lookup priority and hash" {
-  assert_eq(
-    @font.CodepointMapEntry::new(
-      start=5U,
-      end=2U,
-      descriptor=@font.Descriptor::new(),
-    ),
-    None,
-  )
+  try
+    ignore(
+      @font.CodepointMapEntry::new(
+        start=5U,
+        end=2U,
+        descriptor=@font.Descriptor::new(),
+      ),
+    )
+  catch {
+    InvalidRange(start=5U, end=2U) => ()
+    err => fail("unexpected error: \{err}")
+  } noraise {
+    _ => fail("expected invalid range error")
+  }
   let map = @font.CodepointMap::new()
   guard map.get(1U) == None else { fail("expected empty map miss") }
   map.add(must_entry(1U, 1U, @font.Descriptor::new(family="A")))

@@ -92,7 +92,7 @@ test "terminal package smoke/input helpers and encoders" {
       screen_height=24U,
       cell_width=8U,
       cell_height=16U,
-    ).unwrap(),
+    ),
   )
   let mouse_bytes = mouse_encoder.encode(
     @input.MouseInputEvent::new(action=Press, button=Left),
