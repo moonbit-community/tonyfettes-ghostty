@@ -174,11 +174,76 @@ test "kitty graphics state/png decoding validation and geometry" {
     Some(b"\x1B_Gi=3;EINVAL: invalid data\x1B\\"),
   )
 
-  // Validation error messages: compression, missing dims, oversized dims, medium
+  // Validation error messages: invalid zlib, missing dims, oversized dims, medium
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,i=4,o=z,f=24,s=1,v=1;QUFB").response(),
-    Some(b"\x1B_Gi=4;EINVAL: unsupported compression\x1B\\"),
+    Some(b"\x1B_Gi=4;EINVAL: invalid data\x1B\\"),
   )
+  // Valid zlib-compressed 2x1 RGBA transmission (single-shot + chunked + output limit)
+  let raw_rgba = b"\xff\x00\x00\x80\x00\xff\x00\xff"
+  let z_rgba = @zlib.compress(raw_rgba)
+  let z_b64 = @utf8.encode(@base64.encode(z_rgba))
+  let z_cmd = Buffer()
+  z_cmd.write_bytesview(b"Ga=t,i=11,o=z,f=32,s=2,v=1;")
+  z_cmd.write_bytesview(z_b64)
+  assert_eq(
+    run_kitty_apc(state, scrollback, z_cmd.to_bytes()).response(),
+    Some(b"\x1B_Gi=11;OK\x1B\\"),
+  )
+  guard graphics.image(11U) is Some(z_img) &&
+    z_img.width() == 2U &&
+    z_img.height() == 1U &&
+    z_img.format() == Rgba &&
+    z_img.compression() == None &&
+    z_img.data() == raw_rgba else {
+    fail("expected zlib-compressed RGBA image to decompress cleanly")
+  }
+  // Multi-chunk zlib transmission
+  let split = z_b64.length() / 2
+  let chunk1 = Buffer()
+  chunk1.write_bytesview(b"Ga=t,i=12,o=z,f=32,s=2,v=1,m=1;")
+  chunk1.write_bytesview(z_b64[:split])
+  let chunk2 = Buffer()
+  chunk2.write_bytesview(b"Ga=t,m=0;")
+  chunk2.write_bytesview(z_b64[split:])
+  assert_eq(
+    run_kitty_apc(state, scrollback, chunk1.to_bytes()).response(),
+    None,
+  )
+  assert_eq(
+    run_kitty_apc(state, scrollback, chunk2.to_bytes()).response(),
+    Some(b"\x1B_Gi=12;OK\x1B\\"),
+  )
+  guard graphics.image(12U) is Some(z_chunk_img) &&
+    z_chunk_img.data() == raw_rgba else {
+    fail("expected chunked zlib transmission to decompress cleanly")
+  }
+  // Output exceeding expected dimensions (1x1 RGBA = 4 bytes, payload is 8 bytes) fails
+  let bomb_cmd = Buffer()
+  bomb_cmd.write_bytesview(b"Ga=t,i=13,o=z,f=32,s=1,v=1;")
+  bomb_cmd.write_bytesview(z_b64)
+  assert_eq(
+    run_kitty_apc(state, scrollback, bomb_cmd.to_bytes()).response(),
+    Some(b"\x1B_Gi=13;EINVAL: invalid data\x1B\\"),
+  )
+  // Valid zlib-compressed PNG transmission
+  let z_png = @zlib.compress(b"QUJD")
+  let z_png_cmd = Buffer()
+  z_png_cmd.write_bytesview(b"Ga=t,i=14,o=z,f=100;")
+  z_png_cmd.write_bytesview(@utf8.encode(@base64.encode(z_png)))
+  assert_eq(
+    run_kitty_apc(
+      state,
+      scrollback,
+      z_png_cmd.to_bytes(),
+      decode_png=png_decoder,
+    ).response(),
+    Some(b"\x1B_Gi=14;OK\x1B\\"),
+  )
+  guard graphics.image(14U) is Some(z_png_img) &&
+    z_png_img.data() == b"\x00\x11\x22\x33" else {
+    fail("expected zlib-compressed PNG transmission to decompress and decode")
+  }
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,i=4;").response(),
     Some(b"\x1B_Gi=4;EINVAL: dimensions required\x1B\\"),
