@@ -1233,3 +1233,195 @@ test "stream/default and typed SGR handlers retain owned unknown slices" {
     fail("expected equal retained and subsequent attribute sequences")
   }
 }
+
+///|
+struct PausingApcHandler {
+  actions : Array[@vt.StreamAction]
+  mut paused : Bool
+  mut apc_count : Int32
+}
+
+///|
+impl StreamHandler for PausingApcHandler with fn vt(self, action) {
+  self.actions.push(action)
+  if action is ApcEnd {
+    self.apc_count += 1
+    self.paused = true
+  }
+}
+
+///|
+impl StreamHandler for PausingApcHandler with fn print(self, codepoint) {
+  self.actions.push(Print(codepoint))
+}
+
+///|
+impl StreamHandler for PausingApcHandler with fn should_pause(self) {
+  self.paused
+}
+
+///|
+test "stream/next_slice_step pauses on APC ST and resumes cleanly" {
+  let handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let stream = @vt.Stream::new(handler)
+  let input = b"AB\x1B_Ghello\x1B\\CD"
+
+  let consumed1 = stream.next_slice_step(input)
+  guard handler.paused && consumed1 == 12 else {
+    fail("expected pause right after ST at byte 12, got \{consumed1}")
+  }
+  // While paused, calling next_slice_step again consumes nothing.
+  assert_eq(stream.next_slice_step(input[consumed1:]), 0)
+
+  handler.paused = false
+  let consumed2 = stream.next_slice_step(input[consumed1:])
+  assert_eq(consumed2, 2)
+  assert_eq(handler.apc_count, 1)
+  assert_eq(handler.actions, [
+    Print(b'A'.to_uint()),
+    Print(b'B'.to_uint()),
+    ApcStart,
+    ApcPut(b'G'),
+    ApcPut(b'h'),
+    ApcPut(b'e'),
+    ApcPut(b'l'),
+    ApcPut(b'l'),
+    ApcPut(b'o'),
+    ApcEnd,
+    Print(b'C'.to_uint()),
+    Print(b'D'.to_uint()),
+  ])
+}
+
+///|
+test "stream/next_slice_step preserves interrupting OSC after APC pause" {
+  let handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let stream = @vt.Stream::new(handler)
+  // ESC ] interrupts APC: ESC triggers ApcEnd and leaves parser in Escape so
+  // resuming at `]` still dispatches OSC 7.
+  let input = b"\x1B_Ga\x1B]7;file://host/tmp\x07Z"
+
+  let consumed1 = stream.next_slice_step(input)
+  guard handler.paused && consumed1 == 5 else {
+    fail("expected pause immediately after ESC at byte 5, got \{consumed1}")
+  }
+  handler.paused = false
+  let consumed2 = stream.next_slice_step(input[consumed1:])
+  assert_eq(consumed1 + consumed2, input.length())
+  assert_eq(handler.actions, [
+    ApcStart,
+    ApcPut(b'G'),
+    ApcPut(b'a'),
+    ApcEnd,
+    ReportPwd("file://host/tmp"),
+    Print(b'Z'.to_uint()),
+  ])
+}
+
+///|
+test "stream/next_slice_step handles ST straddling 4096-byte chunk boundary" {
+  let handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let stream = @vt.Stream::new(handler)
+  // Place ESC at index 4095 and `\` at index 4096 (exact CP_BUF_LEN boundary).
+  let buf = Buffer(capacity=4100)
+  buf.write_bytesview(b"\x1B_G")
+  for _ in 0..<4092 {
+    buf.write_byte(b'A')
+  }
+  buf.write_bytesview(b"\x1B\\X")
+  let input = buf.contents()
+  assert_eq(input[4095], b'\x1B')
+  assert_eq(input[4096], b'\\')
+
+  let consumed1 = stream.next_slice_step(input)
+  guard handler.paused && consumed1 == 4097 else {
+    fail("expected ST across 4096 boundary to consume 4097, got \{consumed1}")
+  }
+  handler.paused = false
+  let consumed2 = stream.next_slice_step(input[consumed1:])
+  assert_eq(consumed2, 1)
+  assert_eq(
+    handler.actions[handler.actions.length() - 1],
+    Print(b'X'.to_uint()),
+  )
+}
+
+///|
+test "stream/synchronous next_slice ignores should_pause and consumes entire input" {
+  let handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let stream = @vt.Stream::new(handler)
+  stream.next_slice(b"\x1B_G\x1B\\CD")
+  assert_eq(handler.apc_count, 1)
+  assert_eq(handler.actions, [
+    ApcStart,
+    ApcPut(b'G'),
+    ApcEnd,
+    Print(b'C'.to_uint()),
+    Print(b'D'.to_uint()),
+  ])
+}
+
+///|
+test "stream/next_slice_step defers post-exit actions and clears on reset" {
+  // Deferred transition action when C1 IND (0x84) interrupts APC.
+  let ind_handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let ind_stream = @vt.Stream::new(ind_handler)
+  let ind_input = b"\x1B_Gx\x84Z"
+  let i1 = ind_stream.next_slice_step(ind_input)
+  guard ind_handler.paused && i1 == 5 else {
+    fail("expected pause on ApcEnd from C1 IND at byte 5, got \{i1}")
+  }
+  // Index must NOT have been dispatched ahead of the paused ApcEnd.
+  assert_eq(ind_handler.actions, [ApcStart, ApcPut(b'G'), ApcPut(b'x'), ApcEnd])
+
+  ind_handler.paused = false
+  let i2 = ind_stream.next_slice_step(ind_input[i1:])
+  assert_eq(i1 + i2, ind_input.length())
+  assert_eq(ind_handler.actions, [
+    ApcStart,
+    ApcPut(b'G'),
+    ApcPut(b'x'),
+    ApcEnd,
+    Index,
+    Print(b'Z'.to_uint()),
+  ])
+
+  // clear_pending_actions drops deferred transition actions on reset.
+  let reset_handler : PausingApcHandler = {
+    actions: [],
+    paused: false,
+    apc_count: 0,
+  }
+  let reset_stream = @vt.Stream::new(reset_handler)
+  ignore(reset_stream.next_slice_step(b"\x1B_Gx\x84"))
+  reset_handler.paused = false
+  reset_stream.clear_pending_actions()
+  assert_eq(reset_stream.next_slice_step(b"A"), 1)
+  assert_eq(reset_handler.actions, [
+    ApcStart,
+    ApcPut(b'G'),
+    ApcPut(b'x'),
+    ApcEnd,
+    Print(b'A'.to_uint()),
+  ])
+}

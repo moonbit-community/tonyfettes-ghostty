@@ -23,6 +23,7 @@ fn Terminal::switch_active_screen(
     return false
   }
 
+  self.graphics_epoch += 1UL
   self.load_active_screen(screen)
   true
 }
@@ -40,6 +41,7 @@ fn Terminal::copy_cursor_between_screens(
 
 ///|
 fn Terminal::clear_active_screen(self : Terminal) -> Unit {
+  self.graphics_epoch += 1UL
   self.screen.kitty_graphics.full_reset(self.screen.scrollback)
   self.screen.grid.full_reset()
   self.screen.scrollback.full_reset(self.screen.grid.rows())

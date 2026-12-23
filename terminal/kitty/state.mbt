@@ -9,6 +9,7 @@ priv suberror KittyGraphicsValidationError {
   InvalidData
   DimensionsRequired
   DimensionsTooLarge
+  DataTooLarge
   UnsupportedMedium
 }
 
@@ -18,8 +19,15 @@ fn kitty_graphics_error_message(error : KittyGraphicsValidationError) -> Bytes {
     InvalidData => b"EINVAL: invalid data"
     DimensionsRequired => b"EINVAL: dimensions required"
     DimensionsTooLarge => b"EINVAL: dimensions too large"
+    DataTooLarge => b"EFBIG: image data too large"
     UnsupportedMedium => b"EINVAL: unsupported medium"
   }
+}
+
+///|
+priv enum PendingKittyKind {
+  Query
+  Transmit(KittyImageDisplay?)
 }
 
 ///|
@@ -45,6 +53,8 @@ struct Image {
 ///|
 priv struct KittyGraphicsLoadingImage {
   image : Image
+  explicit_id : Bool
+  placement_id : UInt32
   data : Buffer
   display : KittyImageDisplay?
   mut quiet : KittyGraphicsQuiet
@@ -71,6 +81,8 @@ fn KittyGraphicsLoadingImage::new(
       implicit_id: false,
       transmit_seq: 0UL,
     },
+    explicit_id: transmission.image_id > 0U,
+    placement_id: transmission.placement_id,
     data: buf,
     display,
     quiet,
@@ -262,9 +274,12 @@ fn KittyGraphicsPlacement::grid_size(
 ///|
 struct State {
   mut next_image_id : UInt32
+  mut lowest_free_explicit_id : UInt32
   mut next_internal_placement_id : UInt32
   mut next_transmit_seq : UInt64
+  mut total_bytes : UInt64
   mut images : Array[Image]
+  image_ids : Set[UInt32]
   mut placements : Array[KittyGraphicsPlacement]
   mut loading : KittyGraphicsLoadingImage?
 }
@@ -273,9 +288,12 @@ struct State {
 pub fn State::new() -> State {
   {
     next_image_id: KittyGraphicsNextImageIdStart,
+    lowest_free_explicit_id: 1U,
     next_internal_placement_id: 0U,
     next_transmit_seq: 0UL,
+    total_bytes: 0UL,
     images: [],
+    image_ids: Set([]),
     placements: [],
     loading: None,
   }
@@ -284,9 +302,12 @@ pub fn State::new() -> State {
 ///|
 pub fn State::full_reset(self : State, scrollback : @screen.PageList) -> Unit {
   self.next_image_id = KittyGraphicsNextImageIdStart
+  self.lowest_free_explicit_id = 1U
   self.next_internal_placement_id = 0U
   self.next_transmit_seq = 0UL
+  self.total_bytes = 0UL
   self.images = []
+  self.image_ids.clear()
   self.clear_placements(scrollback)
   self.loading = None
 }
@@ -326,10 +347,32 @@ fn State::image_by_number(self : State, image_number : UInt32) -> Image? {
 }
 
 ///|
-fn State::allocate_image_id(self : State) -> UInt32 {
-  let id = self.next_image_id
-  self.next_image_id += 1U
-  id
+fn State::allocate_explicit_image_id(self : State) -> UInt32 {
+  let mut candidate = self.lowest_free_explicit_id
+  while candidate < 0xFFFF_FFFFU && self.image_ids.contains(candidate) {
+    candidate += 1U
+  }
+  self.lowest_free_explicit_id = candidate
+  candidate
+}
+
+///|
+fn State::allocate_implicit_image_id(self : State) -> UInt32 {
+  let start = self.next_image_id
+  let mut candidate = start
+  while true {
+    let next = if candidate == 0xFFFF_FFFFU { 1U } else { candidate + 1U }
+    if candidate != 0U && !self.image_ids.contains(candidate) {
+      self.next_image_id = next
+      return candidate
+    }
+    if next == start {
+      self.next_image_id = next
+      return candidate
+    }
+    candidate = next
+  }
+  start
 }
 
 ///|
@@ -340,15 +383,65 @@ fn State::reserve_transmit_seq(self : State) -> UInt64 {
 }
 
 ///|
-fn State::add_image(self : State, image : Image) -> Unit {
-  let next : Array[Image] = []
-  for existing in self.images {
-    if existing.id != image.id {
-      next.push(existing)
+fn State::add_image(
+  self : State,
+  scrollback : @screen.PageList,
+  image : Image,
+  limit~ : UInt64 = DefaultImageStorageLimit.to_uint64(),
+) -> Unit {
+  if self.image_ids.contains(image.id) {
+    let next : Array[Image] = []
+    for existing in self.images {
+      if existing.id == image.id {
+        self.total_bytes -= existing.data.length().to_uint64()
+      } else {
+        next.push(existing)
+      }
+    }
+    self.images = next
+    self.image_ids.remove(image.id)
+  }
+
+  let new_bytes = image.data.length().to_uint64()
+  if self.total_bytes + new_bytes > limit && self.images.length() > 0 {
+    let placed_ids : Set[UInt32] = Set([])
+    for placement in self.placements {
+      placed_ids.insert(placement.image_id)
+    }
+    while self.total_bytes + new_bytes > limit && self.images.length() > 0 {
+      let mut victim : Image? = None
+      let mut victim_placed = true
+      for existing in self.images {
+        let is_placed = placed_ids.contains(existing.id)
+        let better = match victim {
+          None => true
+          Some(current) =>
+            if victim_placed && !is_placed {
+              true
+            } else if victim_placed == is_placed {
+              existing.transmit_seq < current.transmit_seq
+            } else {
+              false
+            }
+        }
+        if better {
+          victim = Some(existing)
+          victim_placed = is_placed
+        }
+      }
+      match victim {
+        Some(chosen) => {
+          self.delete_by_id(scrollback, chosen.id, 0U, true)
+          placed_ids.remove(chosen.id)
+        }
+        None => break
+      }
     }
   }
-  next.push(image)
-  self.images = next
+
+  self.images.push(image)
+  self.image_ids.insert(image.id)
+  self.total_bytes += new_bytes
 }
 
 ///|
@@ -414,6 +507,9 @@ fn State::delete_all(
   self.clear_placements(scrollback)
   if delete_images {
     self.images = []
+    self.image_ids.clear()
+    self.total_bytes = 0UL
+    self.lowest_free_explicit_id = 1U
   }
 }
 
@@ -479,11 +575,17 @@ fn State::delete_image_if_unused(self : State, image_id : UInt32) -> Unit {
 
   let next : Array[Image] = []
   for image in self.images {
-    if image.id != image_id {
+    if image.id == image_id {
+      self.total_bytes -= image.data.length().to_uint64()
+    } else {
       next.push(image)
     }
   }
   self.images = next
+  self.image_ids.remove(image_id)
+  if image_id > 0U && image_id < self.lowest_free_explicit_id {
+    self.lowest_free_explicit_id = image_id
+  }
 }
 
 ///|
@@ -544,14 +646,66 @@ fn decode_kitty_png(
 }
 
 ///|
-fn finalize_kitty_graphics_loading(
-  loading : KittyGraphicsLoadingImage,
+fn prepare_external_medium_request(
+  transmission : KittyImageTransmission,
+  medium : Medium,
+  path : Bytes,
+  mediums : MediumSupport,
+) -> MediumRequest raise KittyGraphicsValidationError {
+  if !mediums.supports(medium) {
+    raise UnsupportedMedium
+  }
+  if transmission.format != Png {
+    if transmission.width == 0U || transmission.height == 0U {
+      raise DimensionsRequired
+    }
+    if transmission.width > KittyGraphicsMaxDimension ||
+      transmission.height > KittyGraphicsMaxDimension {
+      raise DimensionsTooLarge
+    }
+    let expected = transmission.width.to_uint64() *
+      transmission.height.to_uint64() *
+      transmission.format.bytes_per_pixel().to_uint64()
+    if expected > DefaultImageStorageLimit.to_uint64() {
+      raise DimensionsTooLarge
+    }
+  }
+  if transmission.size > DefaultImageStorageLimit {
+    raise DataTooLarge
+  }
+  if !validate_medium_path(path) {
+    raise InvalidData
+  }
+  let effective_size = if transmission.size > 0U {
+    transmission.size
+  } else if medium == SharedMemory &&
+    transmission.compression == None &&
+    transmission.format != Png {
+    (transmission.width.to_uint64() *
+    transmission.height.to_uint64() *
+    transmission.format.bytes_per_pixel().to_uint64()).to_uint()
+  } else {
+    0U
+  }
+  {
+    medium,
+    path,
+    offset: transmission.offset,
+    size: effective_size,
+    max_bytes: DefaultImageStorageLimit,
+  }
+}
+
+///|
+fn finalize_kitty_graphics_bytes(
+  image : Image,
+  payload : Bytes,
   transmit_seq : UInt64,
 ) -> Image raise KittyGraphicsValidationError {
-  let image = loading.image
   let mut width = image.width
   let mut height = image.height
   let mut format = image.format
+  let mut data = payload
 
   if format != Png {
     if width == 0U || height == 0U {
@@ -560,21 +714,21 @@ fn finalize_kitty_graphics_loading(
     if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
       raise DimensionsTooLarge
     }
+    let expected = width.to_uint64() *
+      height.to_uint64() *
+      format.bytes_per_pixel().to_uint64()
+    if expected > DefaultImageStorageLimit.to_uint64() {
+      raise DimensionsTooLarge
+    }
   }
-
-  let mut data = loading.data.to_bytes()
 
   if image.compression == ZlibDeflate {
     let max_output_bytes = if format == Png {
       DefaultImageStorageLimit.reinterpret_as_int()
     } else {
-      let expected = width.to_uint64() *
-        height.to_uint64() *
-        format.bytes_per_pixel().to_uint64()
-      if expected > DefaultImageStorageLimit.to_uint64() {
-        raise DimensionsTooLarge
-      }
-      expected.to_int()
+      (width.to_uint64() *
+      height.to_uint64() *
+      format.bytes_per_pixel().to_uint64()).to_int()
     }
     data = @zlib.decompress(data, max_output_bytes~) catch {
       _ => raise InvalidData
@@ -599,6 +753,10 @@ fn finalize_kitty_graphics_loading(
   let expected_len = width.to_uint64() *
     height.to_uint64() *
     format.bytes_per_pixel().to_uint64()
+  if expected_len > DefaultImageStorageLimit.to_uint64() ||
+    data.length().to_uint64() > DefaultImageStorageLimit.to_uint64() {
+    raise InvalidData
+  }
   if data.length().to_uint64() != expected_len {
     raise InvalidData
   }
@@ -613,6 +771,33 @@ fn finalize_kitty_graphics_loading(
     data,
     implicit_id: image.implicit_id,
     transmit_seq,
+  }
+}
+
+///|
+fn finalize_kitty_graphics_loading(
+  loading : KittyGraphicsLoadingImage,
+  transmit_seq : UInt64,
+) -> Image raise KittyGraphicsValidationError {
+  finalize_kitty_graphics_bytes(
+    loading.image,
+    loading.data.to_bytes(),
+    transmit_seq,
+  )
+}
+
+///|
+fn kitty_graphics_image_header(transmission : KittyImageTransmission) -> Image {
+  {
+    id: transmission.image_id,
+    number: transmission.image_number,
+    width: transmission.width,
+    height: transmission.height,
+    format: transmission.format,
+    compression: transmission.compression,
+    data: b"",
+    implicit_id: false,
+    transmit_seq: 0UL,
   }
 }
 

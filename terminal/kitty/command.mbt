@@ -495,12 +495,11 @@ fn parse_kitty_graphics_transmission(
 ) -> KittyImageTransmission? {
   let result = KittyImageTransmission::new()
 
-  match kitty_graphics_pair_u32(pairs, b'f') {
+  match kitty_graphics_u32_or(pairs, b'f', 32U) {
     Some(24U) => result.format = Rgb
     Some(32U) => result.format = Rgba
     Some(100U) => result.format = Png
-    Some(_) => return None
-    None => ()
+    _ => return None
   }
 
   match kitty_graphics_pair_u8(pairs, b't') {
@@ -512,34 +511,34 @@ fn parse_kitty_graphics_transmission(
     None => ()
   }
 
-  match kitty_graphics_pair_u32(pairs, b's') {
-    Some(value) => result.width = value
-    None => ()
+  guard kitty_graphics_u32_or(pairs, b's', 0U) is Some(width) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'v') {
-    Some(value) => result.height = value
-    None => ()
+  result.width = width
+  guard kitty_graphics_u32_or(pairs, b'v', 0U) is Some(height) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'S') {
-    Some(value) => result.size = value
-    None => ()
+  result.height = height
+  guard kitty_graphics_u32_or(pairs, b'S', 0U) is Some(size) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'O') {
-    Some(value) => result.offset = value
-    None => ()
+  result.size = size
+  guard kitty_graphics_u32_or(pairs, b'O', 0U) is Some(offset) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'i') {
-    Some(value) => result.image_id = value
-    None => ()
+  result.offset = offset
+  guard kitty_graphics_u32_or(pairs, b'i', 0U) is Some(image_id) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'I') {
-    Some(value) => result.image_number = value
-    None => ()
+  result.image_id = image_id
+  guard kitty_graphics_u32_or(pairs, b'I', 0U) is Some(image_number) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'p') {
-    Some(value) => result.placement_id = value
-    None => ()
+  result.image_number = image_number
+  guard kitty_graphics_u32_or(pairs, b'p', 0U) is Some(placement_id) else {
+    return None
   }
+  result.placement_id = placement_id
 
   match kitty_graphics_pair_u8(pairs, b'o') {
     Some(b'z') => result.compression = ZlibDeflate
@@ -548,10 +547,10 @@ fn parse_kitty_graphics_transmission(
   }
 
   if result.medium == Direct {
-    match kitty_graphics_pair_u32(pairs, b'm') {
-      Some(value) => result.more_chunks = value > 0U
-      None => ()
+    guard kitty_graphics_u32_or(pairs, b'm', 0U) is Some(more) else {
+      return None
     }
+    result.more_chunks = more > 0U
   }
 
   Some(result)
@@ -563,74 +562,68 @@ fn parse_kitty_graphics_display(
 ) -> KittyImageDisplay? {
   let result = KittyImageDisplay::new()
 
-  match kitty_graphics_pair_u32(pairs, b'i') {
-    Some(value) => result.image_id = value
-    None => ()
+  guard kitty_graphics_u32_or(pairs, b'i', 0U) is Some(image_id) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'I') {
-    Some(value) => result.image_number = value
-    None => ()
+  result.image_id = image_id
+  guard kitty_graphics_u32_or(pairs, b'I', 0U) is Some(image_number) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'p') {
-    Some(value) => result.placement_id = value
-    None => ()
+  result.image_number = image_number
+  guard kitty_graphics_u32_or(pairs, b'p', 0U) is Some(placement_id) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'x') {
-    Some(value) => result.x = value
-    None => ()
+  result.placement_id = placement_id
+  guard kitty_graphics_u32_or(pairs, b'x', 0U) is Some(x) else { return None }
+  result.x = x
+  guard kitty_graphics_u32_or(pairs, b'y', 0U) is Some(y) else { return None }
+  result.y = y
+  guard kitty_graphics_u32_or(pairs, b'w', 0U) is Some(width) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'y') {
-    Some(value) => result.y = value
-    None => ()
+  result.width = width
+  guard kitty_graphics_u32_or(pairs, b'h', 0U) is Some(height) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'w') {
-    Some(value) => result.width = value
-    None => ()
+  result.height = height
+  guard kitty_graphics_u32_or(pairs, b'X', 0U) is Some(x_offset) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'h') {
-    Some(value) => result.height = value
-    None => ()
+  result.x_offset = x_offset
+  guard kitty_graphics_u32_or(pairs, b'Y', 0U) is Some(y_offset) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'X') {
-    Some(value) => result.x_offset = value
-    None => ()
+  result.y_offset = y_offset
+  guard kitty_graphics_u32_or(pairs, b'c', 0U) is Some(columns) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'Y') {
-    Some(value) => result.y_offset = value
-    None => ()
+  result.columns = columns
+  guard kitty_graphics_u32_or(pairs, b'r', 0U) is Some(rows) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'c') {
-    Some(value) => result.columns = value
-    None => ()
-  }
-  match kitty_graphics_pair_u32(pairs, b'r') {
-    Some(value) => result.rows = value
-    None => ()
-  }
-  match kitty_graphics_pair_u32(pairs, b'C') {
+  result.rows = rows
+  match kitty_graphics_u32_or(pairs, b'C', 0U) {
     Some(0U) => result.cursor_movement = After
     Some(1U) => result.cursor_movement = None
-    Some(_) => return None
-    None => ()
+    _ => return None
   }
-  match kitty_graphics_pair_u32(pairs, b'U') {
+  match kitty_graphics_u32_or(pairs, b'U', 0U) {
     Some(0U) => result.virtual_placement = false
     Some(1U) => result.virtual_placement = true
-    Some(_) => return None
-    None => ()
+    _ => return None
   }
   match kitty_graphics_pair_i32(pairs, b'z') {
     Some(value) => result.z = value
     None => ()
   }
-  match kitty_graphics_pair_u32(pairs, b'P') {
-    Some(value) => result.parent_id = value
-    None => ()
+  guard kitty_graphics_u32_or(pairs, b'P', 0U) is Some(parent_id) else {
+    return None
   }
-  match kitty_graphics_pair_u32(pairs, b'Q') {
-    Some(value) => result.parent_placement_id = value
-    None => ()
+  result.parent_id = parent_id
+  guard kitty_graphics_u32_or(pairs, b'Q', 0U) is Some(parent_placement_id) else {
+    return None
   }
+  result.parent_placement_id = parent_placement_id
   match kitty_graphics_pair_i32(pairs, b'H') {
     Some(value) => result.horizontal_offset = value
     None => ()
@@ -845,6 +838,21 @@ fn kitty_graphics_pair_value(
     index += 1
   }
   None
+}
+
+///|
+/// Return `Some(fallback)` when `key` is omitted, `Some(value)` when `key` is a
+/// valid unsigned 32-bit integer, and `None` when `key` is present with an
+/// invalid (e.g. negative) value.
+fn kitty_graphics_u32_or(
+  pairs : Array[KittyGraphicsPair],
+  key : Byte,
+  fallback : UInt32,
+) -> UInt32? {
+  match kitty_graphics_pair_value(pairs, key) {
+    None => Some(fallback)
+    Some(value) => @ascii.parse_kitty_graphics_u32(value)
+  }
 }
 
 ///|

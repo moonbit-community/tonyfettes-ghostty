@@ -435,3 +435,259 @@ test "kitty graphics/query chunked transmit quiet and delete lifecycle" {
     fail("expected delete-all to clear stored graphics")
   }
 }
+
+///|
+test "kitty graphics/sans-io stream step handles probes transmit display and following text" {
+  let terminal = @terminal.Terminal::new(
+    kitty_mediums=@kitty.MediumSupport::all(),
+  )
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
+  let graphics = terminal.kitty_graphics()
+  guard graphics.supports_file_medium() &&
+    graphics.supports_temporary_file_medium() &&
+    graphics.supports_shared_memory_medium() else {
+    fail("expected terminal kitty graphics view to expose enabled mediums")
+  }
+
+  // Single PTY buffer containing:
+  // 1. t=f probe (succeeds)
+  // 2. t=s probe (fails with ENOENT)
+  // 3. t=t transmit-and-display (succeeds, advances cursor)
+  // 4. follow-up a=p display of the newly transmitted image
+  // 5. trailing plain text "OK"
+  let pty_chunk = b"\x1B_Ga=q,t=f,f=32,i=1,s=1,v=1;L3RtcC9pbWc=\x1B\\\x1B_Ga=q,t=s,f=32,i=2,s=1,v=1;L2tpdHR5LXNobS0x\x1B\\\x1B_Ga=T,t=t,f=24,i=7,p=1,s=1,v=2,c=3,r=1,O=4,S=6;L3RtcC90dHk=\x1B\\\x1B_Ga=p,i=7,p=2,c=2,r=1;\x1B\\OK"
+  let stream = terminal.vt_stream()
+  let seen_requests : Array[@kitty.MediumRequest] = []
+
+  let mut rest = pty_chunk[:]
+  while rest.length() > 0 {
+    match stream.next_slice_step(rest) {
+      Done => break
+      NeedKittyMedium(request~, consumed~) => {
+        seen_requests.push(request)
+        // Re-stepping while paused is idempotent and consumes 0 bytes.
+        assert_eq(
+          stream.next_slice_step(rest[consumed:]),
+          NeedKittyMedium(request~, consumed=0),
+        )
+        assert_eq(stream.pending_kitty_medium(), Some(request))
+        match request.medium() {
+          File => stream.complete_kitty_medium(b"\x01\x02\x03\x04")
+          SharedMemory => stream.fail_kitty_medium(NotFound)
+          TemporaryFile =>
+            stream.complete_kitty_medium(b"\x10\x20\x30\x40\x50\x60")
+        }
+        assert_eq(stream.pending_kitty_medium(), None)
+        rest = rest[consumed:]
+      }
+    }
+  }
+
+  assert_eq(seen_requests.length(), 3)
+  assert_eq(seen_requests[0].medium(), File)
+  assert_eq(seen_requests[0].path(), b"/tmp/img")
+  assert_eq(seen_requests[1].medium(), SharedMemory)
+  assert_eq(seen_requests[1].path(), b"/kitty-shm-1")
+  assert_eq(seen_requests[2].medium(), TemporaryFile)
+  assert_eq(seen_requests[2].path(), b"/tmp/tty")
+  assert_eq(seen_requests[2].offset(), 4U)
+  assert_eq(seen_requests[2].size(), 6U)
+
+  assert_eq(terminal.take_effects(), [
+    WritePty(b"\x1B_Gi=1;OK\x1B\\"),
+    WritePty(b"\x1B_Gi=2;ENOENT: shared memory object not found\x1B\\"),
+    WritePty(b"\x1B_Gi=7,p=1;OK\x1B\\"),
+    WritePty(b"\x1B_Gi=7,p=2;OK\x1B\\"),
+  ])
+  // Probes do not store images; t=t image 7 is stored with 2 placements.
+  assert_eq(graphics.image(1U), None)
+  assert_eq(graphics.image(2U), None)
+  guard graphics.image(7U) is Some(img) &&
+    img.data() == b"\x10\x20\x30\x40\x50\x60" else {
+    fail("expected temp-file image 7 to be stored")
+  }
+  assert_eq(placement_count(graphics), 2)
+  // "OK" printed after the two placements advanced the cursor.
+  let formatted = @terminal.Formatter::new(
+    terminal,
+    @terminal.FormatterOptions::new(
+      Plain,
+      trim=true,
+      extra=@terminal.FormatterTerminalExtra::none(),
+    ),
+  ).format()
+  assert_eq(@utf8.decode_lossy(formatted), "\n\n     OK")
+}
+
+///|
+test "kitty graphics/sans-io handles alt screen split ST sync fallback and reset" {
+  let terminal = @terminal.Terminal::new()
+  let stream = terminal.vt_stream()
+  terminal.set_kitty_mediums(
+    @kitty.MediumSupport::new(file=true, shared_memory=true),
+  )
+  guard terminal.kitty_graphics().supports_file_medium() &&
+    !terminal.kitty_graphics().supports_temporary_file_medium() &&
+    terminal.kitty_graphics().supports_shared_memory_medium() else {
+    fail("expected set_kitty_mediums to update capability flags")
+  }
+
+  // Synchronous next_slice never stalls on external mediums; it rejects them.
+  stream.next_slice(b"\x1B_Ga=q,t=f,f=32,i=1,s=1,v=1;L3RtcC9pbWc=\x1B\\")
+  assert_eq(terminal.take_effects(), [
+    WritePty(b"\x1B_Gi=1;EINVAL: unsupported medium\x1B\\"),
+  ])
+  assert_eq(stream.pending_kitty_medium(), None)
+
+  // AltScreen with ST (`ESC \`) split across two PTY reads.
+  terminal.mode_set(AltScreenLegacy, true)
+  let part1 = b"\x1B_Ga=T,t=s,f=32,i=9,p=1,s=1,v=1;L2tpdHR5LXNobS0x\x1B"
+  let part2 = b"\\Z"
+  match stream.next_slice_step(part1) {
+    NeedKittyMedium(request~, consumed~) => {
+      assert_eq(request.medium(), SharedMemory)
+      assert_eq(consumed, part1.length())
+    }
+    Done => fail("expected pause at ESC terminator of split ST")
+  }
+  stream.complete_kitty_medium(b"\x01\x02\x03\x04")
+  assert_eq(stream.next_slice_step(part2), Done)
+  assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=9,p=1;OK\x1B\\")])
+  guard terminal.kitty_graphics().image(9U) is Some(alt_img) &&
+    alt_img.data() == b"\x01\x02\x03\x04" else {
+    fail("expected shm image stored on alternate screen")
+  }
+
+  // Terminal::reset while paused clears pending medium safely.
+  match
+    stream.next_slice_step(
+      b"\x1B_Ga=q,t=f,f=32,i=10,s=1,v=1;L3RtcC9pbWc=\x1B\\",
+    ) {
+    NeedKittyMedium(_) => ()
+    Done => fail("expected pause before reset")
+  }
+  terminal.reset()
+  assert_eq(stream.pending_kitty_medium(), None)
+  stream.complete_kitty_medium(b"\x01\x02\x03\x04")
+  assert_eq(terminal.take_effects(), [])
+  assert_eq(stream.next_slice_step(b"A"), Done)
+}
+
+///|
+test "kitty graphics/capability updates and screen clear unblocks stepping" {
+  let terminal = @terminal.Terminal::new()
+  let initial_view = terminal.kitty_graphics()
+  guard !initial_view.supports_file_medium() &&
+    !initial_view.supports_temporary_file_medium() &&
+    !initial_view.supports_shared_memory_medium() else {
+    fail("expected defaults on initial graphics view")
+  }
+
+  terminal.set_kitty_mediums(@kitty.MediumSupport::all())
+  let updated_view = terminal.kitty_graphics()
+  guard updated_view.supports_file_medium() &&
+    updated_view.supports_temporary_file_medium() &&
+    updated_view.supports_shared_memory_medium() else {
+    fail("expected updated graphics view to reflect set_kitty_mediums")
+  }
+
+  // Clearing AltScreen while a medium request is pending must clear pause state.
+  let stream = terminal.vt_stream()
+  terminal.mode_set(AltScreen, true)
+  guard stream.next_slice_step(
+      b"\x1B_Ga=q,t=f,f=32,i=1,s=1,v=1;L3RtcC9pbWc=\x1B\\",
+    )
+    is NeedKittyMedium(_) else {
+    fail("expected pending medium on alternate screen")
+  }
+  terminal.mode_set(AltScreen, false)
+  assert_eq(stream.pending_kitty_medium(), None)
+  assert_eq(stream.next_slice_step(b"ABC"), Done)
+  let plain = @terminal.Formatter::new(
+    terminal,
+    @terminal.FormatterOptions::new(
+      Plain,
+      trim=true,
+      extra=@terminal.FormatterTerminalExtra::none(),
+    ),
+  ).format()
+  assert_eq(@utf8.decode_lossy(plain), "ABC")
+}
+
+///|
+test "kitty graphics/sans-io defers C1 IND after APC exit until medium completes" {
+  let terminal = @terminal.Terminal::new(
+    kitty_mediums=@kitty.MediumSupport::all(),
+  )
+  terminal.resize(columns=80, rows=24, cell_width_px=10U, cell_height_px=20U)
+  let stream = terminal.vt_stream()
+
+  // C1 IND (0x84) interrupts APC: ApcEnd pauses a=T (C=1) at row 0, and Index
+  // must run AFTER the placement is created at row 0.
+  let input = b"\x1B_Ga=T,t=f,f=24,i=1,p=1,s=1,v=1,C=1;L3RtcC9pbWc=\x84"
+  match stream.next_slice_step(input) {
+    NeedKittyMedium(request~, consumed~) => {
+      assert_eq(request.medium(), File)
+      assert_eq(consumed, input.length())
+    }
+    Done => fail("expected pause on external a=T interrupted by C1 IND")
+  }
+  assert_eq(terminal.cursor_y(), 0)
+
+  stream.complete_kitty_medium(b"\x01\x02\x03")
+  let placement = next_placement(terminal.kitty_graphics())
+  let pos = placement.viewport_position().unwrap()
+  assert_eq(pos.row(), 0)
+  assert_eq(pos.col(), 0)
+  // Deferred C1 IND moved the cursor to row 1 after the placement completed.
+  assert_eq(terminal.cursor_y(), 1)
+
+  // Reset while a deferred C1 IND is pending must discard the stale Index action.
+  terminal.reset()
+  guard stream.next_slice_step(input) is NeedKittyMedium(_) else {
+    fail("expected second pause on external a=T interrupted by C1 IND")
+  }
+  terminal.reset()
+  // No-op completion after reset must not fire the stale Index either.
+  stream.complete_kitty_medium(b"\x01\x02\x03")
+  assert_eq(terminal.cursor_y(), 0)
+  assert_eq(stream.next_slice_step(b"A"), Done)
+  assert_eq(terminal.cursor_y(), 0)
+  assert_eq(terminal.cursor_x(), 1)
+
+  // Switching screens while paused invalidates the pending request and discards
+  // deferred post-APC VT actions cleanly.
+  terminal.reset()
+  let s_primary = terminal.vt_stream()
+  let adv_input = b"\x1B_Ga=T,t=f,f=24,i=8,p=1,s=1,v=1,c=2,r=1;L3RtcC9pbWc=\x84"
+  guard s_primary.next_slice_step(adv_input) is NeedKittyMedium(_) else {
+    fail("expected primary stream to pause on external a=T + C1 IND")
+  }
+  terminal.mode_set(AltScreenLegacy, true)
+  assert_eq(s_primary.pending_kitty_medium(), None)
+  s_primary.complete_kitty_medium(b"\x01\x02\x03")
+  assert_eq(terminal.active_screen(), Alternate)
+  assert_eq(terminal.cursor_x(), 0)
+  assert_eq(terminal.cursor_y(), 0)
+  assert_eq(terminal.kitty_graphics().image(8U), None)
+  terminal.mode_set(AltScreenLegacy, false)
+  assert_eq(terminal.kitty_graphics().image(8U), None)
+
+  // Switching to synchronous next_slice while paused rejects the outstanding
+  // request before draining deferred post-APC VT actions (C1 IND).
+  terminal.reset()
+  ignore(terminal.take_effects())
+  let s_sync = terminal.vt_stream()
+  guard s_sync.next_slice_step(input) is NeedKittyMedium(_) else {
+    fail("expected stream to pause on external a=T + C1 IND")
+  }
+  s_sync.next_slice(b"")
+  assert_eq(s_sync.pending_kitty_medium(), None)
+  assert_eq(terminal.cursor_y(), 1)
+  assert_eq(terminal.take_effects(), [
+    WritePty(b"\x1B_Gi=1,p=1;EINVAL: unsupported medium\x1B\\"),
+  ])
+  // Late completion is a no-op and cannot place the rejected image on row 1.
+  s_sync.complete_kitty_medium(b"\x01\x02\x03")
+  assert_eq(terminal.kitty_graphics().image(1U), None)
+}

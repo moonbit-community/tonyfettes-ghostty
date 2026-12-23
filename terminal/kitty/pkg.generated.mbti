@@ -39,6 +39,11 @@ type ExecResult
 pub fn ExecResult::cursor_advance(Self) -> CursorAdvance?
 pub fn ExecResult::response(Self) -> Bytes?
 
+pub(all) enum ExecStep {
+  Done(ExecResult)
+  NeedMedium(PendingMedium)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Format {
   Rgb
@@ -68,6 +73,43 @@ pub fn Image::height(Self) -> UInt32
 pub fn Image::id(Self) -> UInt32
 pub fn Image::number(Self) -> UInt32
 pub fn Image::width(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Medium {
+  File
+  TemporaryFile
+  SharedMemory
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MediumError {
+  NotFound
+  PermissionDenied
+  TooLarge
+  InvalidData
+  IoError
+  Unsupported
+}
+
+#derive(Eq, @debug.Debug)
+type MediumRequest
+pub fn MediumRequest::max_bytes(Self) -> UInt32
+pub fn MediumRequest::medium(Self) -> Medium
+pub fn MediumRequest::offset(Self) -> UInt32
+pub fn MediumRequest::path(Self) -> Bytes
+pub fn MediumRequest::size(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+type MediumSupport
+pub fn MediumSupport::all() -> Self
+pub fn MediumSupport::file(Self) -> Bool
+pub fn MediumSupport::new(file? : Bool, temporary_file? : Bool, shared_memory? : Bool) -> Self
+pub fn MediumSupport::none() -> Self
+pub fn MediumSupport::shared_memory(Self) -> Bool
+pub fn MediumSupport::temporary_file(Self) -> Bool
+
+type PendingMedium
+pub fn PendingMedium::request(Self) -> MediumRequest
 
 #derive(Eq, @debug.Debug)
 type PixelSize
@@ -124,10 +166,13 @@ pub fn SourceRect::x(Self) -> UInt32
 pub fn SourceRect::y(Self) -> UInt32
 
 type State
+pub fn State::complete_medium(Self, PendingMedium, Bytes, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32) -> ExecResult
 pub fn State::execute(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32) -> ExecResult
+pub fn State::execute_step(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32, mediums? : MediumSupport) -> ExecStep
+pub fn State::fail_medium(Self, PendingMedium, MediumError, scrollback~ : @screen.PageList) -> ExecResult
 pub fn State::full_reset(Self, @screen.PageList) -> Unit
 pub fn State::new() -> Self
-pub fn State::view(Self, screen~ : @screen.TerminalScreen, metrics~ : () -> ScreenMetrics) -> Graphics
+pub fn State::view(Self, screen~ : @screen.TerminalScreen, metrics~ : () -> ScreenMetrics, mediums? : MediumSupport) -> Graphics
 
 #derive(Eq, @debug.Debug)
 type ViewportPosition

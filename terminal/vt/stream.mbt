@@ -298,6 +298,9 @@ pub(open) trait StreamHandler {
   /// Consume a contiguous run of APC payload bytes in stream order. The
   /// default forwards each byte to apc_put; overrides replace that delivery.
   fn apc_put_slice(Self, BytesView) -> Unit = _
+  /// Whether `Stream::next_slice_step` should pause at an `ApcEnd` boundary
+  /// (and on entry before consuming further bytes). Defaults to `false`.
+  fn should_pause(Self) -> Bool = _
 }
 
 ///|
@@ -325,6 +328,11 @@ impl StreamHandler with fn apc_put_slice(self, data) {
 }
 
 ///|
+impl StreamHandler with fn should_pause(_) {
+  false
+}
+
+///|
 // Maximum codepoints decoded per `next_slice_capped` call. Mirrors upstream's
 // `cp_buf: [4096]u32` in `nextSlice` (src/terminal/stream.zig) — somewhat
 // arbitrary; `next_slice` chunks the input so each capped call's plain-text run
@@ -344,6 +352,15 @@ struct Stream[H] {
   // very hot CSI). The stored param view aliases the parser buffer only for the
   // synchronous dispatch window, like the parser's own reused accumulators.
   sgr_parser : SgrParser
+  // Deferred transition/entry actions from a single byte whose `ApcEnd` exit
+  // action paused `next_slice_step`. Drained before reading further input so
+  // parser state and action ordering stay exact across suspension.
+  mut pending_transition : Action?
+  mut pending_entry : Action?
+  // Stepping state active only during `next_slice_step` so synchronous
+  // `next_slice` never checks `should_pause` or drops bytes.
+  mut stepping : Bool
+  mut paused_in_step : Bool
 }
 
 ///|
@@ -354,6 +371,10 @@ pub fn[H] Stream::new(handler : H) -> Stream[H] {
     utf8decoder: Utf8Decoder::new(),
     cp_buf: FixedArray::make(CP_BUF_LEN, 0U),
     sgr_parser: SgrParser::new(),
+    pending_transition: None,
+    pending_entry: None,
+    stepping: false,
+    paused_in_step: false,
   }
 }
 
@@ -370,6 +391,9 @@ pub fn[H : StreamHandler] Stream::next_slice(
   self : Stream[H],
   input : BytesView,
 ) -> Unit {
+  if self.pending_transition is Some(_) || self.pending_entry is Some(_) {
+    self.drain_pending_actions()
+  }
   // Split the input into chunks that fit `cp_buf`, exactly like upstream's
   // `nextSlice`. Each chunk's ground run decodes into the reused `cp_buf`
   // (one codepoint per input byte at most), so it must not exceed `CP_BUF_LEN`.
@@ -379,8 +403,101 @@ pub fn[H : StreamHandler] Stream::next_slice(
   let mut i = 0
   while i < total {
     let len = if total - i < CP_BUF_LEN { total - i } else { CP_BUF_LEN }
-    self.next_slice_capped(input[i:i + len])
+    ignore(self.next_slice_capped(input[i:i + len]))
     i += len
+  }
+}
+
+///|
+/// Advance the stream through `input`, returning the number of bytes consumed.
+///
+/// Unlike `next_slice`, this runs in stepping mode and checks
+/// `H::should_pause(self.handler)` on entry and at `ApcEnd` boundaries while
+/// keeping all ground-state, CSI, OSC, and APC-payload bulk fast paths active.
+/// Any transition/entry actions on the same byte after a pausing `ApcEnd` (such
+/// as a C1 control interrupting an APC) are deferred and dispatched via
+/// `drain_pending_actions` or on the next call.
+pub fn[H : StreamHandler] Stream::next_slice_step(
+  self : Stream[H],
+  input : BytesView,
+) -> Int32 {
+  if H::should_pause(self.handler) {
+    return 0
+  }
+  self.drain_pending_actions()
+  let total = input.length()
+  let mut i = 0
+  self.stepping = true
+  self.paused_in_step = false
+  while i < total {
+    let len = if total - i < CP_BUF_LEN { total - i } else { CP_BUF_LEN }
+    let consumed = self.next_slice_capped(input[i:i + len])
+    i += consumed
+    if self.paused_in_step {
+      if self.pending_transition is None &&
+        self.pending_entry is None &&
+        self.parser.state is Escape &&
+        i < total &&
+        input[i] == b'\\' {
+        self.parser.state = Ground
+        i += 1
+      }
+      break
+    }
+  }
+  self.stepping = false
+  self.paused_in_step = false
+  i
+}
+
+///|
+/// Discard any transition/entry actions deferred by a prior `next_slice_step`
+/// pause (for example when the owning terminal resets or clears the screen).
+pub fn[H] Stream::clear_pending_actions(self : Stream[H]) -> Unit {
+  self.pending_transition = None
+  self.pending_entry = None
+}
+
+///|
+/// Dispatch any transition/entry actions deferred when a prior `next_slice_step`
+/// paused mid-byte (for example, an `Execute` transition following an `ApcEnd`
+/// exit).
+pub fn[H : StreamHandler] Stream::drain_pending_actions(
+  self : Stream[H],
+) -> Unit {
+  if self.pending_transition is Some(action) {
+    self.pending_transition = None
+    self.dispatch_action(action)
+  }
+  if self.pending_entry is Some(action) {
+    self.pending_entry = None
+    self.dispatch_action(action)
+  }
+}
+
+///|
+fn[H : StreamHandler] Stream::next_non_utf8_step(
+  self : Stream[H],
+  byte : Byte,
+) -> Unit {
+  let actions = self.parser.next_stream(byte)
+  let exit_action = actions.exit()
+  let transition_action = actions.transition()
+  let entry_action = actions.entry()
+  if exit_action is Some(action) {
+    self.dispatch_action(action)
+    if action is ApcEnd && H::should_pause(self.handler) {
+      self.pending_transition = transition_action
+      self.pending_entry = entry_action
+      self.paused_in_step = true
+      return
+    }
+  }
+  if transition_action is Some(action) {
+    self.dispatch_action(action)
+  }
+  if entry_action is Some(action) {
+    self.dispatch_action(action)
   }
 }
 
@@ -388,27 +505,30 @@ pub fn[H : StreamHandler] Stream::next_slice(
 fn[H : StreamHandler] Stream::next_slice_capped(
   self : Stream[H],
   input : BytesView,
-) -> Unit {
+) -> Int32 {
   let len = input.length()
   let mut offset = 0
 
   while !self.utf8decoder.is_accept_state() {
     if offset >= len {
-      return
+      return offset
     }
     self.next_utf8(input[offset])
     offset += 1
   }
   if offset >= len {
-    return
+    return offset
   }
 
   offset += self.consume_until_ground(input, offset)
-  if offset >= len {
-    return
+  if offset >= len || self.paused_in_step {
+    return offset
   }
 
   offset += self.consume_all_escapes(input, offset)
+  if offset >= len || self.paused_in_step {
+    return offset
+  }
 
   // Ground-state fast path, mirroring upstream's `nextSliceCapped` loop: the
   // fused `decode_utf8_until_control_seq` scans to the next ESC and bulk-decodes
@@ -456,10 +576,14 @@ fn[H : StreamHandler] Stream::next_slice_capped(
       for b in input[offset:] {
         self.next_utf8(b)
       }
-      break
+      return len
     }
     offset += self.consume_all_escapes(input, offset)
+    if self.paused_in_step {
+      return offset
+    }
   }
+  offset
 }
 
 ///|
@@ -476,6 +600,9 @@ fn[H : StreamHandler] Stream::consume_all_escapes(
       if second == b'[' {
         offset += 2
         offset += self.consume_csi_until_ground(input, offset)
+        if self.paused_in_step {
+          break
+        }
         continue
       }
       if second == b']' {
@@ -487,12 +614,18 @@ fn[H : StreamHandler] Stream::consume_all_escapes(
         self.parser.osc_parser.reset()
         offset += 2
         offset += self.consume_osc_until_ground(input, offset)
+        if self.paused_in_step {
+          break
+        }
         continue
       }
     }
     self.parser.enter_escape()
     offset += 1
     offset += self.consume_until_ground(input, offset)
+    if self.paused_in_step {
+      break
+    }
   }
   offset - start
 }
@@ -970,8 +1103,23 @@ fn[H : StreamHandler] Stream::consume_apc_until_ground(
       if self.parser.state is Ground {
         return offset - start
       }
-      self.next_non_utf8(b)
+      if self.stepping {
+        self.next_non_utf8_step(b)
+      } else {
+        self.next_non_utf8(b)
+      }
       offset += 1
+      if self.paused_in_step {
+        if self.pending_transition is None &&
+          self.pending_entry is None &&
+          self.parser.state is Escape &&
+          offset < len &&
+          input[offset] == b'\\' {
+          self.parser.state = Ground
+          offset += 1
+        }
+        return offset - start
+      }
       if self.parser.state is SosPmApcString {
         reentered_apc = true
         break
@@ -986,6 +1134,9 @@ fn[H : StreamHandler] Stream::consume_apc_until_ground(
 
 ///|
 pub fn[H : StreamHandler] Stream::next(self : Stream[H], byte : Byte) -> Unit {
+  if self.pending_transition is Some(_) || self.pending_entry is Some(_) {
+    self.drain_pending_actions()
+  }
   if self.parser.is_ground() {
     self.next_utf8(byte)
   } else {

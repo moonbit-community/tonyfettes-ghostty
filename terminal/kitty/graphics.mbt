@@ -53,6 +53,7 @@ struct Graphics {
   state : State
   screen : @screen.TerminalScreen
   metrics : () -> ScreenMetrics
+  mediums : MediumSupport
 }
 
 ///|
@@ -74,8 +75,9 @@ pub fn State::view(
   self : State,
   screen~ : @screen.TerminalScreen,
   metrics~ : () -> ScreenMetrics,
+  mediums~ : MediumSupport = MediumSupport::none(),
 ) -> Graphics {
-  { state: self, screen, metrics, }
+  { state: self, screen, metrics, mediums, }
 }
 
 ///|
@@ -86,20 +88,17 @@ pub fn Graphics::image_storage_limit(self : Graphics) -> UInt32 {
 
 ///|
 pub fn Graphics::supports_file_medium(self : Graphics) -> Bool {
-  ignore(self)
-  false
+  self.mediums.file()
 }
 
 ///|
 pub fn Graphics::supports_temporary_file_medium(self : Graphics) -> Bool {
-  ignore(self)
-  false
+  self.mediums.temporary_file()
 }
 
 ///|
 pub fn Graphics::supports_shared_memory_medium(self : Graphics) -> Bool {
-  ignore(self)
-  false
+  self.mediums.shared_memory()
 }
 
 ///|
