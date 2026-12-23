@@ -28,14 +28,12 @@ pub impl Show for ResizeError with fn output(self, logger) {
 }
 
 ///|
-/// Static and runtime-configurable host identity/decoder settings owned by
-/// `Terminal`.
+/// Static and runtime-configurable host identity settings owned by `Terminal`.
 priv struct TerminalHostConfig {
   mut color_scheme : @vt.ColorScheme?
   mut device_attributes : @vt.DeviceAttributes?
   mut enquiry : Bytes
   mut xtversion_response : Bytes?
-  decode_png : ((Bytes) -> @kitty.DecodedImage?)?
 }
 
 ///|
@@ -44,13 +42,11 @@ fn TerminalHostConfig::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
-  decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> TerminalHostConfig {
   {
     color_scheme,
     device_attributes,
     enquiry,
     xtversion_response: build_xtversion_response(xtversion),
-    decode_png,
   }
 }

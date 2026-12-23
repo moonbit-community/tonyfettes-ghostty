@@ -1,37 +1,4 @@
 ///|
-/// Decoded RGBA image returned by a host-supplied PNG decoder.
-#derive(Eq, Debug)
-struct DecodedImage {
-  width : UInt32
-  height : UInt32
-  data : Bytes
-}
-
-///|
-pub fn DecodedImage::new(
-  width~ : UInt32,
-  height~ : UInt32,
-  data~ : Bytes,
-) -> DecodedImage {
-  { width, height, data, }
-}
-
-///|
-pub fn DecodedImage::width(self : DecodedImage) -> UInt32 {
-  self.width
-}
-
-///|
-pub fn DecodedImage::height(self : DecodedImage) -> UInt32 {
-  self.height
-}
-
-///|
-pub fn DecodedImage::data(self : DecodedImage) -> Bytes {
-  self.data
-}
-
-///|
 const KittyGraphicsMaxDimension : UInt32 = 10_000U
 
 ///|
@@ -42,7 +9,6 @@ priv enum KittyGraphicsValidationError {
   InvalidData
   DimensionsRequired
   DimensionsTooLarge
-  UnsupportedFormat
   UnsupportedMedium
 }
 
@@ -52,7 +18,6 @@ fn kitty_graphics_error_message(error : KittyGraphicsValidationError) -> Bytes {
     InvalidData => b"EINVAL: invalid data"
     DimensionsRequired => b"EINVAL: dimensions required"
     DimensionsTooLarge => b"EINVAL: dimensions too large"
-    UnsupportedFormat => b"EINVAL: unsupported format"
     UnsupportedMedium => b"EINVAL: unsupported medium"
   }
 }
@@ -532,19 +497,65 @@ fn kitty_graphics_validate_transmission_header(
 }
 
 ///|
+fn kitty_png_image_to_rgba(decoded : @images.Image) -> Bytes {
+  match decoded {
+    NRGBA(img) => Bytes::from_array(img.pix)
+    // `bobzhang/images/png` emits `RGBA` only for opaque 8-bit RGB without
+    // `tRNS` (alpha = 0xFF), where premultiplied and straight RGBA are identical.
+    RGBA(img) => Bytes::from_array(img.pix)
+    NRGBA64({ pix, .. }) | RGBA64({ pix, .. }) => {
+      let pixel_count = pix.length() / 8
+      let out = FixedArray::make(pixel_count * 4, b'\x00')
+      for i = 0; i < pixel_count; i = i + 1 {
+        let s = i * 8
+        let d = i * 4
+        out[d] = pix[s]
+        out[d + 1] = pix[s + 2]
+        out[d + 2] = pix[s + 4]
+        out[d + 3] = pix[s + 6]
+      }
+      Bytes::from_array(out)
+    }
+    _ => Bytes::from_array(decoded.to_nrgba().pix)
+  }
+}
+
+///|
+fn decode_kitty_png(
+  png_bytes : Bytes,
+) -> Result[(UInt32, UInt32, Bytes), KittyGraphicsValidationError] {
+  let config = @png.decode_config(png_bytes) catch {
+    _ => return Err(InvalidData)
+  }
+  if config.width <= 0 || config.height <= 0 {
+    return Err(DimensionsRequired)
+  }
+  let width = config.width.reinterpret_as_uint()
+  let height = config.height.reinterpret_as_uint()
+  if width > KittyGraphicsMaxDimension || height > KittyGraphicsMaxDimension {
+    return Err(DimensionsTooLarge)
+  }
+  let rgba_bytes = width.to_uint64() * height.to_uint64() * 4UL
+  if rgba_bytes > DefaultImageStorageLimit.to_uint64() {
+    return Err(DimensionsTooLarge)
+  }
+  let max_pixels = (DefaultImageStorageLimit / 4U).reinterpret_as_int()
+  let decoded = @png.decode(png_bytes, max_pixels~) catch {
+    _ => return Err(InvalidData)
+  }
+  Ok((width, height, kitty_png_image_to_rgba(decoded)))
+}
+
+///|
 fn finalize_kitty_graphics_loading(
   loading : KittyGraphicsLoadingImage,
   transmit_seq : UInt64,
-  decode_png? : (Bytes) -> DecodedImage?,
 ) -> Result[Image, KittyGraphicsValidationError] {
   let image = loading.image
   let mut width = image.width
   let mut height = image.height
   let mut format = image.format
 
-  if format == Png && decode_png is None {
-    return Err(UnsupportedFormat)
-  }
   if format != Png {
     if width == 0U || height == 0U {
       return Err(DimensionsRequired)
@@ -574,15 +585,14 @@ fn finalize_kitty_graphics_loading(
   }
 
   if format == Png {
-    guard decode_png is Some(decode) else { return Err(UnsupportedFormat) }
-    match decode(data) {
-      Some(decoded) => {
-        width = decoded.width()
-        height = decoded.height()
+    match decode_kitty_png(data) {
+      Ok((decoded_width, decoded_height, decoded_rgba)) => {
+        width = decoded_width
+        height = decoded_height
         format = Rgba
-        data = decoded.data()
+        data = decoded_rgba
       }
-      None => return Err(InvalidData)
+      Err(error) => return Err(error)
     }
   }
 

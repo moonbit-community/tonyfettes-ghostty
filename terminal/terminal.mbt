@@ -46,14 +46,12 @@ pub fn Terminal::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
-  decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> Terminal {
   let host = TerminalHostConfig::new(
     color_scheme?,
     device_attributes?,
     enquiry~,
     xtversion~,
-    decode_png?,
   )
   let primary_storage = TerminalScreenStorage::new(
     DefaultRows,

@@ -28,7 +28,6 @@ fn Terminal::handle_apc_command(
         cursor_y=self.screen.cursor.y(),
         width_px=self.width_px,
         height_px=self.height_px,
-        decode_png?=self.host.decode_png,
       )
       if result.response() is Some(encoded) {
         self.write_pty(encoded)

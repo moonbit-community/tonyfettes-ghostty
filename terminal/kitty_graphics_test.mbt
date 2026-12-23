@@ -39,36 +39,30 @@ test "kitty graphics/exposes empty owner defaults" {
 }
 
 ///|
-test "kitty graphics/png transmit uses the installed terminal decoder" {
-  let decoded_payloads : Array[Bytes] = []
-  let terminal = @terminal.Terminal::new(decode_png=fn(data) {
-    decoded_payloads.push(data)
-    Some(
-      @kitty.DecodedImage::new(width=1U, height=1U, data=b"\x10\x20\x30\x40"),
-    )
-  })
+test "kitty graphics/png transmit decodes via built-in decoder" {
+  let terminal = @terminal.Terminal::new()
   let terminal_stream = terminal.vt_stream()
-  terminal_stream.next_slice(b"\x1B_Ga=t,t=d,f=100,i=1;QUJD\x1B\\")
+  terminal_stream.next_slice(
+    b"\x1B_Ga=t,t=d,f=100,i=1;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQUDBwAAABRQChUYYmTwAAAABJRU5ErkJggg==\x1B\\",
+  )
   assert_eq(terminal.take_effects(), [WritePty(b"\x1B_Gi=1;OK\x1B\\")])
 
   let image = terminal.kitty_graphics().image(1U).unwrap()
-  guard decoded_payloads == [b"ABC"] &&
-    image.id() == 1U &&
+  guard image.id() == 1U &&
     image.width() == 1U &&
     image.height() == 1U &&
     image.format() == Rgba &&
     image.compression() == None &&
     image.data() == b"\x10\x20\x30\x40" else {
-    fail("expected png image transmit to use the installed decoder")
+    fail("expected png image transmit to decode via built-in decoder")
   }
 
-  let without_decoder = @terminal.Terminal::new()
-  let without_decoder_stream = without_decoder.vt_stream()
-  without_decoder_stream.next_slice(b"\x1B_Ga=t,t=d,f=100,i=2;QUJD\x1B\\")
-  let rejected = without_decoder.take_effects()
-  guard without_decoder.kitty_graphics().image(2U) == None &&
-    rejected.length() == 1 else {
-    fail("expected terminal without png decoder to reject png transmit")
+  terminal_stream.next_slice(b"\x1B_Ga=t,t=d,f=100,i=2;QUJD\x1B\\")
+  assert_eq(terminal.take_effects(), [
+    WritePty(b"\x1B_Gi=2;EINVAL: invalid data\x1B\\"),
+  ])
+  guard terminal.kitty_graphics().image(2U) == None else {
+    fail("expected invalid png payload to be rejected")
   }
 }
 

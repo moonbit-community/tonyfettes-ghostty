@@ -1,4 +1,6 @@
 import {
+  "bobzhang/images",
+  "bobzhang/images/png",
   "moonbitlang/core/compress/zlib",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",

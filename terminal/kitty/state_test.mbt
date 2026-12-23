@@ -130,48 +130,113 @@ test "kitty graphics state/png decoding validation and geometry" {
     )
   })
 
-  // PNG without decoder returns unsupported format
+  // Malformed PNG bytes return invalid data
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,i=2,f=100;UVVKRA==").response(),
-    Some(b"\x1B_Gi=2;EINVAL: unsupported format\x1B\\"),
+    Some(b"\x1B_Gi=2;EINVAL: invalid data\x1B\\"),
   )
 
-  // PNG with valid decoder stores decoded RGBA image
-  let png_decoder : (Bytes) -> @kitty.DecodedImage? = fn(data : Bytes) {
-    guard data == b"QUJD" else { return None }
-    Some(
-      @kitty.DecodedImage::new(width=1U, height=1U, data=b"\x00\x11\x22\x33"),
-    )
-  }
+  // Valid 1x1 semi-transparent NRGBA PNG decodes to straight RGBA out of the box
+  let rgba_src = @images.NRGBA::new(@images.rect(0, 0, 1, 1))
+  rgba_src.pix[0] = b'\x10'
+  rgba_src.pix[1] = b'\x20'
+  rgba_src.pix[2] = b'\x30'
+  rgba_src.pix[3] = b'\x40'
+  let png_bytes = @png.encode(NRGBA(rgba_src))
+  let png_cmd = Buffer()
+  png_cmd.write_bytesview(b"Ga=t,i=2,f=100;")
+  png_cmd.write_bytesview(@utf8.encode(@base64.encode(png_bytes)))
   assert_eq(
-    run_kitty_apc(
-      state,
-      scrollback,
-      b"Ga=t,i=2,f=100;UVVKRA==",
-      decode_png=png_decoder,
-    ).response(),
+    run_kitty_apc(state, scrollback, png_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=2;OK\x1B\\"),
   )
   guard graphics.image(2U) is Some(png_image) &&
     png_image.width() == 1U &&
     png_image.height() == 1U &&
     png_image.format() == Rgba &&
-    png_image.data() == b"\x00\x11\x22\x33" else {
-    fail("expected png finalization to use the installed decoder")
+    png_image.data() == b"\x10\x20\x30\x40" else {
+    fail("expected built-in png decoder to produce straight RGBA pixels")
   }
 
-  // Short decoded PNG buffer fails validation
-  let short_png_decoder = fn(_data : Bytes) {
-    Some(@kitty.DecodedImage::new(width=1U, height=1U, data=b"\x00"))
+  // Opaque RGB, 16-bit NRGBA64 (preserving straight RGB at alpha=0), and Grayscale PNGs
+  let rgb_src = @images.RGBA::new(@images.rect(0, 0, 2, 1))
+  rgb_src.pix[0] = b'\xAA'
+  rgb_src.pix[1] = b'\xBB'
+  rgb_src.pix[2] = b'\xCC'
+  rgb_src.pix[3] = b'\xFF'
+  rgb_src.pix[4] = b'\x01'
+  rgb_src.pix[5] = b'\x02'
+  rgb_src.pix[6] = b'\x03'
+  rgb_src.pix[7] = b'\xFF'
+  let rgb_png_cmd = Buffer()
+  rgb_png_cmd.write_bytesview(b"Ga=t,i=15,f=100;")
+  rgb_png_cmd.write_bytesview(
+    @utf8.encode(@base64.encode(@png.encode(RGBA(rgb_src)))),
+  )
+  assert_eq(
+    run_kitty_apc(state, scrollback, rgb_png_cmd.to_bytes()).response(),
+    Some(b"\x1B_Gi=15;OK\x1B\\"),
+  )
+  guard graphics.image(15U) is Some(rgb_png_img) &&
+    rgb_png_img.width() == 2U &&
+    rgb_png_img.height() == 1U &&
+    rgb_png_img.format() == Rgba &&
+    rgb_png_img.data() == b"\xAA\xBB\xCC\xFF\x01\x02\x03\xFF" else {
+    fail("expected opaque RGB PNG to decode to RGBA")
   }
+
+  let nrgba64_src = @images.NRGBA64::new(@images.rect(0, 0, 1, 1))
+  nrgba64_src.pix[0] = b'\x12'
+  nrgba64_src.pix[1] = b'\x34'
+  nrgba64_src.pix[2] = b'\x56'
+  nrgba64_src.pix[3] = b'\x78'
+  nrgba64_src.pix[4] = b'\x9A'
+  nrgba64_src.pix[5] = b'\xBC'
+  nrgba64_src.pix[6] = b'\x00'
+  nrgba64_src.pix[7] = b'\x00'
+  let nrgba64_cmd = Buffer()
+  nrgba64_cmd.write_bytesview(b"Ga=t,i=16,f=100;")
+  nrgba64_cmd.write_bytesview(
+    @utf8.encode(@base64.encode(@png.encode(NRGBA64(nrgba64_src)))),
+  )
+  assert_eq(
+    run_kitty_apc(state, scrollback, nrgba64_cmd.to_bytes()).response(),
+    Some(b"\x1B_Gi=16;OK\x1B\\"),
+  )
+  guard graphics.image(16U) is Some(nrgba64_img) &&
+    nrgba64_img.data() == b"\x12\x56\x9A\x00" else {
+    fail("expected 16-bit NRGBA64 PNG to preserve straight RGB high bytes")
+  }
+
+  let gray_src = @images.Gray::new(@images.rect(0, 0, 2, 1))
+  gray_src.pix[0] = b'\x2A'
+  gray_src.pix[1] = b'\xE0'
+  let gray_cmd = Buffer()
+  gray_cmd.write_bytesview(b"Ga=t,i=17,f=100;")
+  gray_cmd.write_bytesview(
+    @utf8.encode(@base64.encode(@png.encode(Gray(gray_src)))),
+  )
+  assert_eq(
+    run_kitty_apc(state, scrollback, gray_cmd.to_bytes()).response(),
+    Some(b"\x1B_Gi=17;OK\x1B\\"),
+  )
+  guard graphics.image(17U) is Some(gray_img) &&
+    gray_img.data() == b"\x2A\x2A\x2A\xFF\xE0\xE0\xE0\xFF" else {
+    fail("expected grayscale PNG to expand to RGBA")
+  }
+
+  // Oversized PNG headers are rejected before decoding (width > 10000 and RGBA > storage limit)
   assert_eq(
     run_kitty_apc(
-      state,
-      scrollback,
-      b"Ga=t,i=3,f=100;UVVKRA==",
-      decode_png=short_png_decoder,
+      state, scrollback, b"Ga=t,i=3,f=100;iVBORw0KGgoAAAANSUhEUgAAJxEAAAABCAYAAACXHN81AAAAAElFTkSuQmCC",
     ).response(),
-    Some(b"\x1B_Gi=3;EINVAL: invalid data\x1B\\"),
+    Some(b"\x1B_Gi=3;EINVAL: dimensions too large\x1B\\"),
+  )
+  assert_eq(
+    run_kitty_apc(
+      state, scrollback, b"Ga=t,i=3,f=100;iVBORw0KGgoAAAANSUhEUgAAIygAACMoCAYAAABt1XK6AAAAAElFTkSuQmCC",
+    ).response(),
+    Some(b"\x1B_Gi=3;EINVAL: dimensions too large\x1B\\"),
   )
 
   // Validation error messages: invalid zlib, missing dims, oversized dims, medium
@@ -227,21 +292,16 @@ test "kitty graphics state/png decoding validation and geometry" {
     Some(b"\x1B_Gi=13;EINVAL: invalid data\x1B\\"),
   )
   // Valid zlib-compressed PNG transmission
-  let z_png = @zlib.compress(b"QUJD")
+  let z_png = @zlib.compress(png_bytes)
   let z_png_cmd = Buffer()
   z_png_cmd.write_bytesview(b"Ga=t,i=14,o=z,f=100;")
   z_png_cmd.write_bytesview(@utf8.encode(@base64.encode(z_png)))
   assert_eq(
-    run_kitty_apc(
-      state,
-      scrollback,
-      z_png_cmd.to_bytes(),
-      decode_png=png_decoder,
-    ).response(),
+    run_kitty_apc(state, scrollback, z_png_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=14;OK\x1B\\"),
   )
   guard graphics.image(14U) is Some(z_png_img) &&
-    z_png_img.data() == b"\x00\x11\x22\x33" else {
+    z_png_img.data() == b"\x10\x20\x30\x40" else {
     fail("expected zlib-compressed PNG transmission to decompress and decode")
   }
   assert_eq(
