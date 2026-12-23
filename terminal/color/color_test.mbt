@@ -147,15 +147,10 @@ test "color/rgb parse rejects invalid formats" {
   ]
 
   for value in invalid {
-    let result : Result[@color.RGB, @color.ColorParseError] = try
-      @color.RGB::parse(value)
-    catch {
-      err => Err(err)
+    try @color.RGB::parse(value) catch {
+      InvalidFormat => ()
     } noraise {
-      color => Ok(color)
-    }
-    guard result is Err(InvalidFormat) else {
-      fail("expected invalid format for \{value}")
+      _ => fail("expected invalid format for \{value}")
     }
   }
 }
@@ -185,15 +180,10 @@ test "color/rgb parse rejects malformed public edge cases" {
     b"rgb:1/2/3/",
   ]
   for value in invalid {
-    let result : Result[@color.RGB, @color.ColorParseError] = try
-      @color.RGB::parse(value)
-    catch {
-      err => Err(err)
+    try @color.RGB::parse(value) catch {
+      InvalidFormat => ()
     } noraise {
-      color => Ok(color)
-    }
-    guard result is Err(InvalidFormat) else {
-      fail("expected invalid public parse input for \{value}")
+      _ => fail("expected invalid public parse input for \{value}")
     }
   }
 }
