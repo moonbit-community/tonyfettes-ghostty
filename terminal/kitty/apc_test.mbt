@@ -25,7 +25,6 @@ fn run_kitty_apc(
   cursor_y~ : UInt16 = 0,
   width_px~ : UInt32 = 800U,
   height_px~ : UInt32 = 480U,
-  decode_png? : (Bytes) -> @kitty.DecodedImage?,
 ) -> @kitty.ExecResult raise {
   guard parse_kitty_apc(bytes) is Some(command) else {
     fail("expected valid kitty APC command for \{bytes}")
@@ -38,7 +37,6 @@ fn run_kitty_apc(
     cursor_y~,
     width_px~,
     height_px~,
-    decode_png?,
   )
 }
 

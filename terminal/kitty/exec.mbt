@@ -77,11 +77,10 @@ pub fn State::execute(
   cursor_y~ : @screen.CellCountInt,
   width_px~ : UInt32,
   height_px~ : UInt32,
-  decode_png? : (Bytes) -> DecodedImage?,
 ) -> ExecResult {
   match command.control {
     Query(transmission) => {
-      let response = self.execute_query(transmission, command.data, decode_png?)
+      let response = self.execute_query(transmission, command.data)
       {
         response: encode_kitty_response(command.quiet, Some(response)),
         cursor_advance: None,
@@ -99,7 +98,6 @@ pub fn State::execute(
         cursor_y~,
         width_px~,
         height_px~,
-        decode_png?,
       )
       {
         response: encode_kitty_response(quiet, response),
@@ -118,7 +116,6 @@ pub fn State::execute(
         cursor_y~,
         width_px~,
         height_px~,
-        decode_png?,
       )
       {
         response: encode_kitty_response(quiet, response),
@@ -164,7 +161,6 @@ fn State::execute_query(
   self : State,
   transmission : KittyImageTransmission,
   data : Bytes,
-  decode_png? : (Bytes) -> DecodedImage?,
 ) -> KittyGraphicsResponse {
   ignore(self)
   // These parsed fields are preserved for upstream parity, but this state
@@ -188,7 +184,7 @@ fn State::execute_query(
     }
     None => {
       let loading = KittyGraphicsLoadingImage::new(transmission, data, No, None)
-      match finalize_kitty_graphics_loading(loading, 0UL, decode_png?) {
+      match finalize_kitty_graphics_loading(loading, 0UL) {
         Ok(_) => result
         Err(error) => {
           result.message = kitty_graphics_error_message(error)
@@ -212,7 +208,6 @@ fn State::execute_transmit(
   cursor_y~ : @screen.CellCountInt,
   width_px~ : UInt32,
   height_px~ : UInt32,
-  decode_png? : (Bytes) -> DecodedImage?,
 ) -> (KittyGraphicsQuiet, KittyGraphicsResponse?, CursorAdvance?) {
   // Offset/declared-size transport semantics are not modeled yet, but the
   // parsed header stays faithful to upstream.
@@ -247,7 +242,7 @@ fn State::execute_transmit(
       let pending_display = loading.display
       let seq = self.reserve_transmit_seq()
       self.loading = None
-      match finalize_kitty_graphics_loading(loading, seq, decode_png?) {
+      match finalize_kitty_graphics_loading(loading, seq) {
         Ok(image) => {
           let (finished, advance) = self.finish_transmit(
             transmission,
@@ -290,7 +285,7 @@ fn State::execute_transmit(
             (quiet, None, None)
           } else {
             let seq = self.reserve_transmit_seq()
-            match finalize_kitty_graphics_loading(loading, seq, decode_png?) {
+            match finalize_kitty_graphics_loading(loading, seq) {
               Ok(image) => {
                 let (finished, advance) = self.finish_transmit(
                   transmission,

@@ -35,13 +35,6 @@ pub fn CursorAdvance::cols(Self) -> UInt32
 pub fn CursorAdvance::index_rows(Self) -> Int32
 pub fn CursorAdvance::pin(Self) -> @screen.PageListPin
 
-#derive(Eq, @debug.Debug)
-type DecodedImage
-pub fn DecodedImage::data(Self) -> Bytes
-pub fn DecodedImage::height(Self) -> UInt32
-pub fn DecodedImage::new(width~ : UInt32, height~ : UInt32, data~ : Bytes) -> Self
-pub fn DecodedImage::width(Self) -> UInt32
-
 type ExecResult
 pub fn ExecResult::cursor_advance(Self) -> CursorAdvance?
 pub fn ExecResult::response(Self) -> Bytes?
@@ -131,7 +124,7 @@ pub fn SourceRect::x(Self) -> UInt32
 pub fn SourceRect::y(Self) -> UInt32
 
 type State
-pub fn State::execute(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32, decode_png? : (Bytes) -> DecodedImage?) -> ExecResult
+pub fn State::execute(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32) -> ExecResult
 pub fn State::full_reset(Self, @screen.PageList) -> Unit
 pub fn State::new() -> Self
 pub fn State::view(Self, screen~ : @screen.TerminalScreen, metrics~ : () -> ScreenMetrics) -> Graphics

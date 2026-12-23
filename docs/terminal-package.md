@@ -70,8 +70,7 @@ and input-encoding code lives in the sub-packages above.
   `@vt.Stream` and the per-stream `@kitty.ApcHandler`.
 - [`effects.mbt`](../terminal/effects.mbt) defines `Effect` (`WritePty`,
   `RingBell`, `SetTitle`), `ResizeError`, and the internal host configuration
-  (`color_scheme`, `device_attributes`, `enquiry`, `xtversion`, and optional
-  `decode_png` returning `@kitty.DecodedImage?`).
+  (`color_scheme`, `device_attributes`, `enquiry`, and `xtversion`).
 
 ### Integrated state
 
