@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty/terminal/internal/wcwidth"
+package "moonbit-community/ghostty/terminal/internal/wcwidth"
 
 // Values
 pub fn codepoint_width(UInt32) -> Int32

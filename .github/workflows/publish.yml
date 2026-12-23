@@ -1,0 +1,150 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run validation and moon publish --dry-run without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify version metadata
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, sys
+
+          root_mod = pathlib.Path("moon.mod").read_text()
+          name_match = re.search(r'(?m)^name\s*=\s*"([^"]+)"', root_mod)
+          ver_match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', root_mod)
+          if not name_match or not ver_match:
+              sys.exit("Failed to parse name/version from moon.mod")
+
+          name = name_match.group(1)
+          version = ver_match.group(1)
+          print(f"Module: {name}@{version}")
+
+          if name != "moonbit-community/ghostty":
+              sys.exit(f"Unexpected module name: {name}")
+
+          ref = os.environ.get("GITHUB_REF", "")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          if ref.startswith("refs/tags/v") and ref_name != f"v{version}":
+              sys.exit(f"Tag {ref_name} does not match moon.mod version v{version}")
+
+          expected_pin = f'"{name}@{version}"'
+          for member in ("examples/moon.mod", "bench/moon.mod"):
+              text = pathlib.Path(member).read_text()
+              if expected_pin not in text:
+                  sys.exit(f"{member} does not pin {expected_pin}")
+          PY
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: Check all targets
+        run: moon check --target all
+
+      - name: Run tests
+        run: |
+          moon test --target wasm
+          moon test --target wasm-gc
+          moon test --target js
+          moon test --target native
+
+      - name: Check formatting and interfaces
+        run: |
+          moon fmt && git diff --exit-code
+          moon info && git diff --exit-code
+
+      - name: Verify package contents
+        run: moon package --list
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: Configure Mooncakes credentials
+        env:
+          MOONCAKES_CREDENTIALS: ${{ secrets.MOONCAKES_MOONBIT_COMMUNITY_TOKEN || secrets.MOONCAKES_TOKEN }}
+        run: |
+          if [ -z "$MOONCAKES_CREDENTIALS" ]; then
+            echo "Error: configure MOONCAKES_MOONBIT_COMMUNITY_TOKEN (or MOONCAKES_TOKEN) secret with credentials.json content." >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/.moon"
+          chmod 700 "$HOME/.moon"
+          printf '%s\n' "$MOONCAKES_CREDENTIALS" > "$HOME/.moon/credentials.json"
+          chmod 600 "$HOME/.moon/credentials.json"
+          moon whoami
+
+      - name: Dry-run publish
+        run: moon publish --dry-run
+
+      - name: Publish to mooncakes.io
+        if: github.event_name != 'workflow_dispatch' || inputs.dry_run != true
+        run: moon publish
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f "$HOME/.moon/credentials.json"
+
+  github-release:
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "GitHub Release $GITHUB_REF_NAME already exists."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes \
+              --verify-tag
+          fi

@@ -1,9 +1,9 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty/terminal/kitty"
+package "moonbit-community/ghostty/terminal/kitty"
 
 import {
+  "moonbit-community/ghostty/terminal/screen",
   "moonbitlang/core/debug",
-  "tonyfettes/ghostty/terminal/screen",
 }
 
 // Values

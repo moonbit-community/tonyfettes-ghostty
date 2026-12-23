@@ -1,9 +1,9 @@
 import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/utf8",
-  "tonyfettes/ghostty/terminal/color",
-  "tonyfettes/ghostty/terminal/internal/ascii",
-  "tonyfettes/ghostty/terminal/vt/internal/parse_table",
+  "moonbit-community/ghostty/terminal/color",
+  "moonbit-community/ghostty/terminal/internal/ascii",
+  "moonbit-community/ghostty/terminal/vt/internal/parse_table",
 }
 
 import {

@@ -1,9 +1,9 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty/terminal/input"
+package "moonbit-community/ghostty/terminal/input"
 
 import {
+  "moonbit-community/ghostty/terminal/vt",
   "moonbitlang/core/debug",
-  "tonyfettes/ghostty/terminal/vt",
 }
 
 // Values

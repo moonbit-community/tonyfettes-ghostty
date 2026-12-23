@@ -1,8 +1,8 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty-bench/workloads"
+package "moonbit-community/ghostty-bench/workloads"
 
 import {
-  "tonyfettes/ghostty/terminal",
+  "moonbit-community/ghostty/terminal",
 }
 
 // Values

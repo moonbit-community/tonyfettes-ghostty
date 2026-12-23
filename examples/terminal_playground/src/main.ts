@@ -1,5 +1,5 @@
 const WASM_URL =
-  "../../_build/wasm-gc/debug/build/tonyfettes/ghostty-examples/terminal_playground/core/core.wasm";
+  "../../_build/wasm-gc/debug/build/moonbit-community/ghostty-examples/terminal_playground/core/core.wasm";
 
 const ESC = "\u001B";
 const BEL = "\u0007";

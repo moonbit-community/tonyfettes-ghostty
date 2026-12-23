@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty-examples/terminal_playground/core"
+package "moonbit-community/ghostty-examples/terminal_playground/core"
 
 // Values
 pub fn playground_apply_text(Int32, String) -> Unit

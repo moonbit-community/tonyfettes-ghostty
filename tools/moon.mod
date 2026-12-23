@@ -1,6 +1,8 @@
-name = "tonyfettes/ghostty-tools"
+name = "moonbit-community/ghostty-tools"
 
 version = "0.1.0"
+
+private = true
 
 import {
   "moonbitlang/async@0.22.11",
