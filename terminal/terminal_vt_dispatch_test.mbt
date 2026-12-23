@@ -815,3 +815,26 @@ test "terminal vt dispatch/applies query responses title truncation and passive 
     fail("expected later printable text to remain functional")
   }
 }
+
+///|
+test "DECSLRM reset and cursor bounds use live terminal dimensions after resize" {
+  let terminal = @terminal.Terminal::new()
+  terminal.resize(columns=145, rows=39)
+
+  // Neovim vsplit scrolling enables DECSLRM (?69h), sets margins, then resets (?69l).
+  feed_vt(terminal, b"\x1B[?69h\x1B[31;145s\x1B[?69l")
+  assert_eq(terminal.cursor_left_margin(), 0)
+  assert_eq(terminal.cursor_right_margin(), 144)
+
+  // Writing 110 characters on row 0 must stay on row 0 (never wrap at column 80).
+  feed_vt(terminal, b"\x1B[1;1H")
+  feed_vt(terminal, @utf8.encode(repeat_ascii_string(b'A', 110)))
+  assert_eq(terminal.cursor_y(), 0)
+  assert_eq(terminal.cursor_x(), 110)
+
+  // Cursor movement outside restricted scroll margins uses live rows/cols (39/145).
+  feed_vt(terminal, b"\x1B[1;20r\x1B[25;1H\x1B[5B")
+  assert_eq(terminal.cursor_y(), 29)
+  feed_vt(terminal, b"\x1B[?69h\x1B[1;50s\x1B[1;90H\x1B[10C")
+  assert_eq(terminal.cursor_x(), 99)
+}
