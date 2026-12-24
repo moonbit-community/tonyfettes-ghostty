@@ -41,7 +41,7 @@ jobs:
           version = ver_match.group(1)
           print(f"Module: {name}@{version}")
 
-          if name != "moonbit-community/ghostty":
+          if name != "tonyfettes/ghostty":
               sys.exit(f"Unexpected module name: {name}")
 
           ref = os.environ.get("GITHUB_REF", "")
@@ -105,10 +105,10 @@ jobs:
 
       - name: Configure Mooncakes credentials
         env:
-          MOONCAKES_CREDENTIALS: ${{ secrets.MOONCAKES_MOONBIT_COMMUNITY_TOKEN || secrets.MOONCAKES_TOKEN }}
+          MOONCAKES_CREDENTIALS: ${{ secrets.MOONCAKES_TOKEN || secrets.MOONCAKES_TONYFETTES_TOKEN }}
         run: |
           if [ -z "$MOONCAKES_CREDENTIALS" ]; then
-            echo "Error: configure MOONCAKES_MOONBIT_COMMUNITY_TOKEN (or MOONCAKES_TOKEN) secret with credentials.json content." >&2
+            echo "Error: configure MOONCAKES_TOKEN (or MOONCAKES_TONYFETTES_TOKEN) secret with tonyfettes credentials.json content." >&2
             exit 1
           fi
           mkdir -p "$HOME/.moon"

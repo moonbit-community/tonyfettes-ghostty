@@ -1,7 +1,7 @@
 import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/utf8",
-  "moonbit-community/ghostty/terminal/internal/ascii",
-  "moonbit-community/ghostty/terminal/screen",
-  "moonbit-community/ghostty/terminal/vt",
+  "tonyfettes/ghostty/terminal/internal/ascii",
+  "tonyfettes/ghostty/terminal/screen",
+  "tonyfettes/ghostty/terminal/vt",
 }

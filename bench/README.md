@@ -1,7 +1,7 @@
 # bench
 
 Terminal benchmarks, as a separate workspace module
-(`moonbit-community/ghostty-bench`). Each workload is defined once in the shared
+(`tonyfettes/ghostty-bench`). Each workload is defined once in the shared
 `workloads/` package and exposed two ways:
 
 ## Statistics — `moon bench`

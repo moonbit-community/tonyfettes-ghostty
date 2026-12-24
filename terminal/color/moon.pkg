@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/ghostty/terminal/internal/cimap",
+  "tonyfettes/ghostty/terminal/internal/cimap",
 }
 
 import {

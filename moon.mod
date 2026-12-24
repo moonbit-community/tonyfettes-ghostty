@@ -1,4 +1,4 @@
-name = "moonbit-community/ghostty"
+name = "tonyfettes/ghostty"
 
 version = "0.6.0"
 

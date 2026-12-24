@@ -15,7 +15,7 @@ import {
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-  "moonbit-community/ghostty/terminal",
+  "tonyfettes/ghostty/terminal",
 }
 
 supported_targets = "native"

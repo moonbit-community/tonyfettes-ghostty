@@ -1,13 +1,13 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-community/ghostty/terminal"
+package "tonyfettes/ghostty/terminal"
 
 import {
-  "moonbit-community/ghostty/terminal/color",
-  "moonbit-community/ghostty/terminal/input",
-  "moonbit-community/ghostty/terminal/kitty",
-  "moonbit-community/ghostty/terminal/screen",
-  "moonbit-community/ghostty/terminal/vt",
   "moonbitlang/core/debug",
+  "tonyfettes/ghostty/terminal/color",
+  "tonyfettes/ghostty/terminal/input",
+  "tonyfettes/ghostty/terminal/kitty",
+  "tonyfettes/ghostty/terminal/screen",
+  "tonyfettes/ghostty/terminal/vt",
 }
 
 // Values

@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/ghostty-bench/workloads",
+  "tonyfettes/ghostty-bench/workloads",
 }
 
 pkgtype(kind: "executable")
