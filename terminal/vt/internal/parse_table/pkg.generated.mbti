@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-community/ghostty/terminal/vt/internal/parse_table"
+package "tonyfettes/ghostty/terminal/vt/internal/parse_table"
 
 // Values
 pub const ParserStateCount : Int32 = 14

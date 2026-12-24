@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/ghostty/terminal",
+  "tonyfettes/ghostty/terminal",
 }
 
 import {

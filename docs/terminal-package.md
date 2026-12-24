@@ -1,6 +1,6 @@
 # The `terminal` Package — Navigation Map
 
-This is a reading guide for `moonbit-community/ghostty/terminal` and its sub-packages.
+This is a reading guide for `tonyfettes/ghostty/terminal` and its sub-packages.
 For the upstream parser architecture and invariants, see
 [`architecture.md`](architecture.md). This document maps the current MoonBit
 code; the [README](../README.md#scope) describes project scope.

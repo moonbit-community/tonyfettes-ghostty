@@ -1,4 +1,4 @@
-# moonbit-community/ghostty
+# tonyfettes/ghostty
 
 A MoonBit translation of the Ghostty terminal parser stack and terminal surface.
 
@@ -44,14 +44,14 @@ to read it), see [`docs/terminal-package.md`](docs/terminal-package.md).
 The main public package is:
 
 ```text
-moonbit-community/ghostty/terminal
+tonyfettes/ghostty/terminal
 ```
 
 In a MoonBit package, import it from `moon.pkg`:
 
 ```moonbit
 import {
-  "moonbit-community/ghostty/terminal"
+  "tonyfettes/ghostty/terminal"
   "moonbitlang/core/encoding/utf8"
 }
 ```

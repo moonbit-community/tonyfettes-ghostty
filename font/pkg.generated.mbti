@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-community/ghostty/font"
+package "tonyfettes/ghostty/font"
 
 import {
   "moonbitlang/core/debug",

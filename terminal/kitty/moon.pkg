@@ -4,8 +4,8 @@ import {
   "moonbitlang/core/compress/zlib",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",
-  "moonbit-community/ghostty/terminal/internal/ascii",
-  "moonbit-community/ghostty/terminal/screen",
+  "tonyfettes/ghostty/terminal/internal/ascii",
+  "tonyfettes/ghostty/terminal/screen",
 }
 
 import {

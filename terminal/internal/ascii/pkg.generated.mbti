@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-community/ghostty/terminal/internal/ascii"
+package "tonyfettes/ghostty/terminal/internal/ascii"
 
 import {
   "moonbitlang/core/buffer",
