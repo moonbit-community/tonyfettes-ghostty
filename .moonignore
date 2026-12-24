@@ -1,0 +1,24 @@
+.DS_Store
+_build/
+.mooncakes/
+.moonagent/
+
+# Upstream reference source is not part of the published MoonBit package.
+/upstream/
+
+# Local worktrees and handoff artifacts must stay out of release packages.
+/worktrees/
+/.tmp/
+/GTK_RENDERER_HANDOFF.md
+
+# Workspace members, benchmarks, tools, and repo-only files stay out of the published library.
+/moon.work
+/bench/
+/examples/
+/tools/
+/AGENTS.md
+/.envrc
+/.claude/
+/.github/
+/.gitmodules
+/.tokeignore

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "tonyfettes/ghostty/terminal/color"
+package "moonbit-community/ghostty/terminal/color"
 
 import {
   "moonbitlang/core/debug",

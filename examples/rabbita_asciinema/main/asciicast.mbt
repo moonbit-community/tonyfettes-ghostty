@@ -65,7 +65,7 @@ impl Show for CastParseError with fn output(self, logger) {
 fn sample_cast() -> String {
   "{\"version\":3,\"term\":{\"cols\":92,\"rows\":26,\"type\":\"xterm-256color\"},\"title\":\"ghostty replay\",\"env\":{\"SHELL\":\"/bin/zsh\"}}\n" +
   "[0.15,\"o\",\"\\u001b[38;5;42m$ moon check --target js\\u001b[0m\\r\\n\"]\n" +
-  "[0.28,\"o\",\"Checking tonyfettes/ghostty ...\\r\\n\"]\n" +
+  "[0.28,\"o\",\"Checking moonbit-community/ghostty ...\\r\\n\"]\n" +
   "[0.18,\"o\",\"Checked terminal parser.\\r\\n\\r\\n\"]\n" +
   "[0.25,\"m\",\"build\"]\n" +
   "[0.15,\"o\",\"\\u001b[38;5;81m$ moon -C examples build --target js --release rabbita_asciinema/main\\u001b[0m\\r\\n\"]\n" +

@@ -8,13 +8,13 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-  "tonyfettes/ghostty/terminal",
-  "tonyfettes/ghostty/terminal/color",
-  "tonyfettes/ghostty/terminal/screen",
+  "moonbit-community/ghostty/terminal",
+  "moonbit-community/ghostty/terminal/color",
+  "moonbit-community/ghostty/terminal/screen",
 }
 
 import {
-  "tonyfettes/ghostty/terminal/vt",
+  "moonbit-community/ghostty/terminal/vt",
 } for "wbtest"
 
 supported_targets = "js"
