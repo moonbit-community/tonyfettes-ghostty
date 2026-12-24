@@ -34,6 +34,7 @@ priv struct TerminalHostConfig {
   mut device_attributes : @vt.DeviceAttributes?
   mut enquiry : Bytes
   mut xtversion_response : Bytes?
+  mut kitty_mediums : @kitty.MediumSupport
 }
 
 ///|
@@ -42,11 +43,13 @@ fn TerminalHostConfig::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
+  kitty_mediums~ : @kitty.MediumSupport = @kitty.MediumSupport::none(),
 ) -> TerminalHostConfig {
   {
     color_scheme,
     device_attributes,
     enquiry,
     xtversion_response: build_xtversion_response(xtversion),
+    kitty_mediums,
   }
 }

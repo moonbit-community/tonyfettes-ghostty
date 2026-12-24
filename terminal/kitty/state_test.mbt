@@ -11,14 +11,14 @@ test "kitty graphics state/image replacement and newest lookup" {
     )
   })
 
-  // Allocate two images sharing number I=7; second (2147483648U) is newest.
+  // Allocate two images sharing number I=7; lowest free positive IDs (1, 2), second (2U) is newest.
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,I=7,f=24,s=1,v=1;QUFB").response(),
-    Some(b"\x1B_Gi=2147483647,I=7;OK\x1B\\"),
+    Some(b"\x1B_Gi=1,I=7;OK\x1B\\"),
   )
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,I=7,f=24,s=1,v=1;QkJC").response(),
-    Some(b"\x1B_Gi=2147483648,I=7;OK\x1B\\"),
+    Some(b"\x1B_Gi=2,I=7;OK\x1B\\"),
   )
   // Replace explicit ID=1 with updated data
   assert_eq(
@@ -33,10 +33,10 @@ test "kitty graphics state/image replacement and newest lookup" {
   guard graphics.image(1U) is Some(replaced) && replaced.data() == b"CCC" else {
     fail("expected image replacement by id")
   }
-  // Display by I=7 resolves to the newest image (2147483648U)
+  // Display by I=7 resolves to the newest image (2U)
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=p,I=7,U=1").response(),
-    Some(b"\x1B_Gi=2147483648,I=7;OK\x1B\\"),
+    Some(b"\x1B_Gi=2,I=7;OK\x1B\\"),
   )
 }
 
@@ -88,10 +88,10 @@ test "kitty graphics state/delete helpers" {
 
   ignore(run_kitty_apc(state, scrollback, b"Ga=T,i=1,p=4,f=24,s=1,v=1;QUFB"))
   ignore(run_kitty_apc(state, scrollback, b"Ga=T,I=2,p=5,f=24,s=1,v=1;QkJC"))
-  let second_id = 2147483647U
+  let second_id = 2U
 
   // Deleting an unrelated placement on image 2 with d=I keeps the still-used image
-  ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=I,i=2147483647,p=99"))
+  ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=I,i=2,p=99"))
   guard graphics.image(second_id) is Some(_) else {
     fail("expected used image to remain present")
   }

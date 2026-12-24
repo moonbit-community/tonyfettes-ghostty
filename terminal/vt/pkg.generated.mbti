@@ -871,10 +871,13 @@ pub fn StatusLineType::code(Self) -> UInt16
 pub fn StatusLineType::from_int(UInt16) -> Self?
 
 type Stream[H]
+pub fn[H] Stream::clear_pending_actions(Self[H]) -> Unit
+pub fn[H : StreamHandler] Stream::drain_pending_actions(Self[H]) -> Unit
 pub fn[H] Stream::handler(Self[H]) -> H
 pub fn[H] Stream::new(H) -> Self[H]
 pub fn[H : StreamHandler] Stream::next(Self[H], Byte) -> Unit
 pub fn[H : StreamHandler] Stream::next_slice(Self[H], BytesView) -> Unit
+pub fn[H : StreamHandler] Stream::next_slice_step(Self[H], BytesView) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum StreamAction {
@@ -1011,4 +1014,5 @@ pub(open) trait StreamHandler {
   fn set_attribute(Self, SgrAttribute) -> Unit = _
   fn apc_put(Self, Byte) -> Unit = _
   fn apc_put_slice(Self, BytesView) -> Unit = _
+  fn should_pause(Self) -> Bool = _
 }

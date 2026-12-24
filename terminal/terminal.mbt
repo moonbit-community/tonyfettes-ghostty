@@ -38,6 +38,7 @@ struct Terminal {
   mut cached_csi16t : Bytes?
   mut cached_csi18t : Bytes?
   mut scrollback_cleared : Bool
+  mut graphics_epoch : UInt64
 }
 
 ///|
@@ -46,12 +47,14 @@ pub fn Terminal::new(
   device_attributes? : @vt.DeviceAttributes,
   enquiry~ : Bytes = b"",
   xtversion~ : String = "",
+  kitty_mediums~ : @kitty.MediumSupport = @kitty.MediumSupport::none(),
 ) -> Terminal {
   let host = TerminalHostConfig::new(
     color_scheme?,
     device_attributes?,
     enquiry~,
     xtversion~,
+    kitty_mediums~,
   )
   let primary_storage = TerminalScreenStorage::new(
     DefaultRows,
@@ -93,6 +96,7 @@ pub fn Terminal::new(
     cached_csi16t: None,
     cached_csi18t: None,
     scrollback_cleared: false,
+    graphics_epoch: 0UL,
   }
 }
 
@@ -604,6 +608,14 @@ pub fn Terminal::set_xtversion(self : Terminal, xtversion : String) -> Unit {
 }
 
 ///|
+pub fn Terminal::set_kitty_mediums(
+  self : Terminal,
+  mediums : @kitty.MediumSupport,
+) -> Unit {
+  self.host.kitty_mediums = mediums
+}
+
+///|
 pub fn Terminal::resize(
   self : Terminal,
   columns~ : @screen.CellCountInt,
@@ -698,6 +710,7 @@ fn Terminal::restore_cursor(self : Terminal) -> Unit {
 fn Terminal::full_reset(self : Terminal) -> Unit {
   let rows = self.screen.grid.rows()
   let cols = self.screen.grid.cols()
+  self.graphics_epoch += 1UL
   self.primary_storage = TerminalScreenStorage::new(
     rows,
     cols,
