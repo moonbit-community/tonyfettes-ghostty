@@ -8,6 +8,10 @@ import {
   "tonyfettes/ghostty/terminal/screen",
 }
 
+import {
+  "moonbitlang/core/bench",
+} for "test"
+
 options(
   "allow-experimental-packages": [ "moonbitlang/core/compress/zlib" ],
 )
