@@ -2,14 +2,6 @@
 test "kitty graphics state/image replacement and newest lookup" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=800U,
-      height_px=480U,
-    )
-  })
 
   // Allocate two images sharing number I=7; lowest free positive IDs (1, 2), second (2U) is newest.
   assert_eq(
@@ -30,7 +22,7 @@ test "kitty graphics state/image replacement and newest lookup" {
     Some(b"\x1B_Gi=1;OK\x1B\\"),
   )
 
-  guard graphics.image(1U) is Some(replaced) && replaced.data() == b"CCC" else {
+  guard state.image(1U) is Some(replaced) && replaced.data() == b"CCC" else {
     fail("expected image replacement by id")
   }
   // Display by I=7 resolves to the newest image (2U)
@@ -44,14 +36,6 @@ test "kitty graphics state/image replacement and newest lookup" {
 test "kitty graphics state/internal and external placements" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=100U,
-      height_px=60U,
-    )
-  })
   ignore(run_kitty_apc(state, scrollback, b"Ga=t,i=1,f=24,s=1,v=1;QUFB"))
 
   // Two internal placements (p=0) get distinct internal IDs 0 and 1
@@ -61,7 +45,7 @@ test "kitty graphics state/internal and external placements" {
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=1,p=9,U=1"))
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=1,p=9,c=2,r=1"))
 
-  let placements = collect_placements(graphics)
+  let placements = state.placements()
   guard placements.length() == 3 &&
     placements[0].placement_id() == 0U &&
     placements[1].placement_id() == 1U &&
@@ -77,14 +61,6 @@ test "kitty graphics state/internal and external placements" {
 test "kitty graphics state/delete helpers" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=100U,
-      height_px=60U,
-    )
-  })
 
   ignore(run_kitty_apc(state, scrollback, b"Ga=T,i=1,p=4,f=24,s=1,v=1;QUFB"))
   ignore(run_kitty_apc(state, scrollback, b"Ga=T,I=2,p=5,f=24,s=1,v=1;QkJC"))
@@ -92,27 +68,25 @@ test "kitty graphics state/delete helpers" {
 
   // Deleting an unrelated placement on image 2 with d=I keeps the still-used image
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=I,i=2,p=99"))
-  guard graphics.image(second_id) is Some(_) else {
+  guard state.image(second_id) is Some(_) else {
     fail("expected used image to remain present")
   }
 
   // Delete placement p=4 on image 1 with d=I frees now-unused image 1
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=I,i=1,p=4"))
-  guard collect_placements(graphics).length() == 1 && graphics.image(1U) is None else {
+  guard state.placements().length() == 1 && state.image(1U) is None else {
     fail("expected delete-by-id with delete-unused")
   }
 
   // Non-deleting newest delete d=n removes placement while keeping image 2
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=n,I=2"))
-  guard collect_placements(graphics).length() == 0 &&
-    graphics.image(second_id) is Some(_) else {
+  guard state.placements().length() == 0 && state.image(second_id) is Some(_) else {
     fail("expected newest delete to keep image when requested")
   }
 
   // d=A clears all images and placements
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=A"))
-  guard graphics.image(second_id) is None &&
-    collect_placements(graphics).length() == 0 else {
+  guard state.image(second_id) is None && state.placements().length() == 0 else {
     fail("expected delete-all to clear state")
   }
 }
@@ -121,14 +95,7 @@ test "kitty graphics state/delete helpers" {
 test "kitty graphics state/png decoding validation and geometry" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=800U,
-      height_px=480U,
-    )
-  })
+  let grid = scrollback.active_grid()
 
   // Malformed PNG bytes return invalid data
   assert_eq(
@@ -150,7 +117,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, png_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=2;OK\x1B\\"),
   )
-  guard graphics.image(2U) is Some(png_image) &&
+  guard state.image(2U) is Some(png_image) &&
     png_image.width() == 1U &&
     png_image.height() == 1U &&
     png_image.format() == Rgba &&
@@ -177,7 +144,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, rgb_png_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=15;OK\x1B\\"),
   )
-  guard graphics.image(15U) is Some(rgb_png_img) &&
+  guard state.image(15U) is Some(rgb_png_img) &&
     rgb_png_img.width() == 2U &&
     rgb_png_img.height() == 1U &&
     rgb_png_img.format() == Rgba &&
@@ -203,7 +170,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, nrgba64_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=16;OK\x1B\\"),
   )
-  guard graphics.image(16U) is Some(nrgba64_img) &&
+  guard state.image(16U) is Some(nrgba64_img) &&
     nrgba64_img.data() == b"\x12\x56\x9A\x00" else {
     fail("expected 16-bit NRGBA64 PNG to preserve straight RGB high bytes")
   }
@@ -220,7 +187,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, gray_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=17;OK\x1B\\"),
   )
-  guard graphics.image(17U) is Some(gray_img) &&
+  guard state.image(17U) is Some(gray_img) &&
     gray_img.data() == b"\x2A\x2A\x2A\xFF\xE0\xE0\xE0\xFF" else {
     fail("expected grayscale PNG to expand to RGBA")
   }
@@ -255,7 +222,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, z_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=11;OK\x1B\\"),
   )
-  guard graphics.image(11U) is Some(z_img) &&
+  guard state.image(11U) is Some(z_img) &&
     z_img.width() == 2U &&
     z_img.height() == 1U &&
     z_img.format() == Rgba &&
@@ -279,8 +246,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, chunk2.to_bytes()).response(),
     Some(b"\x1B_Gi=12;OK\x1B\\"),
   )
-  guard graphics.image(12U) is Some(z_chunk_img) &&
-    z_chunk_img.data() == raw_rgba else {
+  guard state.image(12U) is Some(z_chunk_img) && z_chunk_img.data() == raw_rgba else {
     fail("expected chunked zlib transmission to decompress cleanly")
   }
   // Output exceeding expected dimensions (1x1 RGBA = 4 bytes, payload is 8 bytes) fails
@@ -300,7 +266,7 @@ test "kitty graphics state/png decoding validation and geometry" {
     run_kitty_apc(state, scrollback, z_png_cmd.to_bytes()).response(),
     Some(b"\x1B_Gi=14;OK\x1B\\"),
   )
-  guard graphics.image(14U) is Some(z_png_img) &&
+  guard state.image(14U) is Some(z_png_img) &&
     z_png_img.data() == b"\x10\x20\x30\x40" else {
     fail("expected zlib-compressed PNG transmission to decompress and decode")
   }
@@ -342,7 +308,7 @@ test "kitty graphics state/png decoding validation and geometry" {
   // Height-only aspect ratio scaling with offsets (r=2 -> 40px high, 80px wide; +1/+2 offset -> 9x3 grid)
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=1,p=8,X=1,Y=2,r=2"))
 
-  let placements = collect_placements(graphics)
+  let placements = state.placements()
   guard placements.length() == 8 else {
     fail("expected 8 placements for geometry checks")
   }
@@ -354,32 +320,32 @@ test "kitty graphics state/png decoding validation and geometry" {
   guard placements[1].source_rect().height() == 1U else {
     fail("expected explicit source height")
   }
-  let p2 = placements[2].pixel_size()
-  let g2 = placements[2].grid_size()
+  let p2 = placements[2].pixel_size(grid~, width_px=800U, height_px=480U)
+  let g2 = placements[2].grid_size(grid~, width_px=800U, height_px=480U)
   guard p2.width() == 4U &&
     p2.height() == 2U &&
     g2.cols() == 1U &&
     g2.rows() == 1U else {
     fail("expected native pixel size and ceil grid size")
   }
-  let p3 = placements[3].pixel_size()
+  let p3 = placements[3].pixel_size(grid~, width_px=800U, height_px=480U)
   guard p3.width() == 0U && p3.height() == 0U else {
     fail("expected zero-sized source rect handling")
   }
-  let p4 = placements[4].pixel_size()
+  let p4 = placements[4].pixel_size(grid~, width_px=800U, height_px=480U)
   guard p4.width() == 20U && p4.height() == 10U else {
     fail("expected width-only aspect sizing")
   }
-  let g5 = placements[5].grid_size()
+  let g5 = placements[5].grid_size(grid~, width_px=800U, height_px=480U)
   guard g5.cols() == 3U && g5.rows() == 2U else {
     fail("expected explicit grid sizing")
   }
-  let p6 = placements[6].pixel_size()
+  let p6 = placements[6].pixel_size(grid~, width_px=800U, height_px=480U)
   guard placements[6].is_virtual() && p6.width() == 20U && p6.height() == 60U else {
     fail("expected explicit row and column pixel sizing")
   }
-  let p7 = placements[7].pixel_size()
-  let g7 = placements[7].grid_size()
+  let p7 = placements[7].pixel_size(grid~, width_px=800U, height_px=480U)
+  let g7 = placements[7].grid_size(grid~, width_px=800U, height_px=480U)
   guard !placements[7].is_virtual() &&
     p7.height() == 40U &&
     p7.width() == 80U &&
@@ -389,19 +355,10 @@ test "kitty graphics state/png decoding validation and geometry" {
   }
 
   // Zero-dimension terminal metrics yield zero pixel/grid sizes
-  let zero_graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=0U,
-      height_px=0U,
-    )
-  })
-  let zero_placements = collect_placements(zero_graphics)
-  guard zero_placements[4].grid_size().cols() == 0U &&
-    zero_placements[4].grid_size().rows() == 0U &&
-    zero_placements[6].pixel_size().width() == 0U &&
-    zero_placements[6].pixel_size().height() == 0U else {
+  guard placements[4].grid_size(grid~, width_px=0U, height_px=0U).cols() == 0U &&
+    placements[4].grid_size(grid~, width_px=0U, height_px=0U).rows() == 0U &&
+    placements[6].pixel_size(grid~, width_px=0U, height_px=0U).width() == 0U &&
+    placements[6].pixel_size(grid~, width_px=0U, height_px=0U).height() == 0U else {
     fail("expected zero-dimension metrics to clamp sizes")
   }
 }
@@ -410,21 +367,13 @@ test "kitty graphics state/png decoding validation and geometry" {
 test "kitty graphics state/full reset clears images placements and pending chunks" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(3, 10, 10)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=100U,
-      height_px=60U,
-    )
-  })
 
   ignore(run_kitty_apc(state, scrollback, b"Ga=T,i=5,f=24,s=1,v=1;QUFB"))
   // Start a pending chunked transmission
   ignore(run_kitty_apc(state, scrollback, b"Ga=t,i=6,f=24,s=1,v=1,m=1;QQ=="))
 
   state.full_reset(scrollback)
-  guard graphics.image(5U) is None && collect_placements(graphics).length() == 0 else {
+  guard state.image(5U) is None && state.placements().length() == 0 else {
     fail("expected full reset to clear images and placements")
   }
   // Pending chunked transmission was cleared, so a continuation fails dimensions check
@@ -436,7 +385,7 @@ test "kitty graphics state/full reset clears images placements and pending chunk
   // No-op deletes on empty state remain safe
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=n,I=99"))
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=a"))
-  guard collect_placements(graphics).length() == 0 else {
+  guard state.placements().length() == 0 else {
     fail("expected no-op deletes on empty state")
   }
 }

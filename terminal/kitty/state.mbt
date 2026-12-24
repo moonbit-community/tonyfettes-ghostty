@@ -313,11 +313,6 @@ pub fn State::full_reset(self : State, scrollback : @screen.PageList) -> Unit {
 }
 
 ///|
-fn State::placements(self : State) -> Array[KittyGraphicsPlacement] {
-  self.placements
-}
-
-///|
 fn State::image_by_id(self : State, image_id : UInt32) -> Image? {
   let mut index = 0
   while index < self.images.length() {

@@ -41,16 +41,6 @@ fn run_kitty_apc(
 }
 
 ///|
-fn collect_placements(graphics : @kitty.Graphics) -> Array[@kitty.Placement] {
-  let iter = graphics.placement_iterator()
-  let result : Array[@kitty.Placement] = []
-  while iter.next() is Some(placement) {
-    result.push(placement)
-  }
-  result
-}
-
-///|
 test "apc/unknown command is ignored" {
   let handler = @kitty.ApcHandler::new()
   handler.start()
@@ -97,22 +87,14 @@ test "apc/valid transmit and display executes into graphics state" {
     fail("expected OK response for transmit-and-display")
   }
 
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=800U,
-      height_px=480U,
-    )
-  })
-  guard graphics.image(1U) is Some(image) &&
+  guard state.image(1U) is Some(image) &&
     image.format() == Rgb &&
     image.width() == 1U &&
     image.height() == 2U &&
     image.data().length() == 6 else {
     fail("expected parsed transmission fields and decoded payload")
   }
-  let placements = collect_placements(graphics)
+  let placements = state.placements()
   guard placements.length() == 1 &&
     placements[0].image_id() == 1U &&
     placements[0].placement_id() == 2U &&
@@ -149,15 +131,7 @@ test "apc/defaults and long unknown keys preserve upstream behavior" {
   guard ignored_long_key.response() == Some(b"\x1B_Gi=4;OK\x1B\\") else {
     fail("expected long-key ignore behavior to allow transmit")
   }
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=800U,
-      height_px=480U,
-    )
-  })
-  guard graphics.image(4U) is Some(image) &&
+  guard state.image(4U) is Some(image) &&
     image.format() == Rgb &&
     image.width() == 1U &&
     image.height() == 2U else {
@@ -169,7 +143,7 @@ test "apc/defaults and long unknown keys preserve upstream behavior" {
   guard display.response() == Some(b"\x1B_Gi=4,p=1;OK\x1B\\") else {
     fail("expected signed display command to succeed")
   }
-  let placements = collect_placements(graphics)
+  let placements = state.placements()
   guard placements.length() == 1 && placements[0].z() == -1 else {
     fail("expected signed z-index to be preserved")
   }

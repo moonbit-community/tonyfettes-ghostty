@@ -2,14 +2,6 @@
 test "kitty graphics exec/response quiet and transmit error branches" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=0U,
-      height_px=0U,
-    )
-  })
 
   // Quiet modes: q=1 suppresses OK but keeps errors; q=2 suppresses all.
   assert_eq(
@@ -59,7 +51,7 @@ test "kitty graphics exec/response quiet and transmit error branches" {
   assert_eq(run_kitty_apc(state, scrollback, b"Ga=t,m=1;QQ==").response(), None)
   // Final chunk with q=2 suppresses the invalid-data error and clears loading
   assert_eq(run_kitty_apc(state, scrollback, b"Ga=t,q=2,m=0;").response(), None)
-  guard graphics.image(9U) is None else {
+  guard state.image(9U) is None else {
     fail("expected failed chunked transmit not to store image")
   }
   // Loading state was cleared so a fresh chunked transmit with q=1 reports error
@@ -87,7 +79,7 @@ test "kitty graphics exec/response quiet and transmit error branches" {
     run_kitty_apc(state, scrollback, b"Ga=t,f=24,s=1,v=1;QUFB").response(),
     None,
   )
-  guard graphics.image(2147483647U) is Some(implicit_img) &&
+  guard state.image(2147483647U) is Some(implicit_img) &&
     implicit_img.id() == 2147483647U &&
     implicit_img.data() == b"AAA" else {
     fail("expected implicit-id transmit to allocate image starting at 2^31-1")
@@ -98,14 +90,6 @@ test "kitty graphics exec/response quiet and transmit error branches" {
 test "kitty graphics exec/display and delete edge branches" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    @kitty.ScreenMetrics::new(
-      grid=scrollback.active_grid(),
-      scrollback~,
-      width_px=0U,
-      height_px=0U,
-    )
-  })
 
   // Store image with number I=7 (allocates lowest free positive id 1U)
   assert_eq(
@@ -115,7 +99,7 @@ test "kitty graphics exec/display and delete edge branches" {
 
   // Display with neither image ID nor number emits no addressed response
   assert_eq(run_kitty_apc(state, scrollback, b"Ga=p").response(), None)
-  guard collect_placements(graphics).length() == 0 else {
+  guard state.placements().length() == 0 else {
     fail("expected unaddressed display not to create placement")
   }
 
@@ -124,7 +108,7 @@ test "kitty graphics exec/display and delete edge branches" {
     run_kitty_apc(state, scrollback, b"Ga=p,I=7,p=4,U=1").response(),
     Some(b"\x1B_Gi=1,I=7,p=4;OK\x1B\\"),
   )
-  let placements = collect_placements(graphics)
+  let placements = state.placements()
   guard placements.length() == 1 &&
     placements[0].image_id() == 1U &&
     placements[0].is_virtual() else {
@@ -145,7 +129,7 @@ test "kitty graphics exec/display and delete edge branches" {
 
   // Delete newest by image number and placement ID
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=n,I=7,p=4"))
-  guard collect_placements(graphics).length() == 0 else {
+  guard state.placements().length() == 0 else {
     fail("expected newest delete to remove placement")
   }
 
@@ -157,7 +141,7 @@ test "kitty graphics exec/display and delete edge branches" {
 
   // Unimplemented delete selector (d=Z) stays no-op
   ignore(run_kitty_apc(state, scrollback, b"Ga=d,d=Z,z=1"))
-  guard graphics.image(1U) is Some(_) else {
+  guard state.image(1U) is Some(_) else {
     fail("expected unimplemented delete selector to keep image")
   }
 }
@@ -171,22 +155,8 @@ test "kitty graphics exec/sans-io external mediums query transmit and errors" {
     temporary_file=true,
     shared_memory=true,
   )
-  let graphics = state.view(
-    screen=Primary,
-    metrics=fn() {
-      @kitty.ScreenMetrics::new(
-        grid=scrollback.active_grid(),
-        scrollback~,
-        width_px=800U,
-        height_px=480U,
-      )
-    },
-    mediums~,
-  )
-  guard graphics.supports_file_medium() &&
-    graphics.supports_temporary_file_medium() &&
-    graphics.supports_shared_memory_medium() else {
-    fail("expected configured medium capabilities on graphics view")
+  guard mediums.file() && mediums.temporary_file() && mediums.shared_memory() else {
+    fail("expected configured medium capabilities")
   }
 
   // Selective capability rejects disabled medium immediately without suspending.
@@ -234,7 +204,7 @@ test "kitty graphics exec/sans-io external mediums query transmit and errors" {
   assert_eq(shm_req.offset(), 0U)
   // Uncompressed 1x1 RGBA shm derives exact 4-byte pixel size when S=0.
   assert_eq(shm_req.size(), 4U)
-  assert_eq(shm_req.max_bytes(), graphics.image_storage_limit())
+  assert_eq(shm_req.max_bytes(), state.image_storage_limit())
   let query_res = state.complete_medium(
     shm_pending,
     b"\x01\x02\x03\x04",
@@ -246,7 +216,7 @@ test "kitty graphics exec/sans-io external mediums query transmit and errors" {
     height_px=480U,
   )
   assert_eq(query_res.response(), Some(b"\x1B_Gi=1;OK\x1B\\"))
-  assert_eq(graphics.image(1U), None)
+  assert_eq(state.image(1U), None)
 
   // Pre-pause validation rejects empty path and NUL byte in path immediately.
   for
@@ -341,7 +311,7 @@ test "kitty graphics exec/sans-io external mediums query transmit and errors" {
     advance.index_rows() == 1 else {
     fail("expected cursor advance on completed a=T")
   }
-  guard graphics.image(5U) is Some(img) && img.data() == raw_rgba else {
+  guard state.image(5U) is Some(img) && img.data() == raw_rgba else {
     fail("expected decompressed image data in state")
   }
 
@@ -430,18 +400,6 @@ test "kitty graphics exec/external medium protocol edge cases" {
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
   let mediums = @kitty.MediumSupport::all()
-  let graphics = state.view(
-    screen=Primary,
-    metrics=fn() {
-      @kitty.ScreenMetrics::new(
-        grid=scrollback.active_grid(),
-        scrollback~,
-        width_px=800U,
-        height_px=480U,
-      )
-    },
-    mediums~,
-  )
 
   // 1. Conflicting i and I on query must fail before suspending.
   guard parse_kitty_apc(b"Ga=q,i=1,I=2,t=f,f=24,s=1,v=1;L3RtcC9pbWc=")
@@ -558,7 +516,7 @@ test "kitty graphics exec/external medium protocol edge cases" {
     .response(),
     Some(b"\x1B_Gi=4;EINVAL: invalid data\x1B\\"),
   )
-  assert_eq(graphics.image(4U), None)
+  assert_eq(state.image(4U), None)
 
   // 4. Non-direct transmission abandons an in-progress direct chunked load.
   ignore(
@@ -597,8 +555,8 @@ test "kitty graphics exec/external medium protocol edge cases" {
     .response(),
     Some(b"\x1B_Gi=9;OK\x1B\\"),
   )
-  assert_eq(graphics.image(8U), None)
-  guard graphics.image(9U) is Some(img9) && img9.data() == b"XYZ" else {
+  assert_eq(state.image(8U), None)
+  guard state.image(9U) is Some(img9) && img9.data() == b"XYZ" else {
     fail("expected abandoned chunk to let image 9 load cleanly")
   }
 
@@ -606,7 +564,7 @@ test "kitty graphics exec/external medium protocol edge cases" {
   ignore(
     run_kitty_apc(state, scrollback, b"Ga=T,t=d,f=24,i=20,p=3,s=1,v=1;QUFB"),
   )
-  assert_eq(collect_placements(graphics).length(), 1)
+  assert_eq(state.placements().length(), 1)
 
   // Query on i=20 must NOT remove image 20 or its placement.
   guard parse_kitty_apc(b"Ga=q,t=f,f=24,i=20,s=1,v=1;L3RtcC9pbWc=")
@@ -627,8 +585,7 @@ test "kitty graphics exec/external medium protocol edge cases" {
     fail("expected query on i=20 to suspend")
   }
   ignore(state.fail_medium(query20_pending, NotFound, scrollback~))
-  guard graphics.image(20U) is Some(_) &&
-    collect_placements(graphics).length() == 1 else {
+  guard state.image(20U) is Some(_) && state.placements().length() == 1 else {
     fail("query must not remove existing image or placement")
   }
 
@@ -665,15 +622,15 @@ test "kitty graphics exec/external medium protocol edge cases" {
     .response(),
     Some(b"\x1B_Gi=20;OK\x1B\\"),
   )
-  guard graphics.image(20U) is Some(replaced20) &&
+  guard state.image(20U) is Some(replaced20) &&
     replaced20.data() == b"BBB" &&
-    collect_placements(graphics).length() == 0 else {
+    state.placements().length() == 0 else {
     fail("expected successful replacement to drop old placements")
   }
 
   // Failed file-backed replacement removes replaced image and its placements.
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=20,p=4;"))
-  assert_eq(collect_placements(graphics).length(), 1)
+  assert_eq(state.placements().length(), 1)
   guard state.execute_step(
       replace20,
       grid=scrollback.active_grid(),
@@ -691,8 +648,7 @@ test "kitty graphics exec/external medium protocol edge cases" {
     state.fail_medium(replace20_pending2, NotFound, scrollback~).response(),
     Some(b"\x1B_Gi=20;ENOENT: file not found\x1B\\"),
   )
-  guard graphics.image(20U) is None &&
-    collect_placements(graphics).length() == 0 else {
+  guard state.image(20U) is None && state.placements().length() == 0 else {
     fail("expected failed replacement to delete old image and placements")
   }
 }
@@ -702,18 +658,6 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
   let state = @kitty.State::new()
   let scrollback = @screen.PageList::new(24, 80, 0)
   let mediums = @kitty.MediumSupport::all()
-  let graphics = state.view(
-    screen=Primary,
-    metrics=fn() {
-      @kitty.ScreenMetrics::new(
-        grid=scrollback.active_grid(),
-        scrollback~,
-        width_px=800U,
-        height_px=480U,
-      )
-    },
-    mediums~,
-  )
 
   // 1. Sequential execute_step calls return PendingMedium values completed in order.
   guard parse_kitty_apc(b"Ga=t,t=f,f=24,i=1,s=1,v=1;L3RtcC9pbWc=") is Some(cmd1) &&
@@ -778,29 +722,29 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
     .response(),
     Some(b"\x1B_Gi=2;OK\x1B\\"),
   )
-  guard graphics.image(1U) is Some(img1) &&
+  guard state.image(1U) is Some(img1) &&
     img1.data() == b"AAA" &&
-    graphics.image(2U) is Some(img2) &&
+    state.image(2U) is Some(img2) &&
     img2.data() == b"BBB" else {
     fail("expected both sequential pending mediums to complete cleanly")
   }
 
   // 2. Direct single-shot replacement of an assigned ID clears old placements.
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=1,p=3;"))
-  assert_eq(collect_placements(graphics).length(), 1)
+  assert_eq(state.placements().length(), 1)
   assert_eq(
     run_kitty_apc(state, scrollback, b"Ga=t,t=d,f=24,i=1,s=1,v=1;Q0ND").response(),
     Some(b"\x1B_Gi=1;OK\x1B\\"),
   )
-  guard graphics.image(1U) is Some(direct_rep) &&
+  guard state.image(1U) is Some(direct_rep) &&
     direct_rep.data() == b"CCC" &&
-    collect_placements(graphics).length() == 0 else {
+    state.placements().length() == 0 else {
     fail("expected direct replacement a=t,i=1 to remove old placements")
   }
 
   // 3. Abandoning a chunked explicit-ID replacement deletes the old image and placement.
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=1,p=3;"))
-  assert_eq(collect_placements(graphics).length(), 1)
+  assert_eq(state.placements().length(), 1)
   ignore(
     run_kitty_apc(state, scrollback, b"Ga=t,t=d,f=24,i=1,s=1,v=1,m=1;QQ=="),
   )
@@ -817,8 +761,8 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
     is NeedMedium(pending2_again) else {
     fail("expected file transmit to abandon chunked replacement and suspend")
   }
-  assert_eq(graphics.image(1U), None)
-  assert_eq(collect_placements(graphics).length(), 0)
+  assert_eq(state.image(1U), None)
+  assert_eq(state.placements().length(), 0)
   assert_eq(
     state
     .complete_medium(
@@ -837,7 +781,7 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
 
   // 4. Preparation failure on explicit-ID replacement deletes old image and placement.
   ignore(run_kitty_apc(state, scrollback, b"Ga=p,i=2,p=5;"))
-  assert_eq(collect_placements(graphics).length(), 1)
+  assert_eq(state.placements().length(), 1)
   guard parse_kitty_apc(b"Ga=t,t=f,f=24,i=2,s=1,v=1;") is Some(bad_replace) else {
     fail("expected empty-path replacement command to parse")
   }
@@ -856,7 +800,7 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
       assert_eq(res.response(), Some(b"\x1B_Gi=2;EINVAL: invalid data\x1B\\"))
     NeedMedium(_) => fail("empty path must fail before suspending")
   }
-  guard graphics.image(2U) is None && collect_placements(graphics).length() == 0 else {
+  guard state.image(2U) is None && state.placements().length() == 0 else {
     fail(
       "expected preparation failure on replacement to delete image 2 and its placements",
     )
@@ -897,9 +841,9 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
       height_px=480U,
     ),
   )
-  guard graphics.image(2147483647U) is Some(client_img) &&
+  guard state.image(2147483647U) is Some(client_img) &&
     client_img.data() == b"AAA" &&
-    graphics.image(2147483648U) is Some(auto_img) &&
+    state.image(2147483648U) is Some(auto_img) &&
     auto_img.data() == b"ZZZ" else {
     fail(
       "expected automatic ID allocation to skip occupied client ID 2147483647",
@@ -984,7 +928,7 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
     .response(),
     Some(b"\x1B_Gi=31;EINVAL: invalid data\x1B\\"),
   )
-  assert_eq(graphics.image(31U), None)
+  assert_eq(state.image(31U), None)
 
   // 9. Dense numbered allocations stay O(1) amortized (2,000 uploads).
   let dense = @kitty.State::new()
@@ -1003,18 +947,6 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
   // 10. Chunked replacement uses the initial chunk's image ID (not the final chunk's).
   let chunk_state = @kitty.State::new()
   let chunk_scrollback = @screen.PageList::new(24, 80, 0)
-  let chunk_graphics = chunk_state.view(
-    screen=Primary,
-    metrics=fn() {
-      @kitty.ScreenMetrics::new(
-        grid=chunk_scrollback.active_grid(),
-        scrollback=chunk_scrollback,
-        width_px=800U,
-        height_px=480U,
-      )
-    },
-    mediums~,
-  )
   ignore(
     run_kitty_apc(
       chunk_state, chunk_scrollback, b"Ga=T,t=d,f=24,i=1,p=1,s=1,v=1;QUFB",
@@ -1025,7 +957,7 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
       chunk_state, chunk_scrollback, b"Ga=T,t=d,f=24,i=2,p=2,s=1,v=1;QkJC",
     ),
   )
-  assert_eq(collect_placements(chunk_graphics).length(), 2)
+  assert_eq(chunk_state.placements().length(), 2)
   // Normal final chunk with only m=0 clears old placements of i=1.
   ignore(
     run_kitty_apc(
@@ -1036,10 +968,10 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
     run_kitty_apc(chunk_state, chunk_scrollback, b"Gm=0;Qw==").response(),
     Some(b"\x1B_Gi=1;OK\x1B\\"),
   )
-  guard chunk_graphics.image(1U) is Some(c1) &&
+  guard chunk_state.image(1U) is Some(c1) &&
     c1.data() == b"CCC" &&
-    chunk_graphics.image(2U) is Some(_) &&
-    collect_placements(chunk_graphics).length() == 1 else {
+    chunk_state.image(2U) is Some(_) &&
+    chunk_state.placements().length() == 1 else {
     fail("expected chunked replacement of i=1 to remove only i=1 placements")
   }
   // Final chunk specifying a different i=2 must NOT delete unrelated image 2.
@@ -1053,11 +985,11 @@ test "kitty graphics exec/stateless pending medium, direct replacements, and O(1
     run_kitty_apc(chunk_state, chunk_scrollback, b"Gi=2,m=0;RA==").response(),
     Some(b"\x1B_Gi=1;OK\x1B\\"),
   )
-  guard chunk_graphics.image(1U) is Some(c1b) &&
+  guard chunk_state.image(1U) is Some(c1b) &&
     c1b.data() == b"DDD" &&
-    chunk_graphics.image(2U) is Some(c2) &&
+    chunk_state.image(2U) is Some(c2) &&
     c2.data() == b"BBB" &&
-    collect_placements(chunk_graphics).length() == 1 else {
+    chunk_state.placements().length() == 1 else {
     fail("expected final chunk i=2 not to delete unrelated image 2")
   }
 }

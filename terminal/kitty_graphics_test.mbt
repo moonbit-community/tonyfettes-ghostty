@@ -1,8 +1,8 @@
 ///|
 fn next_placement(
-  graphics : @kitty.Graphics,
+  graphics : @terminal.KittyGraphics,
   layer~ : @kitty.PlacementLayer = All,
-) -> @kitty.Placement raise {
+) -> @terminal.KittyPlacement raise {
   let iter = graphics.placement_iterator(layer~)
   match iter.next() {
     Some(placement) => placement
@@ -12,7 +12,7 @@ fn next_placement(
 
 ///|
 fn placement_count(
-  graphics : @kitty.Graphics,
+  graphics : @terminal.KittyGraphics,
   layer~ : @kitty.PlacementLayer = All,
 ) -> Int32 {
   let iter = graphics.placement_iterator(layer~)
@@ -231,14 +231,18 @@ test "kitty graphics/stale placements drop coordinate queries after reset" {
     b"\x1B_Ga=T,t=d,f=24,i=1,p=1,s=1,v=2,c=1,r=1;////////\x1B\\",
   )
 
-  let placement = next_placement(terminal.kitty_graphics())
+  let graphics = terminal.kitty_graphics()
+  let placement = next_placement(graphics)
   terminal.reset()
   let rect_missing = match placement.rect() {
     None => true
     Some(_) => false
   }
-  guard rect_missing && placement.viewport_position() == None else {
-    fail("expected reset to invalidate stale placement row-id queries")
+  guard rect_missing &&
+    placement.viewport_position() == None &&
+    graphics.image(1U) == None &&
+    placement_count(graphics) == 0 else {
+    fail("expected reset to invalidate stale placement and graphics queries")
   }
 }
 

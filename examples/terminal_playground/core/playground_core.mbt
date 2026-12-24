@@ -643,7 +643,7 @@ fn json_selection_rect(
 ///|
 fn json_kitty_placement(
   terminal : @terminal.Terminal,
-  placement : @kitty.Placement,
+  placement : @terminal.KittyPlacement,
 ) -> Json {
   let pixel_size = placement.pixel_size()
   let grid_size = placement.grid_size()

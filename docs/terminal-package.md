@@ -46,7 +46,7 @@ the source of truth for dependencies:
 | [`vt`](../terminal/vt/) | `color`, `internal/ascii`, `vt/internal/parse_table` | Complete VT parser and protocol layer: DEC ANSI parser, UTF-8 decoder, CSI, SGR, OSC, `Stream`, ANSI constants, modes, charsets, device/size reports, `MouseShape` |
 | [`screen`](../terminal/screen/) | `color`, `vt` | Complete screen model: geometry (`CellCountInt`, `Point`, `Coordinate`), cell/row/grapheme `Page*` values, `CellStyle`/`StyleTable`, hyperlinks, cursor, tab stops, protected/display/metadata/semantic state, `ScreenGridState`, `PageList` (scrollback, viewport, pins, reflow, saved cursor), `Selection` |
 | [`input`](../terminal/input/) | `vt`, `screen`, `internal/ascii` | Host input models and encoders: `KeyEvent`, `MouseInputEvent`, `KeyEncoder`, `MouseEncoder`, focus reports, bracketed paste |
-| [`kitty`](../terminal/kitty/) | `screen`, `internal/ascii` | Kitty graphics protocol: APC handler, command parser, image/placement storage & execution, and read-only `Graphics`/`Placement` query views |
+| [`kitty`](../terminal/kitty/) | `screen`, `internal/ascii` | Kitty graphics protocol: APC handler, command parser, image/placement storage & execution, and explicit-geometry `Placement` queries |
 
 ## The hub: `terminal/` files, grouped by job
 
@@ -64,7 +64,7 @@ and input-encoding code lives in the sub-packages above.
   - [`terminal_modes.mbt`](../terminal/terminal_modes.mbt) (mode toggles, screen switching, margins)
   - [`terminal_colors.mbt`](../terminal/terminal_colors.mbt) (OSC/Kitty color operations)
   - [`terminal_queries.mbt`](../terminal/terminal_queries.mbt) (device/size/title/mode queries and semantic prompts)
-  - [`terminal_kitty.mbt`](../terminal/terminal_kitty.mbt) (thin glue connecting APC/Kitty execution to `@kitty`)
+  - [`terminal_kitty.mbt`](../terminal/terminal_kitty.mbt) (APC/Kitty execution glue and live `KittyGraphics`/`KittyPlacement` views)
 - [`stream.mbt`](../terminal/stream.mbt) defines `Stream` and
   `Terminal::vt_stream()` (mirrors upstream `stream_terminal.zig`), wrapping
   `@vt.Stream` and the per-stream `@kitty.ApcHandler`.
