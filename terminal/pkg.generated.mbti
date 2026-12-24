@@ -55,6 +55,38 @@ pub fn FormatterTerminalExtra::new(palette? : Bool, modes? : Bool, scrolling_reg
 pub fn FormatterTerminalExtra::none() -> Self
 pub fn FormatterTerminalExtra::styles() -> Self
 
+type KittyGraphics
+pub fn KittyGraphics::image(Self, UInt32) -> @kitty.Image?
+pub fn KittyGraphics::image_storage_limit(Self) -> UInt32
+pub fn KittyGraphics::placement_iterator(Self, layer? : @kitty.PlacementLayer) -> KittyPlacementIterator
+pub fn KittyGraphics::supports_file_medium(Self) -> Bool
+pub fn KittyGraphics::supports_shared_memory_medium(Self) -> Bool
+pub fn KittyGraphics::supports_temporary_file_medium(Self) -> Bool
+
+type KittyPlacement
+pub fn KittyPlacement::columns(Self) -> UInt32
+pub fn KittyPlacement::grid_size(Self) -> @kitty.GridSize
+pub fn KittyPlacement::image(Self) -> @kitty.Image
+pub fn KittyPlacement::image_id(Self) -> UInt32
+pub fn KittyPlacement::is_virtual(Self) -> Bool
+pub fn KittyPlacement::pixel_size(Self) -> @kitty.PixelSize
+pub fn KittyPlacement::placement_id(Self) -> UInt32
+pub fn KittyPlacement::rect(Self) -> @screen.Selection?
+pub fn KittyPlacement::render_info(Self) -> @kitty.RenderInfo
+pub fn KittyPlacement::rows(Self) -> UInt32
+pub fn KittyPlacement::source_height(Self) -> UInt32
+pub fn KittyPlacement::source_rect(Self) -> @kitty.SourceRect
+pub fn KittyPlacement::source_width(Self) -> UInt32
+pub fn KittyPlacement::source_x(Self) -> UInt32
+pub fn KittyPlacement::source_y(Self) -> UInt32
+pub fn KittyPlacement::viewport_position(Self) -> @kitty.ViewportPosition?
+pub fn KittyPlacement::x_offset(Self) -> UInt32
+pub fn KittyPlacement::y_offset(Self) -> UInt32
+pub fn KittyPlacement::z(Self) -> Int32
+
+type KittyPlacementIterator
+pub fn KittyPlacementIterator::next(Self) -> KittyPlacement?
+
 #derive(Eq, @debug.Debug)
 pub(all) enum RenderDirty {
   False
@@ -142,7 +174,7 @@ pub fn Terminal::default_foreground_color(Self) -> @color.RGB?
 pub fn Terminal::default_palette(Self) -> Array[@color.RGB]
 pub fn Terminal::foreground_color(Self) -> @color.RGB?
 pub fn Terminal::height_px(Self) -> UInt32
-pub fn Terminal::kitty_graphics(Self) -> @kitty.Graphics
+pub fn Terminal::kitty_graphics(Self) -> KittyGraphics
 pub fn Terminal::kitty_keyboard_flags(Self) -> @vt.KittyKeyboardFlags
 pub fn Terminal::mode_get(Self, @vt.Mode) -> Bool
 pub fn Terminal::mode_set(Self, @vt.Mode, Bool) -> Unit

@@ -30,99 +30,43 @@ struct RenderInfo {
 }
 
 ///|
-/// Live screen geometry snapshot queried by `Graphics` and `Placement` views.
-struct ScreenMetrics {
-  grid : @screen.ScreenGridState
-  scrollback : @screen.PageList
-  width_px : UInt32
-  height_px : UInt32
-}
-
-///|
-pub fn ScreenMetrics::new(
-  grid~ : @screen.ScreenGridState,
-  scrollback~ : @screen.PageList,
-  width_px~ : UInt32,
-  height_px~ : UInt32,
-) -> ScreenMetrics {
-  { grid, scrollback, width_px, height_px, }
-}
-
-///|
-struct Graphics {
-  state : State
-  screen : @screen.TerminalScreen
-  metrics : () -> ScreenMetrics
-  mediums : MediumSupport
-}
-
-///|
+/// Snapshot of a Kitty graphics placement paired with its backing `Image`.
+///
+/// Geometry queries take explicit screen geometry (`grid`, `scrollback`,
+/// `width_px`, `height_px`) so `terminal/kitty` stays free of back-references
+/// to `Terminal`.
 struct Placement {
-  screen : @screen.TerminalScreen
-  metrics : () -> ScreenMetrics
   image_snapshot : Image
   placement : KittyGraphicsPlacement
 }
 
 ///|
-struct PlacementIterator {
-  entries : Array[Placement]
-  mut index : Int32
-}
-
-///|
-pub fn State::view(
-  self : State,
-  screen~ : @screen.TerminalScreen,
-  metrics~ : () -> ScreenMetrics,
-  mediums~ : MediumSupport = MediumSupport::none(),
-) -> Graphics {
-  { state: self, screen, metrics, mediums, }
-}
-
-///|
-pub fn Graphics::image_storage_limit(self : Graphics) -> UInt32 {
+pub fn State::image_storage_limit(self : State) -> UInt32 {
   ignore(self)
   DefaultImageStorageLimit
 }
 
 ///|
-pub fn Graphics::supports_file_medium(self : Graphics) -> Bool {
-  self.mediums.file()
+pub fn State::image(self : State, image_id : UInt32) -> Image? {
+  self.image_by_id(image_id)
 }
 
 ///|
-pub fn Graphics::supports_temporary_file_medium(self : Graphics) -> Bool {
-  self.mediums.temporary_file()
-}
-
-///|
-pub fn Graphics::supports_shared_memory_medium(self : Graphics) -> Bool {
-  self.mediums.shared_memory()
-}
-
-///|
-pub fn Graphics::image(self : Graphics, image_id : UInt32) -> Image? {
-  self.state.image_by_id(image_id)
-}
-
-///|
-pub fn Graphics::placement_iterator(
-  self : Graphics,
+pub fn State::placements(
+  self : State,
   layer~ : PlacementLayer = All,
-) -> PlacementIterator {
-  { entries: public_placements(self, layer), index: 0, }
-}
-
-///|
-pub fn PlacementIterator::next(self : PlacementIterator) -> Placement? {
-  if self.index < 0 || self.index >= self.entries.length() {
-    None
-  } else {
-    let current = self.entries[self.index]
-    self.index += 1
-    Some(current)
+) -> Array[Placement] {
+  let result : Array[Placement] = []
+  for placement in self.placements {
+    if !layer.matches(placement.z) {
+      continue
+    }
+    match self.image_by_id(placement.image_id) {
+      Some(image) => result.push({ image_snapshot: image, placement, })
+      None => ()
+    }
   }
+  result
 }
 
 ///|
@@ -191,27 +135,33 @@ pub fn Placement::z(self : Placement) -> Int32 {
 }
 
 ///|
-pub fn Placement::rect(self : Placement) -> @screen.Selection? {
+pub fn Placement::rect(
+  self : Placement,
+  screen~ : @screen.TerminalScreen,
+  grid~ : @screen.ScreenGridState,
+  scrollback~ : @screen.PageList,
+  width_px~ : UInt32,
+  height_px~ : UInt32,
+) -> @screen.Selection? {
   let placement_pin = match self.placement.location {
     Pin(pin) => pin
     Virtual => return None
   }
-  let m = (self.metrics)()
-  let size = self.grid_size()
+  let size = self.grid_size(grid~, width_px~, height_px~)
   if size.cols() == 0U || size.rows() == 0U {
     return None
   }
 
   let top_left_point = match
-    m.scrollback.point_from_pin(m.grid, placement_pin, Screen) {
+    scrollback.point_from_pin(grid, placement_pin, Screen) {
     Some(value) => value
     None => return None
   }
-  let pin_x = match m.scrollback.pin_x(placement_pin) {
+  let pin_x = match scrollback.pin_x(placement_pin) {
     Some(value) => value
     None => return None
   }
-  let total_rows = m.scrollback.total_rows(m.grid.rows()).reinterpret_as_int()
+  let total_rows = scrollback.total_rows(grid.rows()).reinterpret_as_int()
   if total_rows <= 0 {
     return None
   }
@@ -224,11 +174,11 @@ pub fn Placement::rect(self : Placement) -> @screen.Selection? {
   )
   let end_x = kitty_min_int(
     pin_x.to_int() + size.cols().reinterpret_as_int() - 1,
-    m.grid.cols().to_int() - 1,
+    grid.cols().to_int() - 1,
   )
   let bottom_right = match
-    m.scrollback.pin(
-      m.grid,
+    scrollback.pin(
+      grid,
       Screen(
         @screen.Coordinate::new(end_x.to_uint16(), end_y.reinterpret_as_uint()),
       ),
@@ -236,66 +186,79 @@ pub fn Placement::rect(self : Placement) -> @screen.Selection? {
     Some(value) => value
     None => return None
   }
-  let top_left = match m.scrollback.pin_from_tracked_pin(placement_pin) {
+  let top_left = match scrollback.pin_from_tracked_pin(placement_pin) {
     Some(value) => value
     None => {
-      m.scrollback.untrack_pin(bottom_right)
+      scrollback.untrack_pin(bottom_right)
       return None
     }
   }
   Some(
     @screen.Selection::new(
-      @screen.Pin::new(screen=self.screen, pin=top_left),
-      @screen.Pin::new(screen=self.screen, pin=bottom_right),
+      @screen.Pin::new(screen~, pin=top_left),
+      @screen.Pin::new(screen~, pin=bottom_right),
       true,
     ),
   )
 }
 
 ///|
-pub fn Placement::pixel_size(self : Placement) -> PixelSize {
-  let m = (self.metrics)()
+pub fn Placement::pixel_size(
+  self : Placement,
+  grid~ : @screen.ScreenGridState,
+  width_px~ : UInt32,
+  height_px~ : UInt32,
+) -> PixelSize {
   self.placement.pixel_size(
     self.image_snapshot,
-    m.grid.cols(),
-    m.grid.rows(),
-    m.width_px,
-    m.height_px,
+    grid.cols(),
+    grid.rows(),
+    width_px,
+    height_px,
   )
 }
 
 ///|
-pub fn Placement::grid_size(self : Placement) -> GridSize {
-  let m = (self.metrics)()
+pub fn Placement::grid_size(
+  self : Placement,
+  grid~ : @screen.ScreenGridState,
+  width_px~ : UInt32,
+  height_px~ : UInt32,
+) -> GridSize {
   self.placement.grid_size(
     self.image_snapshot,
-    m.grid.cols(),
-    m.grid.rows(),
-    m.width_px,
-    m.height_px,
+    grid.cols(),
+    grid.rows(),
+    width_px,
+    height_px,
   )
 }
 
 ///|
-pub fn Placement::viewport_position(self : Placement) -> ViewportPosition? {
+pub fn Placement::viewport_position(
+  self : Placement,
+  grid~ : @screen.ScreenGridState,
+  scrollback~ : @screen.PageList,
+  width_px~ : UInt32,
+  height_px~ : UInt32,
+) -> ViewportPosition? {
   let placement_pin = match self.placement.location {
     Pin(pin) => pin
     Virtual => return None
   }
-  let m = (self.metrics)()
-  let screen = m.scrollback.point_from_pin(m.grid, placement_pin, Screen)
-  let pin_x = match m.scrollback.pin_x(placement_pin) {
+  let screen_point = scrollback.point_from_pin(grid, placement_pin, Screen)
+  let pin_x = match scrollback.pin_x(placement_pin) {
     Some(value) => value
     None => return None
   }
-  match screen {
+  match screen_point {
     None => None
     Some(screen_coord) => {
-      let size = self.grid_size()
+      let size = self.grid_size(grid~, width_px~, height_px~)
       let row = screen_coord.y().reinterpret_as_int() -
-        m.scrollback.viewport_row_offset()
+        scrollback.viewport_row_offset()
       let bottom = row + size.rows().reinterpret_as_int()
-      if bottom <= 0 || row >= m.grid.rows().to_int() {
+      if bottom <= 0 || row >= grid.rows().to_int() {
         None
       } else {
         Some({ col: pin_x.to_int(), row, })
@@ -310,11 +273,22 @@ pub fn Placement::source_rect(self : Placement) -> SourceRect {
 }
 
 ///|
-pub fn Placement::render_info(self : Placement) -> RenderInfo {
+pub fn Placement::render_info(
+  self : Placement,
+  grid~ : @screen.ScreenGridState,
+  scrollback~ : @screen.PageList,
+  width_px~ : UInt32,
+  height_px~ : UInt32,
+) -> RenderInfo {
   {
-    pixel_size: self.pixel_size(),
-    grid_size: self.grid_size(),
-    viewport_position: self.viewport_position(),
+    pixel_size: self.pixel_size(grid~, width_px~, height_px~),
+    grid_size: self.grid_size(grid~, width_px~, height_px~),
+    viewport_position: self.viewport_position(
+      grid~,
+      scrollback~,
+      width_px~,
+      height_px~,
+    ),
     source_rect: self.source_rect(),
   }
 }
@@ -347,30 +321,6 @@ pub fn RenderInfo::viewport_position(self : RenderInfo) -> ViewportPosition? {
 ///|
 pub fn RenderInfo::source_rect(self : RenderInfo) -> SourceRect {
   self.source_rect
-}
-
-///|
-fn public_placements(
-  owner : Graphics,
-  layer : PlacementLayer,
-) -> Array[Placement] {
-  let result : Array[Placement] = []
-  for placement in owner.state.placements() {
-    if !layer.matches(placement.z) {
-      continue
-    }
-    match owner.state.image_by_id(placement.image_id) {
-      Some(image) =>
-        result.push({
-          screen: owner.screen,
-          metrics: owner.metrics,
-          image_snapshot: image,
-          placement,
-        })
-      None => ()
-    }
-  }
-  result
 }
 
 ///|

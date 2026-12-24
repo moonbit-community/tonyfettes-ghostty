@@ -22,10 +22,7 @@ test "kitty graphics wb/skips placements whose backing image is missing" {
     },
   ]
 
-  let graphics = state.view(screen=Primary, metrics=fn() {
-    ScreenMetrics::new(grid~, scrollback~, width_px=0U, height_px=0U)
-  })
-  guard !(graphics.placement_iterator().next() is Some(_)) else {
+  guard state.placements().is_empty() else {
     fail("expected missing-image placements to be skipped")
   }
 }

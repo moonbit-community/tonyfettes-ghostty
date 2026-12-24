@@ -51,14 +51,6 @@ pub(all) enum Format {
   Png
 }
 
-type Graphics
-pub fn Graphics::image(Self, UInt32) -> Image?
-pub fn Graphics::image_storage_limit(Self) -> UInt32
-pub fn Graphics::placement_iterator(Self, layer? : PlacementLayer) -> PlacementIterator
-pub fn Graphics::supports_file_medium(Self) -> Bool
-pub fn Graphics::supports_shared_memory_medium(Self) -> Bool
-pub fn Graphics::supports_temporary_file_medium(Self) -> Bool
-
 #derive(Eq, @debug.Debug)
 type GridSize
 pub fn GridSize::cols(Self) -> UInt32
@@ -118,27 +110,24 @@ pub fn PixelSize::width(Self) -> UInt32
 
 type Placement
 pub fn Placement::columns(Self) -> UInt32
-pub fn Placement::grid_size(Self) -> GridSize
+pub fn Placement::grid_size(Self, grid~ : @screen.ScreenGridState, width_px~ : UInt32, height_px~ : UInt32) -> GridSize
 pub fn Placement::image(Self) -> Image
 pub fn Placement::image_id(Self) -> UInt32
 pub fn Placement::is_virtual(Self) -> Bool
-pub fn Placement::pixel_size(Self) -> PixelSize
+pub fn Placement::pixel_size(Self, grid~ : @screen.ScreenGridState, width_px~ : UInt32, height_px~ : UInt32) -> PixelSize
 pub fn Placement::placement_id(Self) -> UInt32
-pub fn Placement::rect(Self) -> @screen.Selection?
-pub fn Placement::render_info(Self) -> RenderInfo
+pub fn Placement::rect(Self, screen~ : @screen.TerminalScreen, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, width_px~ : UInt32, height_px~ : UInt32) -> @screen.Selection?
+pub fn Placement::render_info(Self, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, width_px~ : UInt32, height_px~ : UInt32) -> RenderInfo
 pub fn Placement::rows(Self) -> UInt32
 pub fn Placement::source_height(Self) -> UInt32
 pub fn Placement::source_rect(Self) -> SourceRect
 pub fn Placement::source_width(Self) -> UInt32
 pub fn Placement::source_x(Self) -> UInt32
 pub fn Placement::source_y(Self) -> UInt32
-pub fn Placement::viewport_position(Self) -> ViewportPosition?
+pub fn Placement::viewport_position(Self, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, width_px~ : UInt32, height_px~ : UInt32) -> ViewportPosition?
 pub fn Placement::x_offset(Self) -> UInt32
 pub fn Placement::y_offset(Self) -> UInt32
 pub fn Placement::z(Self) -> Int32
-
-type PlacementIterator
-pub fn PlacementIterator::next(Self) -> Placement?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PlacementLayer {
@@ -155,9 +144,6 @@ pub fn RenderInfo::pixel_size(Self) -> PixelSize
 pub fn RenderInfo::source_rect(Self) -> SourceRect
 pub fn RenderInfo::viewport_position(Self) -> ViewportPosition?
 
-type ScreenMetrics
-pub fn ScreenMetrics::new(grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, width_px~ : UInt32, height_px~ : UInt32) -> Self
-
 #derive(Eq, @debug.Debug)
 type SourceRect
 pub fn SourceRect::height(Self) -> UInt32
@@ -171,8 +157,10 @@ pub fn State::execute(Self, Command, grid~ : @screen.ScreenGridState, scrollback
 pub fn State::execute_step(Self, Command, grid~ : @screen.ScreenGridState, scrollback~ : @screen.PageList, cursor_x~ : UInt16, cursor_y~ : UInt16, width_px~ : UInt32, height_px~ : UInt32, mediums? : MediumSupport) -> ExecStep
 pub fn State::fail_medium(Self, PendingMedium, MediumError, scrollback~ : @screen.PageList) -> ExecResult
 pub fn State::full_reset(Self, @screen.PageList) -> Unit
+pub fn State::image(Self, UInt32) -> Image?
+pub fn State::image_storage_limit(Self) -> UInt32
 pub fn State::new() -> Self
-pub fn State::view(Self, screen~ : @screen.TerminalScreen, metrics~ : () -> ScreenMetrics, mediums? : MediumSupport) -> Graphics
+pub fn State::placements(Self, layer? : PlacementLayer) -> Array[Placement]
 
 #derive(Eq, @debug.Debug)
 type ViewportPosition
