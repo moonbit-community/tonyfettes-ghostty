@@ -392,7 +392,7 @@ async fn read_discovery_unlocked(paths : DiscoveryPaths) -> Discovery? {
   if !@fs.exists(paths.json_path) {
     return None
   }
-  let text = @fs.read_file(paths.json_path).text() catch { _ => return None }
+  let text = @fs.read_text(paths.json_path) catch { _ => return None }
   let parsed = @json.parse(text) catch { _ => return None }
   parse_discovery_json(parsed)
 }
@@ -402,7 +402,7 @@ async fn write_discovery_unlocked(
   paths : DiscoveryPaths,
   discovery : Discovery,
 ) -> Unit {
-  @fs.write_file(
+  @fs.write_text(
     paths.tmp_path,
     discovery_json(discovery).stringify(indent=2),
     create_mode=CreateOrTruncate,
@@ -443,22 +443,26 @@ async fn spawn_server(paths : DiscoveryPaths) -> Int32 {
     create_mode=OpenOrCreate,
     permission=0o600,
   )
+  defer out.close()
   let err = @process.redirect_to_file(
     paths.log_path,
     append=true,
     create_mode=OpenOrCreate,
     permission=0o600,
   )
+  defer err.close()
   let extra_env : Map[String, String] = Map([])
   extra_env[server_mode_env] = paths.dir
-  @process.spawn_orphan(
+  let child = @process.spawn_orphan(
     current_executable(),
     current_self_args(),
     extra_env~,
     inherit_env=true,
-    stdout=out,
-    stderr=err,
+    stdout=Shared(out),
+    stderr=Shared(err),
   )
+  defer child.close()
+  child.pid
 }
 
 ///|
@@ -573,7 +577,7 @@ fn new_terminal(rows : Int32, cols : Int32) -> @terminal.Terminal {
 
 ///|
 async fn Pane::new(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   index : Int32,
   id : Int32,
   rows : Int32,
@@ -722,7 +726,7 @@ async fn resize_mux(state : MuxState, rows : Int32, cols : Int32) -> Unit {
 ///|
 async fn add_pane(
   state : MuxState,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   events : @aqueue.Queue[MuxEvent],
 ) -> Unit {
   let id = state.next_id
@@ -1240,7 +1244,7 @@ fn parse_server_frame(line : String) -> ServerFrame? {
 
 ///|
 async fn write_protocol_line(conn : @socket.Tcp, line : String) -> Bool {
-  try conn.write(line) catch {
+  try conn.write(@utf8.encode(line)) catch {
     _ => false
   } noraise {
     _ => true
@@ -1316,7 +1320,7 @@ async fn send_to_active_pane(state : MuxState, bytes : Bytes) -> Unit {
 ///|
 async fn handle_server_command(
   state : MuxState,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   events : @aqueue.Queue[MuxEvent],
   command : ClientCommand,
 ) -> Bool {
@@ -1360,7 +1364,7 @@ async fn accept_clients(
   events : @aqueue.Queue[MuxEvent],
 ) -> Unit {
   while true {
-    let (conn, _) = server.accept() catch { _ => return }
+    let conn = server.accept() catch { _ => return }
     events.put(ClientConnected(conn))
   }
 }
@@ -1371,8 +1375,9 @@ async fn read_client_lines(
   conn : @socket.Tcp,
   events : @aqueue.Queue[MuxEvent],
 ) -> Unit {
+  let reader = @async/io.Utf8Reader(conn)
   while true {
-    let line = conn.read_until("\n") catch {
+    let line = reader.read_until("\n") catch {
       _ => {
         events.put(ClientClosed(id))
         return
@@ -1465,7 +1470,7 @@ async fn run_server(paths : DiscoveryPaths) -> Unit {
   @async.with_task_group() <| group => {
     let events : @aqueue.Queue[MuxEvent] = Queue(kind=Unbounded)
     let server = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
-    publish_running(paths, server.addr.port())
+    publish_running(paths, server.local_addr().port.to_int())
     let clients : Array[ServerClient] = []
     let state = MuxState::new(24, 80)
     let mut next_client_id = 0
@@ -1619,12 +1624,18 @@ async fn read_local_terminal_events(
 ) -> Unit {
   while true {
     let event = tty.read_event(esc_timeout_ms=EscTimeoutMs) catch {
-      @async/io.ReaderClosed => {
+      @async/io.ReaderError::UnexpectedEof => {
         events.put(LocalTerminalClosed)
         return
       }
       error => {
-        events.put(LocalMessage("tty read failed: \{@debug.to_string(error)}"))
+        if @debug.to_string(error) == "ReaderClosed" {
+          events.put(LocalTerminalClosed)
+        } else {
+          events.put(
+            LocalMessage("tty read failed: \{@debug.to_string(error)}"),
+          )
+        }
         return
       }
     }
@@ -1637,8 +1648,9 @@ async fn read_server_frames(
   conn : @socket.Tcp,
   events : @aqueue.Queue[ClientEvent],
 ) -> Unit {
+  let reader = @async/io.Utf8Reader(conn)
   while true {
-    let line = conn.read_until("\n") catch {
+    let line = reader.read_until("\n") catch {
       _ => {
         events.put(RemoteClosed)
         return

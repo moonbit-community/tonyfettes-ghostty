@@ -8,7 +8,6 @@ import {
   "tonyfettes/ghostty@0.6.0",
   "moonbit-community/rabbita@0.19.0",
   "moonbit-community/pty@0.5.0",
-  "moonbitlang/async@0.22.11",
   "moonbit-community/tty@0.8.0",
 }
 

@@ -107,9 +107,9 @@ fn emit_octants_table(octants : Array[Int32]) -> String {
 async fn main {
   let source_path = font_path("octants.txt")
   let output_path = font_path("sprite_draw_legacy_computing_octants_data.mbt")
-  let source = @fs.read_file(source_path).text()
+  let source = @fs.read_text(source_path)
   let octants = parse_octants(source)
-  @fs.write_file(
+  @fs.write_text(
     output_path,
     emit_octants_table(octants),
     create_mode=CreateOrTruncate,
